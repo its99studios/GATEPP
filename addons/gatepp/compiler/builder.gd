@@ -6,10 +6,19 @@ const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
 	var files := PackedStringArray()
-	_find_gatepp_files(root, files)
+	var ignore := GATEPPIgnore.new()
+	ignore.load_file(root)
+
+	_find_gatepp_files(root, files, ignore, root)
+
 	return files
 
-static func _find_gatepp_files(directory: String, files: PackedStringArray) -> void:
+static func _find_gatepp_files(
+	directory: String,
+	files: PackedStringArray,
+	ignore: GATEPPIgnore,
+	root: String
+) -> void:
 	var dir := DirAccess.open(directory)
 	if dir == null:
 		return
@@ -24,7 +33,8 @@ static func _find_gatepp_files(directory: String, files: PackedStringArray) -> v
 			if not entry.begins_with(".") and entry not in IGNORE_DIRS:
 				_find_gatepp_files(path, files)
 		elif entry.ends_with(".gatepp"):
-			files.append(path)
+			if not ignore.is_ignored(path, root):
+				files.append(path)
 
 		entry = dir.get_next()
 
