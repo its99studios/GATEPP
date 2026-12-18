@@ -69,7 +69,7 @@ func _run() -> void:
 
 
 func _expect_conversion(
-	converter: RefCounted,
+	converter,
 	test_name: String,
 	source: String,
 	expected: String
