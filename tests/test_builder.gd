@@ -104,7 +104,8 @@ func _test_nested_output() -> bool:
 func _test_failed_build() -> bool:
 	var error := Builder.build_file(
 		TEST_ROOT.path_join("does_not_exist.gatepp"),
-		TEST_ROOT
+		TEST_ROOT,
+		false
 	)
 
 	return _report("failed build returns an error", error != OK)
