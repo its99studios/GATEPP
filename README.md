@@ -120,4 +120,4 @@ func void attack():
   pass
 ```
 
-The `@multi` annotation allows a class to be split across multiple files with the same `class_name` declaration. Only 1 file needs to declare inheritance and the annotation.
+The `@multi` annotation allows a class to be split across multiple files with the same `class_name` declaration. Only 1 file needs to declare inheritance and the annotation. All of the files for 1 class using this annotation will be compiled into a single `.gate` file.
