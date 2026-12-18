@@ -1,0 +1,10 @@
+config_version=5
+
+[application]
+
+config/name="GATE++"
+run/main_scene=""
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gatepp/plugin.cfg")
