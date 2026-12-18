@@ -1,0 +1,197 @@
+extends SceneTree
+
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+
+const TEST_ROOT := "user://gatepp_builder_tests"
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_remove_test_directory()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+
+	var failures := 0
+
+	failures += int(not _test_file_discovery())
+	failures += int(not _test_ignore_file())
+	failures += int(not _test_output_path())
+	failures += int(not _test_single_file_build())
+	failures += int(not _test_nested_output())
+	failures += int(not _test_failed_build())
+	failures += int(not _test_build_all())
+
+	_remove_test_directory()
+
+	if failures == 0:
+		print("GATE++ builder: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ builder: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _test_file_discovery() -> bool:
+	_write("first.gatepp", "func first() {}")
+	_write("nested/second.gatepp", "func second() {}")
+	_write("notes.txt", "not a GATE++ file")
+
+	var files := Builder.find_gatepp_files(TEST_ROOT)
+	var passed := (
+		files.size() == 2
+		and files.has(TEST_ROOT.path_join("first.gatepp"))
+		and files.has(TEST_ROOT.path_join("nested/second.gatepp"))
+	)
+
+	return _report("recursive source discovery", passed)
+
+
+func _test_ignore_file() -> bool:
+	_write(".gateignore", "ignored/*\n")
+	_write("ignored/skip.gatepp", "func ignored() {}")
+	_write("kept.gatepp", "func kept() {}")
+
+	var files := Builder.find_gatepp_files(TEST_ROOT)
+	var passed := (
+		not files.has(TEST_ROOT.path_join("ignored/skip.gatepp"))
+		and files.has(TEST_ROOT.path_join("kept.gatepp"))
+	)
+
+	return _report(".gateignore support", passed)
+
+
+func _test_output_path() -> bool:
+	var source := TEST_ROOT.path_join("nested/player.gatepp")
+	var expected := TEST_ROOT.path_join(".gatepp_build/nested/player.gate")
+	var actual := Builder.get_output_path(source, TEST_ROOT)
+
+	return _report("output path mapping", actual == expected)
+
+
+func _test_single_file_build() -> bool:
+	var source := "func attack() {\n\tprint(\"Attack!\")\n}"
+	var source_path := TEST_ROOT.path_join("single.gatepp")
+	_write("single.gatepp", source)
+
+	var error := Builder.build_file(source_path, TEST_ROOT)
+	var output_path := TEST_ROOT.path_join(".gatepp_build/single.gate")
+	var output := _read(output_path)
+	var passed := (
+		error == OK
+		and output == "func attack():\n\tprint(\"Attack!\")\n"
+	)
+
+	return _report("single-file conversion and writing", passed)
+
+
+func _test_nested_output() -> bool:
+	_write("characters/player.gatepp", "func player() {}")
+
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("characters/player.gatepp"),
+		TEST_ROOT
+	)
+	var output_path := TEST_ROOT.path_join(".gatepp_build/characters/player.gate")
+
+	return _report(
+		"nested output directory creation",
+		error == OK and FileAccess.file_exists(output_path)
+	)
+
+
+func _test_failed_build() -> bool:
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("does_not_exist.gatepp"),
+		TEST_ROOT
+	)
+
+	return _report("failed build returns an error", error != OK)
+
+
+func _test_build_all() -> bool:
+	_write("batch/one.gatepp", "func one() {}")
+	_write("batch/two.gatepp", "func two() {}")
+
+	var result: Dictionary = Builder.build_all(TEST_ROOT)
+	var built: PackedStringArray = result.get("built", PackedStringArray())
+	var failed: PackedStringArray = result.get("failed", PackedStringArray())
+
+	var passed := (
+		result.get("success", false)
+		and failed.is_empty()
+		and built.has(TEST_ROOT.path_join("batch/one.gatepp"))
+		and built.has(TEST_ROOT.path_join("batch/two.gatepp"))
+		and FileAccess.file_exists(
+			TEST_ROOT.path_join(".gatepp_build/batch/one.gate")
+		)
+		and FileAccess.file_exists(
+			TEST_ROOT.path_join(".gatepp_build/batch/two.gate")
+		)
+	)
+
+	return _report("project-wide build", passed)
+
+
+func _write(relative_path: String, content: String) -> void:
+	var path := TEST_ROOT.path_join(relative_path)
+	DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(path.get_base_dir())
+	)
+
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not create test file: %s" % path)
+		return
+
+	file.store_string(content)
+	file.close()
+
+
+func _read(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+
+	var content := file.get_as_text()
+	file.close()
+	return content
+
+
+func _remove_test_directory() -> void:
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(TEST_ROOT)):
+		return
+
+	_remove_directory_contents(ProjectSettings.globalize_path(TEST_ROOT))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+
+
+func _remove_directory_contents(directory: String) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+
+	while not entry.is_empty():
+		var path := directory.path_join(entry)
+		if dir.current_is_dir():
+			_remove_directory_contents(path)
+			DirAccess.remove_absolute(path)
+		else:
+			DirAccess.remove_absolute(path)
+
+		entry = dir.get_next()
+
+	dir.list_dir_end()
+
+
+func _report(test_name: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", test_name)
+	else:
+		push_error("FAIL: %s" % test_name)
+
+	return passed
