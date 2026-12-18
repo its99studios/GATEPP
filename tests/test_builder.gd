@@ -22,6 +22,8 @@ func _run() -> void:
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
+	failures += int(not _test_incremental_build())
+	failures += int(not _test_deleted_source_cleanup())
 
 	_remove_test_directory()
 
@@ -133,6 +135,53 @@ func _test_build_all() -> bool:
 	)
 
 	return _report("project-wide build", passed)
+
+
+func _test_incremental_build() -> bool:
+	var first := TEST_ROOT.path_join("batch/one.gatepp")
+	var second := TEST_ROOT.path_join("batch/two.gatepp")
+	_write("batch/one.gatepp", "func one() {}")
+	_write("batch/two.gatepp", "func two() {}")
+
+	var first_result: Dictionary = Builder.build_all(TEST_ROOT, false)
+	var second_result: Dictionary = Builder.build_all(TEST_ROOT, false)
+	var changed_result: Dictionary
+
+	_write("batch/one.gatepp", "func one() {\n\tprint(1)\n}")
+	changed_result = Builder.build_all(TEST_ROOT, false)
+
+	var first_built: PackedStringArray = first_result.get("built", PackedStringArray())
+	var second_built: PackedStringArray = second_result.get("built", PackedStringArray())
+	var second_unchanged: PackedStringArray = second_result.get("unchanged", PackedStringArray())
+	var changed_built: PackedStringArray = changed_result.get("built", PackedStringArray())
+	var changed_unchanged: PackedStringArray = changed_result.get("unchanged", PackedStringArray())
+
+	var passed := (
+		first_built.size() == 2
+		and second_built.is_empty()
+		and second_unchanged.size() == 2
+		and changed_built.size() == 1
+		and changed_built.has(first)
+		and changed_unchanged.size() == 1
+		and changed_unchanged.has(second)
+	)
+
+	return _report("incremental builds skip unchanged sources", passed)
+
+
+func _test_deleted_source_cleanup() -> bool:
+	var source := TEST_ROOT.path_join("batch/two.gatepp")
+	var output := TEST_ROOT.path_join(".gatepp_build/batch/two.gate")
+	if FileAccess.file_exists(source):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(source))
+
+	var result: Dictionary = Builder.build_all(TEST_ROOT, false)
+	var removed: PackedStringArray = result.get("removed", PackedStringArray())
+
+	return _report(
+		"deleted sources remove stale outputs",
+		removed.has(output) and not FileAccess.file_exists(output)
+	)
 
 
 func _write(relative_path: String, content: String) -> void:
