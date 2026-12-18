@@ -1,0 +1,16 @@
+# Godot editor cache
+.godot/
+
+# Imported assets
+.import/
+
+# Build artifacts
+.export/
+build/
+dist/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
