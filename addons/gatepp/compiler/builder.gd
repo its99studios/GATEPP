@@ -4,6 +4,7 @@ extends RefCounted
 
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := ".gatepp_build"
+const CACHE_FILE := ".build_cache.json"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 
@@ -150,18 +151,136 @@ static func build_file(
 
 static func build_all(project_root: String = "res://", report_errors: bool = true) -> Dictionary:
 	var files := find_gatepp_files(project_root)
+	var previous_hashes := _load_cache(project_root)
+	var current_hashes: Dictionary = {}
 	var built := PackedStringArray()
+	var unchanged := PackedStringArray()
 	var failed := PackedStringArray()
+	var removed_paths := PackedStringArray()
 
 	for source_path in files:
+		var relative_path := _relative_source_path(source_path, project_root)
+		if relative_path.is_empty():
+			failed.append(source_path)
+			continue
+
+		var source_hash := FileAccess.get_md5(source_path)
+		var output_path := get_output_path(source_path, project_root)
+		if output_path.is_empty():
+			failed.append(source_path)
+			continue
+
+		if previous_hashes.get(relative_path, "") == source_hash \
+		and FileAccess.file_exists(output_path):
+			current_hashes[relative_path] = source_hash
+			unchanged.append(source_path)
+			continue
+
 		var error := build_file(source_path, project_root, report_errors)
 		if error == OK:
+			current_hashes[relative_path] = source_hash
 			built.append(source_path)
 		else:
 			failed.append(source_path)
+			# Preserve the previous hash so a failed edit is retried next time.
+			if previous_hashes.has(relative_path):
+				current_hashes[relative_path] = previous_hashes[relative_path]
+
+	for old_relative_path in previous_hashes:
+		if current_hashes.has(old_relative_path) or files.has(
+			project_root.path_join(String(old_relative_path))
+		):
+			continue
+
+		var old_output := _output_path_from_relative(String(old_relative_path), project_root)
+		if old_output.is_empty() or not FileAccess.file_exists(old_output):
+			continue
+
+		var remove_error := DirAccess.remove_absolute(
+			ProjectSettings.globalize_path(old_output)
+		)
+		if remove_error == OK:
+			removed_paths.append(old_output)
+		elif report_errors:
+			push_error("GATE++: Could not remove stale output: %s" % old_output)
+
+	_save_cache(project_root, current_hashes)
 
 	return {
 		"built": built,
+		"unchanged": unchanged,
 		"failed": failed,
+		"removed": removed_paths,
 		"success": failed.is_empty()
 	}
+
+
+static func _relative_source_path(source_path: String, project_root: String) -> String:
+	var normalized_root := project_root.simplify_path().trim_suffix("/") + "/"
+	var normalized_source := source_path.simplify_path()
+	if not normalized_source.begins_with(normalized_root):
+		return ""
+
+	var relative_path := normalized_source.trim_prefix(normalized_root)
+	if not relative_path.ends_with(".gatepp") or relative_path.begins_with("../"):
+		return ""
+
+	return relative_path
+
+
+static func _output_path_from_relative(relative_path: String, project_root: String) -> String:
+	if relative_path.is_empty() or relative_path.begins_with("/") \
+	or relative_path.begins_with("../") or relative_path.contains("/../"):
+		return ""
+
+	if not relative_path.ends_with(".gatepp"):
+		return ""
+
+	return project_root.path_join(BUILD_DIR).path_join(
+		relative_path.trim_suffix(".gatepp") + ".gate"
+	)
+
+
+static func _cache_path(project_root: String) -> String:
+	return project_root.path_join(BUILD_DIR).path_join(CACHE_FILE)
+
+
+static func _load_cache(project_root: String) -> Dictionary:
+	var path := _cache_path(project_root)
+	if not FileAccess.file_exists(path):
+		return {}
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+
+	var json := JSON.new()
+	var parse_error := json.parse(file.get_as_text())
+	file.close()
+	if parse_error != OK or not json.data is Dictionary:
+		push_warning("GATE++: Build cache is invalid; rebuilding sources.")
+		return {}
+
+	var hashes: Dictionary = {}
+	for key in json.data:
+		if key is String and json.data[key] is String:
+			hashes[key] = json.data[key]
+	return hashes
+
+
+static func _save_cache(project_root: String, hashes: Dictionary) -> void:
+	var path := _cache_path(project_root)
+	var directory_error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(path.get_base_dir())
+	)
+	if directory_error != OK:
+		push_error("GATE++: Could not create build cache directory.")
+		return
+
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("GATE++: Could not write build cache: %s" % path)
+		return
+
+	file.store_string(JSON.stringify(hashes, "\t"))
+	file.close()
