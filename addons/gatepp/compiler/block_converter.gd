@@ -45,7 +45,7 @@ func _process_line(line: String) -> String:
 			_brace_stack.append(true)
 
 			return (
-				line.left(position)
+				line.left(position).strip_edges(false, true)
 				+ ":"
 				+ line.substr(position + 1)
 			)
