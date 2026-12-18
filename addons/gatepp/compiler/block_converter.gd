@@ -2,132 +2,106 @@
 class_name GATEPPBlockConverter
 extends RefCounted
 
-var _output := ""
-var _indent_level := 0
+
+var _brace_stack: Array[bool] = []
+
 var _in_string := false
 var _string_delimiter := ""
-var _in_comment := false
 var _escaped := false
-var _paren_depth := 0
-var _bracket_depth := 0
-var _brace_depth := 0
-var _current_line := ""
+
+
+func convert(source: String) -> String:
+	_reset()
+
+	var output := PackedStringArray()
+	var lines := source.split("\n", true)
+
+	for line in lines:
+		output.append(_process_line(line))
+
+	return "\n".join(output)
 
 
 func _reset() -> void:
-	_output = ""
-	_indent_level = 0
+	_brace_stack.clear()
+
 	_in_string = false
 	_string_delimiter = ""
-	_in_comment = false
 	_escaped = false
-	_paren_depth = 0
-	_bracket_depth = 0
-	_brace_depth = 0
-	_current_line = ""
 
 
-func _append(character: String) -> void:
-	_output += character
+func _process_line(line: String) -> String:
+	var braces := _scan_braces(line)
 
-	if _is_newline(character):
-		_current_line = ""
-	else:
-		_current_line += character
+	if braces.is_empty():
+		return line
+
+	# Identify a block-opening brace.
+	for position in braces:
+		if line[position] != "{":
+			continue
+
+		if _is_block_opening(line, position):
+			_brace_stack.append(true)
+
+			return (
+				line.left(position)
+				+ ":"
+				+ line.substr(position + 1)
+			)
+
+	# Identify a block-closing brace.
+	var first_character := line.find("}")
+
+	if first_character >= 0:
+		var first_non_whitespace := line.length() - line.strip_edges(true, false).length()
+
+		if first_character == first_non_whitespace:
+			if not _brace_stack.is_empty() and _brace_stack.back():
+				return _process_block_closing(line, first_character)
+
+	# Track dictionary and other non-block braces.
+	for position in braces:
+		match line[position]:
+			"{":
+				_brace_stack.append(false)
+
+			"}":
+				if not _brace_stack.is_empty() and not _brace_stack.back():
+					_brace_stack.pop_back()
+
+	return line
 
 
-func _append_indentation() -> void:
-	_output += "\t".repeat(_indent_level)
+func _process_block_closing(line: String, position: int) -> String:
+	_brace_stack.pop_back()
+
+	var prefix := line.left(position)
+	var suffix := line.substr(position + 1).strip_edges()
+
+	# Handle } else { and } elif condition {
+	if suffix.ends_with("{"):
+		var header := suffix.trim_suffix("{").strip_edges()
+
+		if header == "else" or header.begins_with("elif "):
+			_brace_stack.append(true)
+			return prefix + header + ":"
+
+	# Preserve trailing comments.
+	if suffix.begins_with("#"):
+		return prefix + suffix
+
+	return prefix
 
 
-func _is_quote(character: String) -> bool:
-	return character == "\"" or character == "'"
+func _is_block_opening(line: String, position: int) -> bool:
+	if not _is_block_header(line.left(position)):
+		return false
 
+	var suffix := line.substr(position + 1).strip_edges()
 
-func _is_newline(character: String) -> bool:
-	return character == "\n" or character == "\r"
+	return suffix.is_empty() or suffix.begins_with("#")
 
-func convert(source: String) -> String:
-	return _scan(source)
-
-ffunc _process_character(source: String, index: int) -> int:
-	var character := source[index]
-
-	if _in_comment:
-		_append(character)
-
-		if _is_newline(character):
-			_in_comment = false
-
-		return 1
-
-	if _in_string:
-		if _escaped:
-			_append(character)
-			_escaped = false
-			return 1
-
-		if character == "\\":
-			_append(character)
-			_escaped = true
-			return 1
-
-		if source.substr(index, _string_delimiter.length()) == _string_delimiter:
-			var delimiter_length := _string_delimiter.length()
-			_append(_string_delimiter)
-			_in_string = false
-			_string_delimiter = ""
-			return delimiter_length
-
-		_append(character)
-		return 1
-
-	if _is_quote(character):
-		_in_string = true
-
-		if source.substr(index, 3) == character.repeat(3):
-			_string_delimiter = character.repeat(3)
-			_append(_string_delimiter)
-			return 3
-
-		_string_delimiter = character
-		_append(character)
-		return 1
-
-	if character == "#":
-		_in_comment = true
-		_append(character)
-		return 1
-
-	_track_delimiter(character)
-	_append(character)
-
-	return 1
-
-func _scan(source: String) -> String:
-	_reset()
-
-	var index := 0
-
-	while index < source.length():
-		index += _process_character(source, index)
-
-	return _output
-
-func _track_delimiter(character: String) -> void:
-	match character:
-		"(":
-			_paren_depth += 1
-		")":
-			_paren_depth = maxi(0, _paren_depth - 1)
-		"[":
-			_bracket_depth += 1
-		"]":
-			_bracket_depth = maxi(0, _bracket_depth - 1)
-		"{":
-			_brace_depth += 1
-		"}":
-			_brace_depth = maxi(0, _brace_depth - 1)
 
 func _is_block_header(line: String) -> bool:
 	var header := line.strip_edges()
@@ -137,6 +111,7 @@ func _is_block_header(line: String) -> bool:
 
 	return (
 		header.begins_with("func ")
+		or header.begins_with("static func ")
 		or header.begins_with("if ")
 		or header.begins_with("elif ")
 		or header == "else"
@@ -146,11 +121,53 @@ func _is_block_header(line: String) -> bool:
 		or header.begins_with("class ")
 	)
 
-func _is_block_opening(character: String) -> bool:
-	if character != "{":
-		return false
 
-	if _paren_depth != 0 or _bracket_depth != 0:
-		return false
+func _scan_braces(line: String) -> PackedInt32Array:
+	var braces := PackedInt32Array()
+	var index := 0
 
-	return _is_block_header(_current_line)
+	while index < line.length():
+		var character := line[index]
+
+		if _in_string:
+			if _escaped:
+				_escaped = false
+				index += 1
+				continue
+
+			if character == "\\":
+				_escaped = true
+				index += 1
+				continue
+
+			if line.substr(index, _string_delimiter.length()) == _string_delimiter:
+				index += _string_delimiter.length()
+				_in_string = false
+				_string_delimiter = ""
+				continue
+
+			index += 1
+			continue
+
+		if character == "#":
+			break
+
+		if character == "\"" or character == "'":
+			var triple_delimiter := character.repeat(3)
+
+			if line.substr(index, 3) == triple_delimiter:
+				_string_delimiter = triple_delimiter
+				index += 3
+			else:
+				_string_delimiter = character
+				index += 1
+
+			_in_string = true
+			continue
+
+		if character == "{" or character == "}":
+			braces.append(index)
+
+		index += 1
+
+	return braces
