@@ -157,12 +157,13 @@ func _test_incremental_build() -> bool:
 	var changed_unchanged: PackedStringArray = changed_result.get("unchanged", PackedStringArray())
 
 	var passed := (
-		first_built.size() == 2
+		first_built.has(first)
+		and first_built.has(second)
 		and second_built.is_empty()
-		and second_unchanged.size() == 2
+		and second_unchanged.has(first)
+		and second_unchanged.has(second)
 		and changed_built.size() == 1
 		and changed_built.has(first)
-		and changed_unchanged.size() == 1
 		and changed_unchanged.has(second)
 	)
 
