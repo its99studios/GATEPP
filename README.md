@@ -1,2 +1,126 @@
-# GATEPP
-A GATE superset for the Godot Engine.
+*This project is not affiliated with Blade67 (the original creator of GATE) or Godot.*
+# GATE++
+
+<img src="gatepp_logo.png" alt="GATE++ Logo" width="250">
+ 
+GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a superset of [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html) for Godot. GATE++ transpiles `.gatepp` files into GATE-compatible `.gate` files, so **GATE is needed for GATE++ to work.** All valid GDScript and GATE code is valid GATE++.
+
+*GATE++ supports Godot 4.8+*
+
+# Usage
+**Your `.gatepp` files will automatically output `.gate` and `.gate.map` files. GATE will handle the rest.**
+
+`player.gatepp`
+```GDScript
+@autoinit(health: int)
+extends CharacterBody2D
+
+public int health
+Node2D? target
+
+func void hurt(amount: int):
+	health -= amount
+	target?.notify_damage(amount)
+```
+`player.gate, generated`
+```GDScript
+extends CharacterBody2D
+
+pub int health
+Node2D? target
+
+func _init(health: int):
+    self.health = health
+
+func hurt(amount: int) -> void:
+	health -= amount
+	target?.notify_damage(amount)
+```
+`player.gd, generated`
+```GDScript
+extends CharacterBody2D
+
+var health: int
+var target: Node2D = null
+
+func _init(health: int):
+    self.health = health
+
+func hurt(amount: int) -> void:
+	health -= amount
+	if target != null:
+		target.notify_damage(amount)
+```
+
+# Features
+## Return-type First Functions
+```GDScript
+# GATE/GDScript
+func health(amount: int) -> void:
+
+# GATE++
+func void health(amount: int):
+```
+A function's return type can be written before the function name. This is purely aesthetic and doesn't change functionality.
+
+## Explicit Declaration Annotation
+```GDScript
+@explicit
+
+# Valid for file
+var health: int
+var name: String = "name"
+bool is_dead = false
+
+# Invalid due to @explicit
+var age := 100
+var time = 3.0
+```
+
+The `@explicit` annotation forces all variables in a file to be explicitly declared rather than inferred.
+
+## `public` and `private` Access Modifiers
+```GDScript
+# Normal GATE syntax
+pub int health = 100
+priv var _target: Node2D? = null
+
+# GATE++ syntax
+public int health = 100
+private var _target: Node2D? = null
+```
+
+`public` and `private` can be used in place of `pub` and `priv` for syntax closer to C#. This is purely aesthetic and provides the same functionality as `pub` and `priv`.
+
+## Automatic `_init()` Generation Annotation
+```GDScript
+@autoinit(health: int, speed: float)
+
+# Same as func _init(health: int, speed: float):
+#    self.health = health
+#    self.speed = speed
+
+var health: int
+var speed: float
+```
+
+The `@autoinit` annotation finds the specified variables and creates an `_init()` function into the generated `.gate`. The annotation will produce a compilation error if the specified variables aren't declared in the file.
+
+## Spread 1 Class Across Multiple Files
+`player.gatepp`
+```GDScript
+class_name Player
+extends Node
+@multi
+
+var health: int
+```
+`player_combat.gatepp`
+```GDScript
+class_name Player
+
+func void attack():
+  pass
+```
+
+The `@multi` annotation allows a class to be split across multiple files with the same `class_name` declaration. Only 1 file needs to declare inheritance and the annotation. All of the files for 1 class using this annotation will be compiled into a single `.gate` file.

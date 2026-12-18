@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="500"
+   height="500"
+   viewBox="0 0 500 500"
+   sodipodi:docname="gatepp_logo (transparent).svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#000000"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:export-bgcolor="#000000ff">
+    <inkscape:page
+       x="0"
+       y="0"
+       width="500"
+       height="500"
+       id="page2"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="Image"
+     id="g1">
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:102.022px;font-family:'Goldman Sans';-inkscape-font-specification:'Goldman Sans Bold';writing-mode:lr-tb;direction:ltr;display:inline;fill:#ffffff;stroke-width:0"
+       x="190.82724"
+       y="337.50699"
+       id="text1"><tspan
+         sodipodi:role="line"
+         id="tspan1"
+         x="190.82724"
+         y="337.50699"
+         style="stroke-width:0">++</tspan></text>
+    <path
+       id="path7"
+       style="display:inline;fill:#6b0d90;fill-opacity:1;stroke-width:0"
+       d="m 355.95209,87.595221 v 12.933029 c 0,0 -61.23379,2.38318 -96.7202,2.96219 -37.85098,0.61758 -111.37557,-3.714427 -111.37557,-3.714427 l -0.71073,-10.665978 -17.53975,-0.472072 -2.62499,9.913763 -76.980853,-9.867095 7.89574,20.725029 70.070793,7.89573 v 6.91009 c 0,0 -38.280723,-5.99939 -47.711633,-7.52222 -4.80859,-0.77647 2.31372,14.42709 2.31372,14.42709 h 47.032043 c 0,0 -4.60587,10.59005 -10.38065,18.28159 -2.79343,3.72052 -14.75913,-0.14523 -14.75913,-0.14523 l 1.17763,28.20574 19.37102,-0.93898 -9.87228,202.32182 h -4.93353 l -0.9857,28.62596 52.30799,4.93353 v -32.56862 h -3.94788 l -8.88141,-203.31269 202.32184,2.9622 -2.9622,201.33614 h -4.93356 l -0.98565,27.63509 h 51.32229 l -0.98567,-27.63509 h -3.94788 l -8.88658,-206.27485 16.78234,1.97651 0.98566,-27.63509 c -9.40621,-1.53942 -21.96664,0.26128 -20.68351,-16.86533 l 36.47501,-0.90267 4.08274,-11.9318 -41.49673,1.8157 -1.69638,-1.12054 c 0,0 47.21946,0.0821 66.74543,-9.48838 10.24641,-5.0222 9.13043,-21.150415 9.13043,-21.150415 l -75.25852,11.283345 -2.96221,-11.947376 z m -206.74177,43.281309 33.34161,0.43059 v 17.94956 l -29.06691,-0.42539 v -5.98665 h -3.84412 z m 203.88851,0.12444 -0.43059,11.9681 h -3.84409 v 5.98666 l -29.0669,0.4254 v -17.95478 z m -162.85351,0.73148 48.72846,0.43057 0.43055,15.38682 -48.30302,1.28139 z m 72.22889,0.86114 48.72846,0.4254 0.43057,15.38684 -48.30303,1.28655 z" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:40.071px;line-height:1.45;font-family:'Goldman Sans';-inkscape-font-specification:'Goldman Sans Bold';letter-spacing:20.0354px;writing-mode:lr-tb;direction:ltr;fill:#ffffff;fill-opacity:1;stroke-width:0"
+       x="172.40266"
+       y="262.10367"
+       id="text10"><tspan
+         sodipodi:role="line"
+         id="tspan10"
+         x="172.40266"
+         y="262.10367"
+         style="stroke-width:0">GATE</tspan></text>
+  </g>
+</svg>
