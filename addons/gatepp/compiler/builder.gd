@@ -72,15 +72,28 @@ static func get_output_path(source_path: String, project_root: String) -> String
 	if resolved_source.is_empty():
 		return ""
 
-	var relative_path := project_root.simplify_path().path_to(resolved_source.simplify_path())
-	var output_path := project_root.path_join(BUILD_DIR).path_join(relative_path)
+	var normalized_root: String = project_root.simplify_path()
+	if not normalized_root.ends_with("/"):
+		normalized_root += "/"
 
+	var normalized_source: String = resolved_source.simplify_path()
+	if not normalized_source.begins_with(normalized_root):
+		return ""
+
+	var relative_path: String = normalized_source.trim_prefix(normalized_root)
+	if relative_path.is_empty() or not relative_path.ends_with(".gatepp"):
+		return ""
+
+	var output_root := project_root.path_join(BUILD_DIR)
+	var output_path := output_root.path_join(relative_path)
 	return output_path.trim_suffix(".gatepp") + ".gate"
 
 
 static func ensure_output_directory(output_path: String) -> Error:
 	var directory := output_path.get_base_dir()
-	return DirAccess.make_dir_recursive(directory)
+	return DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(directory)
+	)
 
 
 static func build_file(source_path: String, project_root: String = "res://") -> Error:
