@@ -19,20 +19,22 @@ func _handles_type(type: StringName) -> bool:
 
 
 func _get_resource_type(path: String) -> String:
-	if Registry.is_active() and path.get_extension().to_lower() == "gatepp":
-		return "GDScript"
-	return ""
+	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
+		return ""
+
+	# GATE produces the runnable .gd beside the generated .gate. Until that
+	# exists, leave the source unrecognized rather than making Godot report a
+	# failed script load while the two build plugins are starting up.
+	return "GDScript" if FileAccess.file_exists(_compiled_script_path(path)) else ""
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
 	if not Registry.is_active():
 		return ERR_UNAVAILABLE
 
-	var gate_path := Builder.get_output_path(path, "res://")
-	if gate_path.is_empty():
+	var compiled_script_path := _compiled_script_path(path)
+	if compiled_script_path.is_empty():
 		return ERR_INVALID_PARAMETER
-
-	var compiled_script_path := gate_path.get_basename() + ".gd"
 	if not FileAccess.file_exists(compiled_script_path):
 		return ERR_FILE_NOT_FOUND
 
@@ -44,3 +46,10 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 		script.take_over_path(path)
 
 	return script
+
+
+func _compiled_script_path(source_path: String) -> String:
+	var gate_path := Builder.get_output_path(source_path, "res://")
+	if gate_path.is_empty():
+		return ""
+	return gate_path.get_basename() + ".gd"
