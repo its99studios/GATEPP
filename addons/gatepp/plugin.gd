@@ -3,26 +3,86 @@ extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
+var _file_system: EditorFileSystem
+var _compiling := false
+var _rescan_pending := false
+var _removed_paths := PackedStringArray()
+
 
 func _enter_tree() -> void:
 	print("GATE++ enabled.")
-	_build_project()
+
+	_file_system = EditorInterface.get_resource_filesystem()
+	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
+		_file_system.filesystem_changed.connect(_on_filesystem_changed)
+
+	_build_project.call_deferred()
 
 
 func _exit_tree() -> void:
+	if _file_system != null \
+	and _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
+		_file_system.filesystem_changed.disconnect(_on_filesystem_changed)
+
 	print("GATE++ disabled.")
 
 
-func _build_project() -> void:
-	var result: Dictionary = Builder.build_all("res://", false)
-	var built: PackedStringArray = result.get("built", PackedStringArray())
-	var failed: PackedStringArray = result.get("failed", PackedStringArray())
-
-	if failed.is_empty():
-		print("GATE++: Built %d source file(s)." % built.size())
+func _on_filesystem_changed() -> void:
+	if _compiling:
+		_rescan_pending = true
 		return
 
-	push_error(
-		"GATE++: Failed to build %d source file(s):\n%s"
-		% [failed.size(), "\n".join(failed)]
-	)
+	_build_project()
+
+
+func _build_project() -> void:
+	if _compiling:
+		return
+
+	_compiling = true
+	var result: Dictionary = Builder.build_all("res://", false)
+	_compiling = false
+
+	var built: PackedStringArray = result.get("built", PackedStringArray())
+	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
+	var failed: PackedStringArray = result.get("failed", PackedStringArray())
+	var removed: PackedStringArray = result.get("removed", PackedStringArray())
+
+	_removed_paths.append_array(removed)
+	_forget_removed.call_deferred()
+
+	if not failed.is_empty():
+		push_error(
+			"GATE++: Failed to build %d source file(s):\n%s"
+			% [failed.size(), "\n".join(failed)]
+		)
+	elif not built.is_empty() or not removed.is_empty():
+		print(
+			"GATE++: Built %d source file(s), skipped %d unchanged, removed %d stale output(s)."
+			% [built.size(), unchanged.size(), removed.size()]
+		)
+	elif unchanged.is_empty():
+		print("GATE++: No source files found.")
+
+	if _file_system == null:
+		return
+
+	if _rescan_pending:
+		_rescan_pending = false
+		if not _file_system.is_scanning():
+			_file_system.scan.call_deferred()
+	elif not built.is_empty():
+		if _file_system.is_scanning():
+			_rescan_pending = true
+		else:
+			_file_system.scan.call_deferred()
+
+
+func _forget_removed() -> void:
+	if _removed_paths.is_empty() or _file_system == null or _file_system.is_scanning():
+		return
+
+	for path in _removed_paths:
+		_file_system.update_file(path)
+
+	_removed_paths.clear()
