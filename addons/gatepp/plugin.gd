@@ -82,8 +82,6 @@ func _build_project() -> void:
 			"GATE++: Built %d source file(s), skipped %d unchanged, removed %d stale output(s)."
 			% [built.size(), unchanged.size(), removed.size()]
 		)
-	elif unchanged.is_empty():
-		print("GATE++: No source files found.")
 
 	if _file_system == null:
 		return
