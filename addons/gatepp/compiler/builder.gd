@@ -96,19 +96,26 @@ static func ensure_output_directory(output_path: String) -> Error:
 	)
 
 
-static func build_file(source_path: String, project_root: String = "res://") -> Error:
+static func build_file(
+	source_path: String,
+	project_root: String = "res://",
+	report_errors: bool = true
+) -> Error:
 	var resolved_source := resolve_source_path(source_path)
 	if resolved_source.is_empty():
-		push_error("GATE++: Could not resolve source UID: %s" % source_path)
+		if report_errors:
+			push_error("GATE++: Could not resolve source UID: %s" % source_path)
 		return ERR_DOES_NOT_EXIST
 
 	if not resolved_source.ends_with(".gatepp"):
-		push_error("GATE++: Source file must use the .gatepp extension: %s" % resolved_source)
+		if report_errors:
+			push_error("GATE++: Source file must use the .gatepp extension: %s" % resolved_source)
 		return ERR_INVALID_PARAMETER
 
 	var source_file := FileAccess.open(resolved_source, FileAccess.READ)
 	if source_file == null:
-		push_error("GATE++: Could not read source file: %s" % resolved_source)
+		if report_errors:
+			push_error("GATE++: Could not read source file: %s" % resolved_source)
 		return FileAccess.get_open_error()
 
 	var source := source_file.get_as_text()
@@ -119,17 +126,20 @@ static func build_file(source_path: String, project_root: String = "res://") -> 
 	var output_path := get_output_path(resolved_source, project_root)
 
 	if output_path.is_empty():
-		push_error("GATE++: Could not determine output path for: %s" % resolved_source)
+		if report_errors:
+			push_error("GATE++: Could not determine output path for: %s" % resolved_source)
 		return ERR_INVALID_PARAMETER
 
 	var directory_error := ensure_output_directory(output_path)
 	if directory_error != OK:
-		push_error("GATE++: Could not create output directory for: %s" % output_path)
+		if report_errors:
+			push_error("GATE++: Could not create output directory for: %s" % output_path)
 		return directory_error
 
 	var output_file := FileAccess.open(output_path, FileAccess.WRITE)
 	if output_file == null:
-		push_error("GATE++: Could not write output file: %s" % output_path)
+		if report_errors:
+			push_error("GATE++: Could not write output file: %s" % output_path)
 		return FileAccess.get_open_error()
 
 	output_file.store_string(output)
@@ -138,13 +148,13 @@ static func build_file(source_path: String, project_root: String = "res://") -> 
 	return OK
 
 
-static func build_all(project_root: String = "res://") -> Dictionary:
+static func build_all(project_root: String = "res://", report_errors: bool = true) -> Dictionary:
 	var files := find_gatepp_files(project_root)
 	var built := PackedStringArray()
 	var failed := PackedStringArray()
 
 	for source_path in files:
-		var error := build_file(source_path, project_root)
+		var error := build_file(source_path, project_root, report_errors)
 		if error == OK:
 			built.append(source_path)
 		else:
