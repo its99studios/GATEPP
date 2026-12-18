@@ -39,7 +39,7 @@ func _test_file_discovery() -> bool:
 	_write("notes.txt", "not a GATE++ file")
 
 	var files := Builder.find_gatepp_files(TEST_ROOT)
-	var passed := (
+	var passed: bool = (
 		files.size() == 2
 		and files.has(TEST_ROOT.path_join("first.gatepp"))
 		and files.has(TEST_ROOT.path_join("nested/second.gatepp"))
@@ -54,7 +54,7 @@ func _test_ignore_file() -> bool:
 	_write("kept.gatepp", "func kept() {}")
 
 	var files := Builder.find_gatepp_files(TEST_ROOT)
-	var passed := (
+	var passed: bool = (
 		not files.has(TEST_ROOT.path_join("ignored/skip.gatepp"))
 		and files.has(TEST_ROOT.path_join("kept.gatepp"))
 	)
@@ -78,7 +78,7 @@ func _test_single_file_build() -> bool:
 	var error := Builder.build_file(source_path, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join(".gatepp_build/single.gate")
 	var output := _read(output_path)
-	var passed := (
+	var passed: bool = (
 		error == OK
 		and output == "func attack():\n\tprint(\"Attack!\")\n"
 	)
@@ -118,8 +118,8 @@ func _test_build_all() -> bool:
 	var built: PackedStringArray = result.get("built", PackedStringArray())
 	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 
-	var passed := (
-		result.get("success", false)
+	var passed: bool = (
+		bool(result.get("success", false))
 		and failed.is_empty()
 		and built.has(TEST_ROOT.path_join("batch/one.gatepp"))
 		and built.has(TEST_ROOT.path_join("batch/two.gatepp"))
