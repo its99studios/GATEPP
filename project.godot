@@ -19,4 +19,4 @@ project/assembly_name="GATE++"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gatepp/plugin.cfg")
+enabled=PackedStringArray("res://addons/gate/plugin.cfg", "res://addons/gatepp/plugin.cfg")
