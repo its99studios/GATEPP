@@ -2,11 +2,13 @@
 extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const SOURCE_POLL_INTERVAL := 0.5
 
 var _file_system: EditorFileSystem
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
+var _poll_elapsed := 0.0
 
 
 func _enter_tree() -> void:
@@ -16,15 +18,34 @@ func _enter_tree() -> void:
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
+	set_process(true)
 	_build_project.call_deferred()
 
 
 func _exit_tree() -> void:
+	set_process(false)
+
 	if _file_system != null \
 	and _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.disconnect(_on_filesystem_changed)
 
 	print("GATE++ disabled.")
+
+
+func _process(delta: float) -> void:
+	_poll_elapsed += delta
+	if _poll_elapsed < SOURCE_POLL_INTERVAL:
+		return
+
+	_poll_elapsed = 0.0
+
+	# Godot may not emit filesystem_changed for unrecognized source extensions.
+	# Scan the source tree periodically so edits, additions, and deletions are
+	# detected even when the editor filesystem does not track .gatepp files.
+	if _file_system != null and _file_system.is_scanning():
+		return
+
+	_build_project()
 
 
 func _on_filesystem_changed() -> void:
@@ -53,8 +74,8 @@ func _build_project() -> void:
 
 	if not failed.is_empty():
 		push_error(
-			"GATE++: Failed to build %d source file(s):\n%s"
-			% [failed.size(), "\n".join(failed)]
+			"GATE++: Failed to build %d source file(s):\\n%s"
+			% [failed.size(), "\\n".join(failed)]
 		)
 	elif not built.is_empty() or not removed.is_empty():
 		print(
