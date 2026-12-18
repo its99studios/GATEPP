@@ -2,6 +2,7 @@
 extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 
 var _file_system: EditorFileSystem
@@ -13,6 +14,7 @@ var _poll_elapsed := 0.0
 
 func _enter_tree() -> void:
 	print("GATE++ enabled.")
+	Registry.set_active(true)
 
 	_file_system = EditorInterface.get_resource_filesystem()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
@@ -24,6 +26,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	set_process(false)
+	Registry.set_active(false)
 
 	if _file_system != null \
 	and _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
