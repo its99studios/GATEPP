@@ -138,6 +138,10 @@ func _test_build_all() -> bool:
 
 
 func _test_incremental_build() -> bool:
+	var cache_path := TEST_ROOT.path_join(".gatepp_build/.build_cache.json")
+	if FileAccess.file_exists(cache_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
+
 	var first := TEST_ROOT.path_join("batch/one.gatepp")
 	var second := TEST_ROOT.path_join("batch/two.gatepp")
 	_write("batch/one.gatepp", "func one() {}")
