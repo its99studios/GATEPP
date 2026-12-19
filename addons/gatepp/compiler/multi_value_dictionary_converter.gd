@@ -43,34 +43,32 @@ static func _validate_annotations(source: String) -> Dictionary:
 static func _replace_annotations(source: String) -> String:
 	var regex := RegEx.new()
 	regex.compile("Dictionary\\[([^\\]:]+):([^\\]]+)\\]")
-	var output := ""
-	var cursor := 0
-	for line in source.split("\n", true):
+	var lines := source.split("\n", true)
+	for index in range(lines.size()):
+		var line: String = lines[index]
 		var comment_index := line.find("#")
 		var code := line if comment_index < 0 else line.left(comment_index)
 		var comment := "" if comment_index < 0 else line.substr(comment_index)
-		var converted := regex.sub(code, "Dictionary", true)
-		output += converted + comment + "\n"
-	if source.ends_with("\n"):
-		output = output.trim_suffix("\n")
-	return output
+		lines[index] = regex.sub(code, "$1", true) + comment
+	return "\n".join(lines)
 
 
 static func _convert_initializers(source: String) -> Dictionary:
-	# This first pass deliberately handles one-line dictionary literals only.
-	# Nested expressions are parsed with delimiter depth, not split-on-comma.
+	# Handles one-line dictionary literals. Commas nested in expressions and arrays
+	# are ignored by the top-level splitter.
 	var lines := source.split("\n", true)
 	for index in range(lines.size()):
-		var line := lines[index]
-		if not line.contains("Dictionary["):
-			continue
+		var line: String = lines[index]
 		var annotation_regex := RegEx.new()
 		annotation_regex.compile("Dictionary\\[([^\\]:]+):([^\\]]+)\\]")
-		var annotation := annotation_regex.search(line)
+		var annotation := annotation_regex.search(_without_comment(line))
 		if annotation == null:
 			continue
 		var value_types := annotation.get_string(2).split(",", false)
 		var expected_count := value_types.size()
+		# A one-value annotation is ordinary typed-dictionary syntax.
+		if expected_count == 1:
+			continue
 		var equals_index := line.find("=")
 		if equals_index < 0 or line.substr(equals_index + 1).strip_edges().is_empty():
 			continue
@@ -81,20 +79,72 @@ static func _convert_initializers(source: String) -> Dictionary:
 		if body.is_empty():
 			continue
 		var parts := _split_top_level(body)
-		if parts.is_empty() or parts.size() % (expected_count + 1) != 0:
-			return _error(index + 1, "A flattened multi-value Dictionary initializer requires exactly %d value(s) per key." % expected_count)
+		var all_array_entries := true
+		for part in parts:
+			if not _has_top_level_colon(part):
+				all_array_entries = false
+				break
+		if all_array_entries:
+			# Already in key: [value, ...] form; preserve it for now.
+			continue
 		var entries := PackedStringArray()
 		var cursor := 0
 		while cursor < parts.size():
-			var key := parts[cursor].strip_edges()
-			var values := PackedStringArray()
-			for value_index in range(expected_count):
+			var key_value := parts[cursor].strip_edges()
+			var colon_index := _find_top_level_colon(key_value)
+			if colon_index < 0:
+				return _error(index + 1, "Expected a key:value pair at the start of each multi-value Dictionary entry.")
+			var key := key_value.left(colon_index).strip_edges()
+			var values := PackedStringArray([key_value.substr(colon_index + 1).strip_edges()])
+			for value_index in range(expected_count - 1):
+				if cursor + value_index + 1 >= parts.size():
+					return _error(index + 1, "A flattened multi-value Dictionary initializer requires exactly %d value(s) per key." % expected_count)
 				values.append(parts[cursor + value_index + 1].strip_edges())
+			if values.has(""):
+				return _error(index + 1, "A flattened multi-value Dictionary initializer cannot contain an empty value.")
 			entries.append("%s: [%s]" % [key, ", ".join(values)])
-			cursor += expected_count + 1
+			cursor += expected_count
 		lines[index] = line.left(equals_index + 1) + " { " + ", ".join(entries) + " }"
 	return {"success": true, "output": "\n".join(lines)}
 
+
+static func _has_top_level_colon(source: String) -> bool:
+	return _find_top_level_colon(source) >= 0
+
+
+static func _find_top_level_colon(source: String) -> int:
+	var round_depth := 0
+	var square_depth := 0
+	var brace_depth := 0
+	var quote := ""
+	var escaped := false
+	for index in range(source.length()):
+		var character := source[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "\\\"" or character == "'":
+			quote = character
+		elif character == "(":
+			round_depth += 1
+		elif character == ")":
+			round_depth -= 1
+		elif character == "[":
+			square_depth += 1
+		elif character == "]":
+			square_depth -= 1
+		elif character == "{":
+			brace_depth += 1
+		elif character == "}":
+			brace_depth -= 1
+		elif character == ":" and round_depth == 0 and square_depth == 0 and brace_depth == 0:
+			return index
+	return -1
 
 static func _split_top_level(source: String) -> PackedStringArray:
 	var parts := PackedStringArray()
