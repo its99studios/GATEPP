@@ -125,14 +125,27 @@ func _test_successful_load() -> bool:
 		false,
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
-	var script := result as GDScript
 	var passed := false
 
-	if script != null:
-		var instance: Variant = script.new()
+	if result is GDScript:
+		var instance: Variant = result.new()
 		passed = (
 			_loader._get_resource_type(SOURCE_PATH) == "GDScript"
 			and instance.get_test_value() == "GATE++ loader works"
+		)
+	else:
+		push_error(
+			"GATE++ loader returned %s (%s); generated path: %s"
+			% [str(result), type_string(typeof(result)), _generated_path]
+		)
+		var direct_result: Variant = ResourceLoader.load(
+			_generated_path,
+			"GDScript",
+			ResourceLoader.CACHE_MODE_IGNORE
+		)
+		push_error(
+			"Direct generated-script load returned %s (%s)."
+			% [str(direct_result), type_string(typeof(direct_result))]
 		)
 
 	return _report("loads and executes the generated GDScript", passed)
