@@ -7,6 +7,7 @@ const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 
 const PORT_SETTING := "gatepp/lsp/port"
 const DEFAULT_PORT := 6105
@@ -163,7 +164,9 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		return Protocol.result(id, {
 			"capabilities": {
 				"positionEncoding": _encoding,
-				"textDocumentSync": {"openClose": true, "change": 1, "save": {"includeText": false}}
+				"textDocumentSync": {"openClose": true, "change": 1, "save": {"includeText": false}},
+				"completionProvider": {"triggerCharacters": ["@", " "]},
+				"hoverProvider": true
 			},
 			"serverInfo": {"name": "GATE++", "version": "0.1.0"}
 		})
@@ -174,6 +177,19 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 	if method == "shutdown":
 		_shutting_down = true
 		return Protocol.result(id, null)
+	if method == "textDocument/completion" or method == "textDocument/hover":
+		var document: Dictionary = params.get("textDocument", {}) if params.get("textDocument", {}) is Dictionary else {}
+		var found: Dictionary = Documents.path_of(String(document.get("uri", "")))
+		if String(found.get("fault", "")) != "":
+			return Protocol.failure(id, Protocol.INVALID_PARAMS, String(found.fault))
+		var path := String(found.path)
+		var source := _documents.text_of(path)
+		if method == "textDocument/completion":
+			return Protocol.result(id, {
+				"isIncomplete": false,
+				"items": Features.completion(source, params.get("position", {}), _encoding)
+			})
+		return Protocol.result(id, Features.hover(source, params.get("position", {}), _encoding))
 	return Protocol.failure(id, Protocol.METHOD_NOT_FOUND, "GATE++ does not implement %s yet." % method)
 
 func _notify(method: String, params: Dictionary) -> void:
