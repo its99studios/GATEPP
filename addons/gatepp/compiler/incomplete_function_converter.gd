@@ -88,14 +88,11 @@ static func _returns_void(lines: PackedStringArray, function_index: int, functio
 	if open_paren < 0:
 		return false
 
-	var prefix := declaration.substr(0, open_paren).trim_suffix("func").strip_edges()
-	if prefix.begins_with("static "):
-		prefix = prefix.trim_prefix("static ").strip_edges()
-
-	if not prefix.is_empty():
-		var tokens := prefix.split(" ", false)
-		if tokens.size() >= 2:
-			return tokens[0] == "void"
+	var prefix := declaration.substr(0, open_paren).strip_edges()
+	var tokens := prefix.split(" ", false)
+	var function_keyword_index := tokens.find("func")
+	if function_keyword_index >= 0 and tokens.size() > function_keyword_index + 2:
+		return tokens[function_keyword_index + 1] == "void"
 
 	var header := ""
 	for line_index in range(function_index, function_end):
