@@ -3,9 +3,11 @@ extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 
 var _file_system: EditorFileSystem
+var _uid_context_menu: EditorContextMenuPlugin
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
@@ -15,6 +17,12 @@ var _poll_elapsed := 0.0
 func _enter_tree() -> void:
 	print("GATE++ enabled.")
 	Registry.set_active(true)
+
+	_uid_context_menu = UIDContextMenu.new()
+	add_context_menu_plugin(
+		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM,
+		_uid_context_menu
+	)
 
 	_file_system = EditorInterface.get_resource_filesystem()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
@@ -27,6 +35,10 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	set_process(false)
 	Registry.set_active(false)
+
+	if _uid_context_menu != null:
+		remove_context_menu_plugin(_uid_context_menu)
+		_uid_context_menu = null
 
 	if _file_system != null \
 	and _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
