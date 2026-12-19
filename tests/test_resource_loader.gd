@@ -1,0 +1,149 @@
+extends SceneTree
+
+const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
+const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+
+const SOURCE_PATH := "res://tests/loader_fixture.gatepp"
+const GENERATED_SOURCE := """extends RefCounted
+
+func get_test_value() -> String:
+	return "GATE++ loader works"
+"""
+
+var _loader: ResourceFormatLoader
+var _generated_path := ""
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_loader = Loader.new()
+	_generated_path = Builder.get_output_path(SOURCE_PATH, "res://")
+
+	var failures := 0
+	failures += int(not _test_recognized_extensions())
+	failures += int(not _test_disabled_state())
+	failures += int(not _test_active_type_handling())
+	failures += int(not _test_resource_type_without_output())
+	failures += int(not _test_missing_output())
+	failures += int(not _test_successful_load())
+	failures += int(not _test_disabled_load())
+
+	Registry.set_active(false)
+	_remove_generated_file()
+
+	if failures == 0:
+		print("GATE++ resource loader: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ resource loader: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _test_recognized_extensions() -> bool:
+	return _report(
+		"recognizes the .gatepp extension",
+		_loader._get_recognized_extensions() == PackedStringArray(["gatepp"])
+	)
+
+
+func _test_disabled_state() -> bool:
+	Registry.set_active(false)
+	return _report(
+		"does not claim resources while the plugin is disabled",
+		not _loader._handles_type(&"Script")
+		and _loader._get_resource_type(SOURCE_PATH).is_empty()
+	)
+
+
+func _test_active_type_handling() -> bool:
+	Registry.set_active(true)
+	var passed := (
+		_loader._handles_type(&"Script")
+		and _loader._handles_type(&"GDScript")
+		and _loader._handles_type(&"Resource")
+		and not _loader._handles_type(&"Texture2D")
+	)
+	return _report("claims only supported resource types while active", passed)
+
+
+func _test_resource_type_without_output() -> bool:
+	_remove_generated_file()
+	Registry.set_active(true)
+	return _report(
+		"does not claim a source before GATE has generated its script",
+		_loader._get_resource_type(SOURCE_PATH).is_empty()
+	)
+
+
+func _test_missing_output() -> bool:
+	Registry.set_active(true)
+	var result: Variant = _loader._load(
+		SOURCE_PATH,
+		SOURCE_PATH,
+		false,
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	return _report("returns file-not-found when generated output is missing", result == ERR_FILE_NOT_FOUND)
+
+
+func _test_successful_load() -> bool:
+	if _generated_path.is_empty():
+		return _report("loads generated GDScript", false)
+
+	var directory_error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(_generated_path.get_base_dir())
+	)
+	if directory_error != OK:
+		return _report("loads generated GDScript", false)
+
+	var file := FileAccess.open(_generated_path, FileAccess.WRITE)
+	if file == null:
+		return _report("loads generated GDScript", false)
+
+	file.store_string(GENERATED_SOURCE)
+	file.close()
+
+	Registry.set_active(true)
+	var result: Variant = _loader._load(
+		SOURCE_PATH,
+		SOURCE_PATH,
+		false,
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var script := result as GDScript
+	var passed := false
+
+	if script != null:
+		var instance := script.new()
+		passed = instance.get_test_value() == "GATE++ loader works"
+		instance.free()
+
+	return _report("loads and executes the generated GDScript", passed)
+
+
+func _test_disabled_load() -> bool:
+	Registry.set_active(false)
+	var result: Variant = _loader._load(
+		SOURCE_PATH,
+		SOURCE_PATH,
+		false,
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	return _report("refuses to load resources while disabled", result == ERR_UNAVAILABLE)
+
+
+func _remove_generated_file() -> void:
+	if not _generated_path.is_empty() and FileAccess.file_exists(_generated_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_generated_path))
+
+
+func _report(test_name: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", test_name)
+	else:
+		push_error("FAIL: %s" % test_name)
+	return passed
