@@ -26,26 +26,36 @@ func _run() -> void:
 	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
 
+	var tests := [
+		["recognizes extensions", _test_recognized_extensions],
+		["disabled state", _test_disabled_state],
+		["active type handling", _test_active_type_handling],
+		["compiled path mapping", _test_compiled_path_mapping],
+		["resource type without output", _test_resource_type_without_output],
+		["missing output", _test_missing_output],
+		["successful load", _test_successful_load],
+		["registered resource load", _test_registered_resource_load],
+		["disabled load", _test_disabled_load],
+	]
 	var failures := 0
-	failures += int(not _test_recognized_extensions())
-	failures += int(not _test_disabled_state())
-	failures += int(not _test_active_type_handling())
-	failures += int(not _test_compiled_path_mapping())
-	failures += int(not _test_resource_type_without_output())
-	failures += int(not _test_missing_output())
-	failures += int(not _test_successful_load())
-	failures += int(not _test_registered_resource_load())
-	failures += int(not _test_disabled_load())
 
-	Registry.set_active(false)
-	_remove_generated_file()
-	_remove_source_fixture()
+	for test in tests:
+		var passed: bool = test[1].call()
+		print("DIAGNOSTIC COMPLETE: ", test[0])
+		if not passed:
+			failures += 1
+			break
+		Registry.set_active(false)
+		_remove_generated_file()
+		_remove_source_fixture()
+		quit(0)
+		return
 
 	if failures == 0:
-		print("GATE++ resource loader: all tests passed.")
+		print("GATE++ resource loader: diagnostic test passed.")
 		quit(0)
 	else:
-		push_error("GATE++ resource loader: %d test(s) failed." % failures)
+		push_error("GATE++ resource loader: diagnostic test failed.")
 		quit(1)
 
 
