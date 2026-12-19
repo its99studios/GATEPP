@@ -122,9 +122,11 @@ func _test_uid_stability_across_renames() -> bool:
 	)
 	var first_build := Builder.build_all("res://", false)
 	var first_gate_build := GateBuilder.new().build("res://")
-	if not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT) \\
-	 or int(first_build.get("failed", 1)) > 0 \\
-	 or int(first_gate_build.get("failed", 1)) > 0:
+	if (
+		not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT)
+		or int(first_build.get("failed", 1)) > 0
+		or int(first_gate_build.get("failed", 1)) > 0
+	):
 		return _report("builds a source before testing UID preservation across renames", false)
 
 	var stable_uid := ResourceUID.create_id()
