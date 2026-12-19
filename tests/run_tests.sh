@@ -34,6 +34,7 @@ run_test "test_editor_integration.gd"
 # Language-server protocol, document lifecycle, diagnostics and @multi overlays.
 run_test "test_lsp_documents.gd"
 run_test "test_diagnostics.gd"
+run_test "test_lsp_protocol.gd"
 run_test "test_lsp_server.gd"
 run_test "test_lsp_multi_overlays.gd"
 run_test "test_lsp_features.gd"
