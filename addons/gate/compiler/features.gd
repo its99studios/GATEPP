@@ -88,11 +88,36 @@ static var _current: Dictionary = {}
 
 ## Read once, at the start of a compile, so parsing, checking and emitting one
 ## file always agree, whatever else touches Project Settings in between.
-static func snapshot() -> void:
+## GATE++ defaults apply only to generated .gate files. A value explicitly saved
+## in project.godot, or changed at runtime from GATE's own default, wins.
+static func overrides_for_path(path: String) -> Dictionary:
+	var normalized: String = "/" + path.trim_prefix("res://").trim_prefix("/")
+	if not normalized.contains("/gatepp_build/"):
+		return {}
+	var config: ConfigFile = ConfigFile.new()
+	var has_project_config: bool = config.load("res://project.godot") == OK
+	var overrides: Dictionary = {}
+	for row in ROWS:
+		if row["group"] != GROUP_FEATURES:
+			continue
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		var explicitly_saved: bool = has_project_config and config.has_section_key("gate", "features/" + id)
+		var live_value: bool = bool(ProjectSettings.get_setting(key, row["default"]))
+		var changed_at_runtime: bool = live_value != bool(row["default"])
+		if not explicitly_saved and not changed_at_runtime:
+			overrides[id] = true
+	return overrides
+
+
+## Read once, at the start of a compile, so parsing, checking and emitting this
+## file always agree, whatever else touches Project Settings in between.
+static func snapshot(overrides: Dictionary = {}) -> void:
 	_current = {}
 	for row in ROWS:
-		var key: String = setting_path(row["id"])
-		_current[row["id"]] = bool(ProjectSettings.get_setting(key, row["default"]))
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		_current[id] = bool(overrides[id]) if overrides.has(id) else bool(ProjectSettings.get_setting(key, row["default"]))
 
 
 static func enabled(id: String) -> bool:
@@ -105,9 +130,19 @@ static func enabled(id: String) -> bool:
 ## flipping changes this string, so it invalidates every file's cache entry the
 ## same way a registry change does.
 static func cache_key() -> String:
+	return _cache_key_with(overrides_for_path(""))
+
+## Per-source cache key: generated GATE++ outputs and ordinary GATE sources
+## can coexist without sharing compiler feature state.
+static func cache_key_for_path(path: String) -> String:
+	return _cache_key_with(overrides_for_path(path))
+
+
+static func _cache_key_with(overrides: Dictionary) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for row in ROWS:
-		var key: String = setting_path(row["id"])
-		var v: bool = bool(ProjectSettings.get_setting(key, row["default"]))
-		parts.append("%s=%s" % [row["id"], "1" if v else "0"])
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		var v: bool = bool(overrides[id]) if overrides.has(id) else bool(ProjectSettings.get_setting(key, row["default"]))
+		parts.append("%s=%s" % [id, "1" if v else "0"])
 	return ",".join(parts)
