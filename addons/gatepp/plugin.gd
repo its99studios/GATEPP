@@ -162,16 +162,16 @@ func _forget_removed() -> void:
 	_removed_paths.clear()
 
 
-
 func _install_error_annotations_autoload() -> void:
 	var setting_path := "autoload/" + ERROR_ANNOTATIONS_AUTOLOAD
 	if ProjectSettings.has_setting(setting_path):
 		var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
 		if existing != ERROR_ANNOTATIONS_PATH:
 			push_warning(
-				"GATE++: The %s autoload name is already used by another script; "
-				+ "runtime error annotations are disabled."
-				% ERROR_ANNOTATIONS_AUTOLOAD
+				(
+					"GATE++: The %s autoload name is already used by another script; "
+					+ "runtime error annotations are disabled."
+				) % ERROR_ANNOTATIONS_AUTOLOAD
 			)
 		return
 
