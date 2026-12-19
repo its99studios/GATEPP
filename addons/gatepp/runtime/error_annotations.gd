@@ -89,7 +89,7 @@ static func resolve_annotation(gd_path: String, gd_line: int) -> String:
 		return ""
 
 	var gd_lines: Variant = gd_map.get("lines")
-	if not gd_lines is Array or gd_line > gd_lines.size():
+	if not (gd_lines is Array) or gd_line > gd_lines.size():
 		return ""
 	var gate_line := int(gd_lines[gd_line - 1])
 	if gate_line < 1:
@@ -115,10 +115,10 @@ static func resolve_annotation(gd_path: String, gd_line: int) -> String:
 		return ""
 
 	var gate_lines: Variant = gate_map.get("lines")
-	if not gate_lines is Array or gate_line > gate_lines.size():
+	if not (gate_lines is Array) or gate_line > gate_lines.size():
 		return ""
 	var origin: Variant = gate_lines[gate_line - 1]
-	if not origin is Dictionary:
+	if not (origin is Dictionary):
 		return ""
 
 	var source_path := String(origin.get("source", ""))
@@ -131,10 +131,10 @@ static func resolve_annotation(gd_path: String, gd_line: int) -> String:
 
 
 static func _source_files_are_current(sources: Variant) -> bool:
-	if not sources is Array or sources.is_empty():
+	if not (sources is Array) or sources.is_empty():
 		return false
 	for source in sources:
-		if not source is Dictionary:
+		if not (source is Dictionary):
 			return false
 		var path := String(source.get("path", ""))
 		if path.is_empty() or not FileAccess.file_exists(path):
@@ -192,7 +192,7 @@ static func _function_contains_line(
 	target_indent: int
 ) -> bool:
 	var declaration: String = lines[function_index]
-	if declaration.contains("{"):
+	if _brace_delta(declaration) > 0:
 		var depth := 0
 		for index in range(function_index, target_index + 1):
 			depth += _brace_delta(lines[index])
