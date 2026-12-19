@@ -155,15 +155,11 @@ func _test_successful_load() -> bool:
 
 func _test_registered_resource_load() -> bool:
 	Registry.set_active(true)
-	ResourceLoader.add_resource_format_loader(_loader, true)
-
 	var resource := ResourceLoader.load(
 		SOURCE_PATH,
 		"GDScript",
 		ResourceLoader.CACHE_MODE_IGNORE
 	) as GDScript
-
-	ResourceLoader.remove_resource_format_loader(_loader)
 
 	var passed := false
 	if resource != null:
