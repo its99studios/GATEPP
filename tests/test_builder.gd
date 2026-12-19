@@ -249,8 +249,10 @@ func _test_deleted_source_cleanup() -> bool:
 	var removed: PackedStringArray = result.get("removed", PackedStringArray())
 
 	return _report(
-		"deleted sources remove stale outputs",
-		removed.has(output) and not FileAccess.file_exists(output)
+		"deleted sources remove stale outputs and source maps",
+		removed.has(output)
+		and not FileAccess.file_exists(output)
+		and not FileAccess.file_exists(output + ".map")
 	)
 
 
@@ -496,3 +498,42 @@ func _read_map(path: String) -> Dictionary:
 	if parse_error != OK or not json.data is Dictionary:
 		return {}
 	return json.data
+
+func _test_source_map_generated_helpers() -> bool:
+	_write(
+		"mapped_helpers.gatepp",
+		"var values: Dictionary[String: int, bool] = {
+\
+"Gold
+\
+": 10, true}
+\
+nfunc update() -> void:
+\
+n
+\
+tvalues[
+\
+"Gold
+\
+", 0] = 11"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("mapped_helpers.gatepp"), TEST_ROOT)
+	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_helpers.gate")
+	var output_lines := _read(output_path).split(
+\
+n", true)
+	var mapped_lines: Array = _read_map(output_path + ".map").get("lines", [])
+	var helper_start := -1
+	for index in range(output_lines.size()):
+		if output_lines[index].begins_with("static func _gatepp_"):
+			helper_start = index
+			break
+	var helpers_are_unmapped := helper_start >= 0
+	for index in range(helper_start, output_lines.size()):
+		if index >= mapped_lines.size() or mapped_lines[index] != null:
+			helpers_are_unmapped = false
+	return _report(
+		"generated multi-value Dictionary helpers are unmapped",
+		error == OK and helpers_are_unmapped
+	)
