@@ -24,6 +24,12 @@ func _run() -> void:
 	var mapping_passed := resolved == "Player initialization is incomplete."
 	_report("resolves a generated GDScript location through both source maps", mapping_passed)
 
+	var original_secondary := _read(SECONDARY_PATH)
+	_write(SECONDARY_PATH, original_secondary + "\n# changed after compilation")
+	var stale_map_rejected := Manager.resolve_annotation(GD_PATH, 5).is_empty()
+	_write(SECONDARY_PATH, original_secondary)
+	_report("rejects stale source maps instead of reporting the wrong annotation", stale_map_rejected)
+
 	_manager = Manager.new()
 	root.add_child(_manager)
 	var script := load(GD_PATH) as GDScript
@@ -40,7 +46,7 @@ func _run() -> void:
 	await process_frame
 	_remove_fixtures()
 
-	if mapping_passed and runtime_passed:
+	if mapping_passed and stale_map_rejected and runtime_passed:
 		print("GATE++ error annotations: all tests passed.")
 		quit(0)
 	else:
@@ -123,6 +129,15 @@ func _write(path: String, content: String) -> void:
 
 func _write_json(path: String, value: Dictionary) -> void:
 	_write(path, JSON.stringify(value, "\t"))
+
+
+func _read(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	var content := file.get_as_text()
+	file.close()
+	return content
 
 
 func _make_directory(path: String) -> void:
