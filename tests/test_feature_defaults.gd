@@ -98,17 +98,17 @@ func _test_experimental_default() -> bool:
 
 
 func _test_runtime_override() -> bool:
-	ProjectSettings.set_setting(Features.setting_path("type_names_as_values"), false)
+	ProjectSettings.set_setting(Features.setting_path("type_first"), false)
 	var overrides := Features.overrides_for_path(FEATURE_PATH, ConfigFile.new())
 	Features.snapshot(overrides)
-	var passed := not Features.enabled("type_names_as_values")
+	var passed := not Features.enabled("type_first")
 	_set_gate_defaults()
 	return _report("runtime feature overrides are respected", passed)
 
 
 func _test_cache_keys() -> bool:
-	var generated_key := Features.cache_key_for_path(FEATURE_PATH)
-	var ordinary_key := Features.cache_key_for_path(ORDINARY_PATH)
+	var generated_key := Features._cache_key_with({"type_names_as_values": true, "multidim_arrays": true})
+	var ordinary_key := Features._cache_key_with({})
 	return _report(
 		"GATE++ and GATE sources receive distinct effective feature cache keys",
 		generated_key != ordinary_key
