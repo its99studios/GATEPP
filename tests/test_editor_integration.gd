@@ -58,7 +58,11 @@ func _test_uid_reference() -> bool:
 		var instance: Node = script.new()
 		passed = instance.child_value() == "base child"
 		instance.free()
-	return _report("loads the generated .gd script by its Godot UID", passed)
+	return _report(
+		"loads the generated .gd script by its Godot UID",
+		passed and ResourceUID.get_id_path(_child_uid) == CHILD_SCRIPT_PATH
+		and FileAccess.file_exists(CHILD_UID_PATH)
+	)
 
 
 func _test_script_inheritance() -> bool:
@@ -92,7 +96,7 @@ func _test_scene_attachment() -> bool:
 			and instance.child_value() == "base child"
 		)
 		instance.free()
-	return _report("loads and instantiates a scene with a .gatepp script attached by UID", passed)
+	return _report("loads and instantiates a scene referencing the generated .gd by UID", passed)
 
 
 func _test_loader_registration_lifecycle() -> bool:
