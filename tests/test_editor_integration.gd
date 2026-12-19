@@ -118,16 +118,18 @@ func _test_uid_stability_across_rebuilds() -> bool:
 func _test_uid_stability_across_renames() -> bool:
 	_write(
 		UID_RENAME_OLD_SOURCE,
-		"extends RefCounted\\n\\nfunc get_rename_value() -> String:\\n\\treturn \\"renamed\\"\\n"
+		"extends RefCounted\n\nfunc get_rename_value() -> String:\n\treturn \"renamed\"\n"
 	)
 	var first_build := Builder.build_all("res://", false)
 	var first_gate_build := GateBuilder.new().build("res://")
-	if not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT) 	or int(first_build.get("failed", 1)) > 0 	or int(first_gate_build.get("failed", 1)) > 0:
+	if not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT) \\
+	 or int(first_build.get("failed", 1)) > 0 \\
+	 or int(first_gate_build.get("failed", 1)) > 0:
 		return _report("builds a source before testing UID preservation across renames", false)
 
 	var stable_uid := ResourceUID.create_id()
 	ResourceUID.add_id(stable_uid, UID_RENAME_OLD_SCRIPT)
-	_write(UID_RENAME_OLD_SIDECAR, ResourceUID.id_to_text(stable_uid) + "\\n")
+	_write(UID_RENAME_OLD_SIDECAR, ResourceUID.id_to_text(stable_uid) + "\n")
 
 	var rename_error := DirAccess.rename_absolute(
 		ProjectSettings.globalize_path(UID_RENAME_OLD_SOURCE),
