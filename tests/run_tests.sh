@@ -31,6 +31,12 @@ run_test "test_error_annotations.gd"
 run_test "test_resource_loader.gd" "disabled_load"
 run_test "test_editor_integration.gd"
 
+# Language-server protocol, document lifecycle, diagnostics and @multi overlays.
+run_test "test_lsp_documents.gd"
+run_test "test_diagnostics.gd"
+run_test "test_lsp_server.gd"
+run_test "test_lsp_multi_overlays.gd"
+
 printf '\n=== Running editor restart smoke test ===\n'
 GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
 
