@@ -7,6 +7,7 @@ const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
+const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -122,8 +123,9 @@ static func build_file(
 	var source := source_file.get_as_text()
 	source_file.close()
 
+	var function_converted := FunctionConverter.convert(source)
 	var converter := BlockConverter.new()
-	var output := converter.convert(source)
+	var output := converter.convert(function_converted)
 	var output_path := get_output_path(resolved_source, project_root)
 
 	if output_path.is_empty():
