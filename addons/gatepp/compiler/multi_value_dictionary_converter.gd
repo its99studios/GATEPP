@@ -146,7 +146,7 @@ static func _find_matching_bracket(source: String, opening_index: int) -> int:
 
 
 static func _is_identifier_character(character: String) -> bool:
-	return character == "_" or character.is_valid_ascii_identifier()
+	return character == "_" or (character >= "a" and character <= "z") or (character >= "A" and character <= "Z") or (character >= "0" and character <= "9")
 
 
 
