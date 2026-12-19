@@ -85,7 +85,7 @@ func _test_notification_document_lifecycle() -> bool:
 	}
 	var open_reply := server.handle_text(JSON.stringify(opened))
 	var documents = server.get("_documents")
-	var open_ok: bool = open_reply == "" and documents.is_open("res://tests/lsp_server_overlay.gatepp") \\
+	var open_ok: bool = open_reply == "" and documents.is_open("res://tests/lsp_server_overlay.gatepp") \
 		and documents.text_of("res://tests/lsp_server_overlay.gatepp") == "var health = 100"
 	var changed := {
 		"jsonrpc": "2.0",
@@ -96,7 +96,7 @@ func _test_notification_document_lifecycle() -> bool:
 		}
 	}
 	server.handle_text(JSON.stringify(changed))
-	var change_ok: bool = documents.text_of("res://tests/lsp_server_overlay.gatepp") == "var health = 200" \\
+	var change_ok: bool = documents.text_of("res://tests/lsp_server_overlay.gatepp") == "var health = 200" \
 		and documents.version_of("res://tests/lsp_server_overlay.gatepp") == 2
 	var closed := {
 		"jsonrpc": "2.0",
@@ -129,7 +129,7 @@ func _test_feature_request_dispatch() -> bool:
 	for item in items:
 		if String(item.get("label", "")) == "@multi":
 			has_multi = true
-	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \\
+	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \
 		and has_multi
 	server.free()
 	return _report("advertises and dispatches GATE++ completion and hover", passed)
