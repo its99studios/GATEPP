@@ -122,10 +122,12 @@ func _test_uid_stability_across_renames() -> bool:
 	)
 	var first_build := Builder.build_all("res://", false)
 	var first_gate_build := GateBuilder.new().build("res://")
+	var first_failed: PackedStringArray = first_build.get("failed", PackedStringArray())
+	var first_gate_failed: PackedStringArray = first_gate_build.get("failed", PackedStringArray())
 	if (
 		not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT)
-		or int(first_build.get("failed", 1)) > 0
-		or int(first_gate_build.get("failed", 1)) > 0
+		or not first_failed.is_empty()
+		or not first_gate_failed.is_empty()
 	):
 		return _report("builds a source before testing UID preservation across renames", false)
 
@@ -143,6 +145,8 @@ func _test_uid_stability_across_renames() -> bool:
 
 	var second_build := Builder.build_all("res://", false)
 	var second_gate_build := GateBuilder.new().build("res://")
+	var second_failed: PackedStringArray = second_build.get("failed", PackedStringArray())
+	var second_gate_failed: PackedStringArray = second_gate_build.get("failed", PackedStringArray())
 	var sidecar_text := ""
 	var sidecar := FileAccess.open(UID_RENAME_NEW_SIDECAR, FileAccess.READ)
 	if sidecar != null:
@@ -161,8 +165,8 @@ func _test_uid_stability_across_renames() -> bool:
 		instance = null
 
 	var passed := (
-		int(second_build.get("failed", 1)) == 0
-		and int(second_gate_build.get("failed", 1)) == 0
+		second_failed.is_empty()
+		and second_gate_failed.is_empty()
 		and not FileAccess.file_exists(UID_RENAME_OLD_SIDECAR)
 		and FileAccess.file_exists(UID_RENAME_NEW_SIDECAR)
 		and sidecar_text == ResourceUID.id_to_text(stable_uid)
