@@ -11,6 +11,7 @@ func _run() -> void:
 	failures += int(not _test_initialize_capabilities())
 	failures += int(not _test_rejects_duplicate_initialize())
 	failures += int(not _test_unknown_method())
+	failures += int(not _test_shutdown_state())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
 		quit(0)
@@ -58,6 +59,16 @@ func _test_unknown_method() -> bool:
 	var passed: bool = int(response.get("error", {}).get("code", 0)) == -32601
 	server.free()
 	return _report("returns method-not-found for unsupported requests", passed)
+
+
+func _test_shutdown_state() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	var shutdown := _message(server, "shutdown", 2)
+	var after_shutdown := _message(server, "textDocument/hover", 3)
+	var passed: bool = shutdown.has("result") and int(after_shutdown.get("error", {}).get("code", 0)) == -32600
+	server.free()
+	return _report("rejects requests after shutdown", passed)
 
 func _report(description: String, passed: bool) -> bool:
 	if passed:
