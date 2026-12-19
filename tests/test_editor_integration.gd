@@ -93,31 +93,51 @@ func _test_scene_attachment() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
+	var probe_source := FIXTURE_DIR + "/lifecycle_probe.gatepp"
+	var probe_script := BUILD_DIR + "/lifecycle_probe.gd"
+	_write(probe_source, "extends Node\n")
+	_write(
+		probe_script,
+		"extends Node\n\nfunc lifecycle_probe() -> bool:\n\treturn true\n"
+	)
+
 	var loaded_while_registered := ResourceLoader.load(
-		CHILD_SOURCE,
+		probe_source,
 		"GDScript",
 		ResourceLoader.CACHE_MODE_IGNORE
 	) is GDScript
-	print("DEBUG lifecycle: loaded while registered = ", loaded_while_registered)
 
 	ResourceLoader.remove_resource_format_loader(_loader)
+	# Use a second, never-before-loaded path so the resource cache cannot mask
+	# whether the registered loader is actually consulted after removal.
+	var unregistered_probe := FIXTURE_DIR + "/unregistered_probe.gatepp"
+	_write(unregistered_probe, "extends Node\n")
+	_write(
+		BUILD_DIR + "/unregistered_probe.gd",
+		"extends Node\n\nfunc unregistered_probe() -> bool:\n\treturn true\n"
+	)
 	var load_after_unregister := ResourceLoader.load(
-		CHILD_SOURCE,
+		unregistered_probe,
 		"GDScript",
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var rejected_after_unregister := load_after_unregister == null
-	print("DEBUG lifecycle: rejected after unregister = ", rejected_after_unregister)
-	print("DEBUG lifecycle: post-unregister value = ", load_after_unregister)
 	load_after_unregister = null
 
 	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
 	ResourceLoader.add_resource_format_loader(_loader, true)
-	var passed := loaded_while_registered and rejected_after_unregister
-	print("DEBUG lifecycle: result = ", passed)
+	for path in [
+		probe_source,
+		probe_script,
+		unregistered_probe,
+		BUILD_DIR + "/unregistered_probe.gd"
+	]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 	return _report(
 		"registers and unregisters the .gatepp extension with plugin lifecycle semantics",
-		passed
+		loaded_while_registered and rejected_after_unregister
 	)
 
 func _create_fixtures() -> void:
