@@ -206,7 +206,7 @@ static func _read_atom_end(source: String, start: int) -> int:
 
 static func _matching_opening(source: String, closing_index: int) -> int:
 	var closing := source[closing_index]
-	var opening := ")" if closing == ")" else "]" if closing == "]" else "{"
+	var opening := "(" if closing == ")" else "[" if closing == "]" else "{"
 	var depth := 0
 	var index := closing_index
 	while index >= 0:
