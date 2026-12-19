@@ -2,7 +2,7 @@ extends SceneTree
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
-const FIXTURE_DIR := "res://tests/.lsp_multi_overlay_fixture"
+const FIXTURE_DIR := "res://tests/lsp_multi_overlay_fixture"
 const PRIMARY := FIXTURE_DIR + "/primary.gatepp"
 const CONTRIBUTOR := FIXTURE_DIR + "/contributor.gatepp"
 
