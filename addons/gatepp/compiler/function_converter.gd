@@ -55,6 +55,11 @@ static func convert(source: String) -> String:
 			"position": absolute_close + 1,
 			"text": " -> " + return_type
 		})
+		insertions.append({
+			"position": source_offset + func_index + 5,
+			"remove_length": separator + 1,
+			"text": ""
+		})
 
 		source_offset += line.length() + 1
 
@@ -66,7 +71,11 @@ static func convert(source: String) -> String:
 	var output := source
 	for insertion in insertions:
 		var position: int = insertion["position"]
-		output = output.insert(position, String(insertion["text"]))
+		var remove_length: int = int(insertion.get("remove_length", 0))
+		if remove_length > 0:
+			output = output.erase(position, remove_length)
+		if not String(insertion["text"]).is_empty():
+			output = output.insert(position, String(insertion["text"]))
 
 	return output
 
