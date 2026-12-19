@@ -202,6 +202,7 @@ func _expect_generated_mutation_methods_work() -> bool:
 	var source := "var players: Dictionary[String: int, String] = {}\n"
 	source += "func exercise_mutations() -> bool:\n"
 	source += "\tplayers.merge({\"Harley\": [120, \"Knight\"], \"Mira\": [80, \"Mage\"]})\n"
+	source += "\tplayers[\"Troy\"] = [60, \"Rogue\"]\n"
 	source += "\tif players.get_or_add(\"Harley\", [0, \"Unknown\"]) != [120, \"Knight\"]:\n"
 	source += "\t\treturn false\n"
 	source += "\tif players.get_or_add(\"Troy\", [60, \"Rogue\"]) != [60, \"Rogue\"]:\n"
