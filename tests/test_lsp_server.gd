@@ -13,6 +13,7 @@ func _run() -> void:
 	failures += int(not _test_unknown_method())
 	failures += int(not _test_shutdown_state())
 	failures += int(not _test_notification_document_lifecycle())
+	failures += int(not _test_feature_request_dispatch())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
 		quit(0)
@@ -106,6 +107,32 @@ func _test_notification_document_lifecycle() -> bool:
 	var close_ok: bool = not documents.is_open("res://tests/lsp_server_overlay.gatepp")
 	server.free()
 	return _report("handles didOpen, full didChange and didClose notifications", open_ok and change_ok and close_ok)
+
+
+func _test_feature_request_dispatch() -> bool:
+	var server = Server.new()
+	var initialized := _message(server, "initialize")
+	var capabilities: Dictionary = initialized.get("result", {}).get("capabilities", {})
+	var path := ProjectSettings.globalize_path("res://tests/lsp_feature_request.gatepp").replace("\\\\", "/")
+	var uri := "file://" + path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": "@"}}
+	}))
+	var completion := _message(server, "textDocument/completion", 2, {
+		"textDocument": {"uri": uri},
+		"position": {"line": 0, "character": 1}
+	})
+	var items: Array = completion.get("result", {}).get("items", [])
+	var has_multi := false
+	for item in items:
+		if String(item.get("label", "")) == "@multi":
+			has_multi = true
+	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \\
+		and has_multi
+	server.free()
+	return _report("advertises and dispatches GATE++ completion and hover", passed)
 
 func _report(description: String, passed: bool) -> bool:
 	if passed:
