@@ -14,12 +14,141 @@ static func convert(source: String) -> Dictionary:
 	if not bool(initializer_result.get("success", false)):
 		return initializer_result
 
+	var access_result := _convert_accesses(String(initializer_result["output"]))
+	if not bool(access_result.get("success", false)):
+		return access_result
+
 	return {
 		"success": true,
-		"output": _replace_annotations(String(initializer_result["output"])),
+		"output": _replace_annotations(String(access_result["output"])),
 		"message": "",
 		"line": 0
 	}
+
+
+## Rewrites indexed access for variables/parameters declared with a multi-value
+## Dictionary annotation. Ordinary dictionaries are deliberately untouched.
+static func _convert_accesses(source: String) -> Dictionary:
+	var multi_value_names := _get_multi_value_names(source)
+	if multi_value_names.is_empty():
+		return {"success": true, "output": source}
+
+	var output_lines := source.split("\n", true)
+	for line_index in range(output_lines.size()):
+		var line: String = output_lines[line_index]
+		var code := _without_comment(line)
+		var rewritten := ""
+		var cursor := 0
+		var quote := ""
+		var escaped := false
+		while cursor < code.length():
+			var character := code[cursor]
+			if not quote.is_empty():
+				rewritten += character
+				if escaped:
+					escaped = false
+				elif character == "\\\\":
+					escaped = true
+				elif character == quote:
+					quote = ""
+				cursor += 1
+				continue
+			if character == "\\\"" or character == "'":
+				quote = character
+				rewritten += character
+				cursor += 1
+				continue
+
+			var matched_name := ""
+			for variable_name in multi_value_names:
+				if code.substr(cursor).begins_with(variable_name + "["):
+					var preceding := code.substr(0, cursor)
+					if preceding.is_empty() or not _is_identifier_character(preceding[preceding.length() - 1]):
+						matched_name = variable_name
+						break
+			if matched_name.is_empty():
+				rewritten += character
+				cursor += 1
+				continue
+
+			var bracket_start := cursor + matched_name.length()
+			var bracket_end := _find_matching_bracket(code, bracket_start)
+			if bracket_end < 0:
+				rewritten += character
+				cursor += 1
+				continue
+			var access_content := code.substr(bracket_start + 1, bracket_end - bracket_start - 1)
+			var access_parts := _split_top_level(access_content)
+			var key_expression := access_content.strip_edges()
+			var value_index := "0"
+			if access_parts.size() > 1:
+				if access_parts.size() != 2:
+					return _error(line_index + 1, "Multi-value Dictionary access accepts only a key and one value index.")
+				key_expression = access_parts[0].strip_edges()
+				value_index = access_parts[1].strip_edges()
+				if value_index.is_empty():
+					return _error(line_index + 1, "A Multi-value Dictionary value index cannot be empty.")
+
+			var replacement_text := matched_name + "[" + key_expression + "]"
+			var after_access := code.substr(bracket_end + 1)
+			if after_access.begins_with(".all()"):
+				var after_all := after_access.substr(6)
+				if after_all.begins_with("["):
+					return _error(line_index + 1, ".all() is terminal; use .all().duplicate() to duplicate the complete value array.")
+				replacement_text += after_all
+				cursor = bracket_end + 1 + 6
+			else:
+				replacement_text += "[" + value_index + "]"
+				cursor = bracket_end + 1
+			rewritten += replacement_text
+
+		var comment := line.substr(code.length())
+		output_lines[line_index] = rewritten + comment
+
+	return {"success": true, "output": "\n".join(output_lines)}
+
+
+static func _get_multi_value_names(source: String) -> PackedStringArray:
+	var names := PackedStringArray()
+	var regex := RegEx.new()
+	regex.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*Dictionary\\[([^\\]:]+):([^\\]]+)\\]")
+	for item in regex.search_all(source):
+		if item.get_string(3).split(",", false).size() > 1:
+			var name := item.get_string(1)
+			if not names.has(name):
+				names.append(name)
+	return names
+
+
+static func _find_matching_bracket(source: String, opening_index: int) -> int:
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	for index in range(opening_index, source.length()):
+		var character := source[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "\\\"" or character == "'":
+			quote = character
+		elif character == "[":
+			depth += 1
+		elif character == "]":
+			depth -= 1
+			if depth == 0:
+				return index
+	return -1
+
+
+static func _is_identifier_character(character: String) -> bool:
+	return character == "_" or character.is_valid_ascii_identifier()
+
+
 
 
 static func _validate_annotations(source: String) -> Dictionary:
