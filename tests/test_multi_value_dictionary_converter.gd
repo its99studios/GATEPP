@@ -144,7 +144,7 @@ func _expect_generated_script_runs() -> bool:
 		push_error("FAIL: generated multi-value Dictionary script did not compile.")
 		return false
 
-	var instance := script.new()
+	var instance: RefCounted = script.new()
 	var actual: Variant = instance.call("exercise")
 	if actual == [120, "Mage"]:
 		print("PASS: generated script compiles and assignments execute")
