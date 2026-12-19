@@ -66,7 +66,7 @@ func _test_ignore_file() -> bool:
 
 func _test_output_path() -> bool:
 	var source := TEST_ROOT.path_join("nested/player.gatepp")
-	var expected := TEST_ROOT.path_join(".gatepp_build/nested/player.gate")
+	var expected := TEST_ROOT.path_join("gatepp_build/nested/player.gate")
 	var actual := Builder.get_output_path(source, TEST_ROOT)
 
 	return _report("output path mapping", actual == expected)
@@ -78,7 +78,7 @@ func _test_single_file_build() -> bool:
 	_write("single.gatepp", source)
 
 	var error := Builder.build_file(source_path, TEST_ROOT)
-	var output_path := TEST_ROOT.path_join(".gatepp_build/single.gate")
+	var output_path := TEST_ROOT.path_join("gatepp_build/single.gate")
 	var output := _read(output_path)
 	var passed: bool = (
 		error == OK
@@ -95,7 +95,7 @@ func _test_nested_output() -> bool:
 		TEST_ROOT.path_join("characters/player.gatepp"),
 		TEST_ROOT
 	)
-	var output_path := TEST_ROOT.path_join(".gatepp_build/characters/player.gate")
+	var output_path := TEST_ROOT.path_join("gatepp_build/characters/player.gate")
 
 	return _report(
 		"nested output directory creation",
@@ -127,10 +127,10 @@ func _test_build_all() -> bool:
 		and built.has(TEST_ROOT.path_join("batch/one.gatepp"))
 		and built.has(TEST_ROOT.path_join("batch/two.gatepp"))
 		and FileAccess.file_exists(
-			TEST_ROOT.path_join(".gatepp_build/batch/one.gate")
+			TEST_ROOT.path_join("gatepp_build/batch/one.gate")
 		)
 		and FileAccess.file_exists(
-			TEST_ROOT.path_join(".gatepp_build/batch/two.gate")
+			TEST_ROOT.path_join("gatepp_build/batch/two.gate")
 		)
 	)
 
@@ -138,7 +138,7 @@ func _test_build_all() -> bool:
 
 
 func _test_incremental_build() -> bool:
-	var cache_path := TEST_ROOT.path_join(".gatepp_build/.build_cache.json")
+	var cache_path := TEST_ROOT.path_join("gatepp_build/.build_cache.json")
 	if FileAccess.file_exists(cache_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
 
@@ -176,7 +176,7 @@ func _test_incremental_build() -> bool:
 
 func _test_deleted_source_cleanup() -> bool:
 	var source := TEST_ROOT.path_join("batch/two.gatepp")
-	var output := TEST_ROOT.path_join(".gatepp_build/batch/two.gate")
+	var output := TEST_ROOT.path_join("gatepp_build/batch/two.gate")
 	if FileAccess.file_exists(source):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(source))
 
