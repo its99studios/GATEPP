@@ -14,7 +14,11 @@ static func convert(source: String) -> Dictionary:
 	if not bool(initializer_result.get("success", false)):
 		return initializer_result
 
-	var access_result := _convert_accesses(String(initializer_result["output"]))
+	var assignment_result := _convert_assignments(String(initializer_result["output"]))
+	if not bool(assignment_result.get("success", false)):
+		return assignment_result
+
+	var access_result := _convert_accesses(String(assignment_result["output"]))
 	if not bool(access_result.get("success", false)):
 		return access_result
 
@@ -24,6 +28,124 @@ static func convert(source: String) -> Dictionary:
 		"message": "",
 		"line": 0
 	}
+
+
+## Rewrites whole-entry and indexed assignments. Validation is performed by generated
+## runtime helpers because assignment values may not be known at compile time.
+static func _convert_assignments(source: String) -> Dictionary:
+	var declarations := _get_multi_value_declarations(source)
+	if declarations.is_empty():
+		return {"success": true, "output": source}
+
+	var lines := source.split("\n", true)
+	var did_rewrite := false
+	var assignment_regex := RegEx.new()
+	assignment_regex.compile("^(\\s*)([A-Za-z_][A-Za-z0-9_]*)\\[")
+	for line_index in range(lines.size()):
+		var line: String = lines[line_index]
+		var code := _without_comment(line)
+		var match := assignment_regex.search(code)
+		if match == null:
+			continue
+		var variable_name := match.get_string(2)
+		if not declarations.has(variable_name):
+			continue
+		var opening_index := match.get_end() - 1
+		var closing_index := _find_matching_bracket(code, opening_index)
+		if closing_index < 0:
+			continue
+		var remainder := code.substr(closing_index + 1).strip_edges()
+		if not remainder.begins_with("=") or remainder.begins_with("=="):
+			continue
+		var assigned_value := remainder.substr(1).strip_edges()
+		if assigned_value.is_empty():
+			return _error(line_index + 1, "A Multi-value Dictionary assignment requires a value.")
+		var access_parts := _split_top_level(code.substr(opening_index + 1, closing_index - opening_index - 1))
+		if access_parts.is_empty() or access_parts.size() > 2:
+			return _error(line_index + 1, "Multi-value Dictionary assignment accepts a key and an optional value index.")
+		var declaration: Dictionary = declarations[variable_name]
+		var expected_types: PackedStringArray = declaration["value_types"]
+		var types_literal := "[%s]" % ", ".join(_quote_string(value) for value in expected_types)
+		var key_type := _quote_string(String(declaration["key_type"]))
+		var key_expression := access_parts[0].strip_edges()
+		var helper_call := ""
+		if access_parts.size() == 1:
+			if not assigned_value.begins_with("[") or not assigned_value.ends_with("]"):
+				return _error(line_index + 1, "Whole-entry assignment requires an array containing every declared value.")
+			helper_call = "_gatepp_set_multi_value_entry(%s, %s, %s, %s, %s)" % [variable_name, key_expression, assigned_value, types_literal, key_type]
+		else:
+			var value_index := access_parts[1].strip_edges()
+			if value_index.is_empty():
+				return _error(line_index + 1, "A Multi-value Dictionary value index cannot be empty.")
+			helper_call = "_gatepp_set_multi_value_item(%s, %s, %s, %s, %s, %s)" % [variable_name, key_expression, value_index, assigned_value, types_literal, key_type]
+		lines[line_index] = match.get_string(1) + helper_call + line.substr(code.length())
+		did_rewrite = true
+
+	if did_rewrite:
+		lines.append_array(_runtime_assignment_helpers())
+	return {"success": true, "output": "\n".join(lines)}
+
+
+static func _get_multi_value_declarations(source: String) -> Dictionary:
+	var declarations: Dictionary = {}
+	var regex := RegEx.new()
+	regex.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*Dictionary\\[([^\\]:]+):([^\\]]+)\\]")
+	for item in regex.search_all(source):
+		var value_types := PackedStringArray()
+		for value_type in item.get_string(3).split(",", false):
+			value_types.append(value_type.strip_edges())
+		if value_types.size() > 1:
+			declarations[item.get_string(1)] = {
+				"key_type": item.get_string(2).strip_edges(),
+				"value_types": value_types
+			}
+	return declarations
+
+
+static func _quote_string(value: String) -> String:
+	return JSON.stringify(value)
+
+
+static func _runtime_assignment_helpers() -> PackedStringArray:
+	return PackedStringArray([
+		"",
+		"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
+		"\tif expected_type == \"Variant\":",
+		"\t\treturn true",
+		"\tif type_string(typeof(value)) == expected_type:",
+		"\t\treturn true",
+		"\tif value is Object:",
+		"\t\treturn value.get_class() == expected_type or ClassDB.is_parent_class(value.get_class(), expected_type)",
+		"\treturn false",
+		"",
+		"static func _gatepp_set_multi_value_entry(target: Dictionary, key: Variant, values: Variant, expected_types: Array, expected_key_type: String) -> void:",
+		"\tif not _gatepp_matches_multi_value_type(key, expected_key_type):",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary key type mismatch. Expected %s.\" % expected_key_type)",
+		"\t\treturn",
+		"\tif not values is Array or values.size() != expected_types.size():",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary entry requires exactly %d value(s).\" % expected_types.size())",
+		"\t\treturn",
+		"\tfor index in range(expected_types.size()):",
+		"\t\tif not _gatepp_matches_multi_value_type(values[index], String(expected_types[index])):",
+		"\t\t\tpush_error(\"GATE++: Multi-value Dictionary value %d has the wrong type; expected %s.\" % [index, expected_types[index]])",
+		"\t\t\treturn",
+		"\ttarget[key] = values",
+		"",
+		"static func _gatepp_set_multi_value_item(target: Dictionary, key: Variant, value_index: Variant, value: Variant, expected_types: Array, expected_key_type: String) -> void:",
+		"\tif not _gatepp_matches_multi_value_type(key, expected_key_type):",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary key type mismatch. Expected %s.\" % expected_key_type)",
+		"\t\treturn",
+		"\tif not target.has(key):",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary key does not exist.\")",
+		"\t\treturn",
+		"\tif not value_index is int or value_index < 0 or value_index >= expected_types.size():",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary value index is out of range.\")",
+		"\t\treturn",
+		"\tif not _gatepp_matches_multi_value_type(value, String(expected_types[value_index])):",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary value %d has the wrong type; expected %s.\" % [value_index, expected_types[value_index]])",
+		"\t\treturn",
+		"\ttarget[key][value_index] = value"
+	])
 
 
 ## Rewrites indexed access for variables/parameters declared with a multi-value
