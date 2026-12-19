@@ -96,7 +96,7 @@ static func _find_matching_parenthesis(source: String, open_index: int) -> int:
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
