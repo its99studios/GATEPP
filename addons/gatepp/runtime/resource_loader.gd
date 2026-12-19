@@ -42,16 +42,16 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	if not FileAccess.file_exists(compiled_script_path):
 		return ERR_FILE_NOT_FOUND
 
-	# The returned resource represents the requested .gatepp path, not the
-	# generated .gd file. Set that path before parsing so GDScript resolves
-	# dependencies relative to the generated source directory while Godot's
-	# outer ResourceLoader caches the resource under the requested source path.
+	# Parse while the generated path is assigned so relative dependencies
+	# resolve from the generated .gd directory. Clear that temporary path before
+	# returning; Godot's outer ResourceLoader assigns the requested .gatepp path.
+	# Keeping either path assigned here causes a duplicate cache association.
 	var source_file := FileAccess.open(compiled_script_path, FileAccess.READ)
 	if source_file == null:
 		return ERR_CANT_OPEN
 
 	var script := GDScript.new()
-	script.resource_path = path
+	script.resource_path = compiled_script_path
 	script.source_code = source_file.get_as_text()
 	source_file.close()
 
@@ -59,6 +59,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	if reload_error != OK:
 		return reload_error
 
+	script.resource_path = ""
 	return script
 
 
