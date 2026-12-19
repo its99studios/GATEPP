@@ -212,7 +212,16 @@ func _notify(method: String, params: Dictionary) -> void:
 			_push("textDocument/publishDiagnostics", {"uri": uri, "diagnostics": []})
 
 func _schedule_diagnostics(path: String, polls: int) -> void:
-	_pending_diagnostics[path] = polls
+	var overlays := _document_overlays()
+	for affected_path in Diagnostics.document_paths(path, overlays):
+		if _documents.is_open(affected_path):
+			_pending_diagnostics[affected_path] = polls
+
+func _document_overlays() -> Dictionary:
+	var overlays: Dictionary = {}
+	for open_path in _documents.paths():
+		overlays[String(open_path)] = _documents.text_of(String(open_path))
+	return overlays
 
 func _publish_due() -> void:
 	for path in _pending_diagnostics.keys():
@@ -226,30 +235,36 @@ func _publish_due() -> void:
 func _publish_diagnostics(path: String) -> void:
 	if not _documents.is_open(path):
 		return
-	var uri: String = _documents.uri_of(path)
-	var source: String = _documents.text_of(path)
-	var lines := Positions.lines_of(source)
-	var published: Array = []
-	for diagnostic in Diagnostics.of_text(source, path):
-		if String(diagnostic.get("path", path)) != path:
+	var overlays := _document_overlays()
+	var affected_paths := Diagnostics.document_paths(path, overlays)
+	var grouped: Dictionary = {}
+	for affected_path in affected_paths:
+		if _documents.is_open(affected_path):
+			grouped[String(affected_path)] = []
+	for diagnostic in Diagnostics.of_document(path, overlays):
+		var diagnostic_path := String(diagnostic.get("path", path))
+		if not grouped.has(diagnostic_path):
 			continue
+		var source: String = _documents.text_of(diagnostic_path)
+		var lines := Positions.lines_of(source)
 		var line := int(diagnostic.get("line", 1))
 		var column := int(diagnostic.get("column", 1))
 		var start := Positions.from_gate(lines, line, column, _encoding)
-		var end := Positions.from_gate(lines, line, lines[line - 1].length() + 1 if line > 0 and line <= lines.size() else column + 1, _encoding)
-		published.append({
-			"range": {"start": start, "end": end},
+		var end_column := lines[line - 1].length() + 1 if line > 0 and line <= lines.size() else column + 1
+		var finish := Positions.from_gate(lines, line, end_column, _encoding)
+		grouped[diagnostic_path].append({
+			"range": {"start": start, "end": finish},
 			"severity": int(diagnostic.get("severity", 1)),
 			"source": "gatepp",
 			"code": String(diagnostic.get("code", "")),
 			"message": String(diagnostic.get("message", "GATE++ diagnostic"))
 		})
-	_push("textDocument/publishDiagnostics", {
-		"uri": uri,
-		"version": _documents.version_of(path),
-		"diagnostics": published
-	})
-
+	for target_path in grouped:
+		_push("textDocument/publishDiagnostics", {
+			"uri": _documents.uri_of(String(target_path)),
+			"version": _documents.version_of(String(target_path)),
+			"diagnostics": grouped[target_path]
+		})
 func _push(method: String, params: Dictionary) -> void:
 	if _peer == null:
 		return
