@@ -19,7 +19,12 @@ func _get_recognized_extensions() -> PackedStringArray:
 	return PackedStringArray(["gate"])
 
 
-## `.gate` files are intermediate compiler output, not Godot resources with their own identity.\nfunc _get_resource_uid(_path: String) -> int:\n\treturn ResourceUID.INVALID_ID\n\n\nfunc _handles_type(type: StringName) -> bool:
+## `.gate` files are intermediate compiler output, not Godot resources with their own identity.
+func _get_resource_uid(_path: String) -> int:
+	return ResourceUID.INVALID_ID
+
+
+func _handles_type(type: StringName) -> bool:
 	return _Registry.is_active() and (type == &"Script" or type == &"GATEScript" or type == &"Resource")
 
 
