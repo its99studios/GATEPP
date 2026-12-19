@@ -64,8 +64,8 @@ func _run() -> void:
 		_finish(false, "Could not load the runtime-error fixture.")
 		return
 
-	var instance := script.new()
-	instance.trigger_runtime_error()
+	var instance: Object = script.new()
+	instance.call("trigger_runtime_error")
 
 	var errors := _logger.get_errors()
 	var captured_fixture_frame := false
