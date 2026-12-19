@@ -69,9 +69,10 @@ func _test_uid_stability_across_rebuilds() -> bool:
 	if first_gate_error != OK:
 		return _report("builds a GATE++ source for UID stability testing", false)
 
-	var first_gate_build := GateBuilder.new().build("res://")
+	var first_gate_builder := GateBuilder.new()
+	var first_gate_build := first_gate_builder.build("res://")
 	if int(first_gate_build.get("failed", 1)) > 0 or not FileAccess.file_exists(UID_REBUILD_SCRIPT):
-		_print_gate_build_failure("UID rebuild initial build", first_gate_build)
+		_print_gate_build_failure("UID rebuild initial build", first_gate_build, first_gate_builder.errors)
 		return _report("builds the generated GDScript for UID stability testing", false)
 
 	var stable_uid := ResourceUID.create_id()
@@ -122,7 +123,8 @@ func _test_uid_stability_across_renames() -> bool:
 		"extends RefCounted\n\nfunc get_rename_value() -> String:\n\treturn \"renamed\"\n"
 	)
 	var first_build := Builder.build_all("res://", false)
-	var first_gate_build := GateBuilder.new().build("res://")
+	var first_gate_builder := GateBuilder.new()
+	var first_gate_build := first_gate_builder.build("res://")
 	var first_failed: PackedStringArray = first_build.get("failed", PackedStringArray())
 	var first_gate_failed: int = int(first_gate_build.get("failed", 1))
 	if (
@@ -131,7 +133,7 @@ func _test_uid_stability_across_renames() -> bool:
 		or first_gate_failed > 0
 	):
 		print("GATE++ initial build result: ", first_build)
-		_print_gate_build_failure("UID rename initial build", first_gate_build)
+		_print_gate_build_failure("UID rename initial build", first_gate_build, first_gate_builder.errors)
 		return _report("builds a source before testing UID preservation across renames", false)
 
 	var stable_uid := ResourceUID.create_id()
@@ -260,10 +262,14 @@ func _test_loader_registration_lifecycle() -> bool:
 		claims_while_enabled and declines_while_disabled
 	)
 
-func _print_gate_build_failure(stage: String, result: Dictionary) -> void:
+func _print_gate_build_failure(
+	stage: String,
+	result: Dictionary,
+	build_errors: PackedStringArray
+) -> void:
 	print("GATE build diagnostics: ", stage)
 	print("  failed=", result.get("failed", "missing"))
-	for message in result.get("errors", PackedStringArray()):
+	for message in build_errors:
 		print("  ERROR: ", message)
 	for message in result.get("warnings", PackedStringArray()):
 		print("  WARNING: ", message)
