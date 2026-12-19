@@ -11,6 +11,7 @@ const FunctionConverter := preload("res://addons/gatepp/compiler/function_conver
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
+const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -270,6 +271,7 @@ static func build_file(
 	var function_converted := FunctionConverter.convert(access_converted)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
+	output = StrictEqualityConverter.convert(output)
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
