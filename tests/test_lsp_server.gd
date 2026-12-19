@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_shutdown_state())
 	failures += int(not _test_notification_document_lifecycle())
 	failures += int(not _test_feature_request_dispatch())
+	failures += int(not _test_lsp_enable_setting())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
 		quit(0)
@@ -133,6 +134,51 @@ func _test_feature_request_dispatch() -> bool:
 		and has_multi
 	server.free()
 	return _report("advertises and dispatches GATE++ completion and hover", passed)
+
+func _test_lsp_enable_setting() -> bool:
+	const enabled_setting := "gatepp/lsp/enabled"
+	const port_setting := "gatepp/lsp/port"
+	var had_enabled := ProjectSettings.has_setting(enabled_setting)
+	var previous_enabled: Variant = ProjectSettings.get_setting(enabled_setting) if had_enabled else null
+	var had_port := ProjectSettings.has_setting(port_setting)
+	var previous_port: Variant = ProjectSettings.get_setting(port_setting) if had_port else null
+
+	var probe := TCPServer.new()
+	var probe_error := probe.listen(0, "127.0.0.1")
+	if probe_error != OK:
+		return _report("starts and stops LSP when its enable setting changes", false)
+	var available_port := probe.get_local_port()
+	probe.stop()
+
+	ProjectSettings.set_setting(enabled_setting, false)
+	ProjectSettings.set_setting(port_setting, available_port)
+	var server = Server.new()
+	server._apply_settings()
+	var disabled_by_default: bool = not server.is_listening()
+
+	ProjectSettings.set_setting(enabled_setting, true)
+	server._apply_settings()
+	var enabled: bool = server.is_listening() and server.port() == available_port
+
+	ProjectSettings.set_setting(enabled_setting, false)
+	server._apply_settings()
+	var disabled_at_runtime: bool = not server.is_listening()
+
+	server.free()
+	if had_enabled:
+		ProjectSettings.set_setting(enabled_setting, previous_enabled)
+	else:
+		ProjectSettings.clear(enabled_setting)
+	if had_port:
+		ProjectSettings.set_setting(port_setting, previous_port)
+	else:
+		ProjectSettings.clear(port_setting)
+
+	return _report(
+		"starts and stops LSP when its enable setting changes",
+		disabled_by_default and enabled and disabled_at_runtime
+	)
+
 
 func _report(description: String, passed: bool) -> bool:
 	if passed:
