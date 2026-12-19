@@ -120,11 +120,7 @@ static func _map_compiler_diagnostic(
 		# Generated helper lines intentionally have no user-authored location.
 		return {}
 	var level := int(item.get("level", 1))
-	var severity := 1
-	if level == GateDiagnostics._severity(2):
-		severity = 2
-	elif level == GateDiagnostics._severity(3):
-		severity = 3
+	var severity := int(GateDiagnostics._severity(level))
 	return {
 		"path": String(origin.get("source", default_path)),
 		"line": int(origin.get("line", generated_line)),
