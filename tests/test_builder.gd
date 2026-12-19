@@ -23,6 +23,7 @@ func _run() -> void:
 	failures += int(not _test_source_map_plain_lines())
 	failures += int(not _test_source_map_autoinit_helpers())
 	failures += int(not _test_source_map_multi_contributors())
+	failures += int(not _test_source_map_generated_helpers())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
@@ -502,27 +503,11 @@ func _read_map(path: String) -> Dictionary:
 func _test_source_map_generated_helpers() -> bool:
 	_write(
 		"mapped_helpers.gatepp",
-		"var values: Dictionary[String: int, bool] = {
-\
-"Gold
-\
-": 10, true}
-\
-nfunc update() -> void:
-\
-n
-\
-tvalues[
-\
-"Gold
-\
-", 0] = 11"
+		"var values: Dictionary[String: int, bool] = {'Gold': 10, true}\nfunc update() -> void:\n\tvalues['Gold', 0] = 11"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("mapped_helpers.gatepp"), TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_helpers.gate")
-	var output_lines := _read(output_path).split(
-\
-n", true)
+	var output_lines := _read(output_path).split(\n", true)
 	var mapped_lines: Array = _read_map(output_path + ".map").get("lines", [])
 	var helper_start := -1
 	for index in range(output_lines.size()):
