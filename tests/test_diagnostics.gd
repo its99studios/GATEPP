@@ -1,0 +1,106 @@
+extends SceneTree
+
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _test_explicit_diagnostic())
+	failures += int(not _test_multi_value_dictionary_diagnostic())
+	failures += int(not _test_autoinit_diagnostic())
+	failures += int(not _test_multi_source_location())
+	failures += int(not _test_generated_line_is_ignored())
+
+	if failures == 0:
+		print("GATE++ diagnostics: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ diagnostics: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _test_explicit_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"@explicit\nvar health = 100",
+		"res://player.gatepp"
+	)
+	return _report(
+		"reports @explicit errors with structured source locations",
+		result.size() == 1
+		and result[0].path == "res://player.gatepp"
+		and int(result[0].line) == 2
+		and int(result[0].column) == 1
+		and String(result[0].code) == "GATEPP_EXPLICIT"
+	)
+
+
+func _test_multi_value_dictionary_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"var values: Dictionary[String: int, String]\nvalues[key] = 1",
+		"res://player.gatepp"
+	)
+	return _report(
+		"reports multi-value Dictionary conversion errors",
+		result.size() == 1
+		and int(result[0].line) == 2
+		and String(result[0].code) == "GATEPP_MULTI_VALUE_DICTIONARY"
+	)
+
+
+func _test_autoinit_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"extends RefCounted\n@autoinit(missing: int)",
+		"res://player.gatepp"
+	)
+	return _report(
+		"reports @autoinit validation errors",
+		result.size() == 1
+		and int(result[0].line) == 2
+		and String(result[0].code) == "GATEPP_AUTOINIT"
+	)
+
+
+func _test_multi_source_location() -> bool:
+	var origins: Array = [
+		{"source": "res://primary.gatepp", "line": 1},
+		{"source": "res://contributor.gatepp", "line": 8}
+	]
+	var result := Diagnostics.of_text(
+		"@explicit\nvar health = 100",
+		"res://primary.gatepp",
+		origins
+	)
+	return _report(
+		"maps @multi diagnostics to the contributing source file",
+		result.size() == 1
+		and result[0].path == "res://contributor.gatepp"
+		and int(result[0].line) == 8
+	)
+
+
+func _test_generated_line_is_ignored() -> bool:
+	var origins: Array = [
+		{"source": "res://primary.gatepp", "line": 1},
+		null
+	]
+	var result := Diagnostics.of_text(
+		"@explicit\nvar health = 100",
+		"res://primary.gatepp",
+		origins
+	)
+	return _report(
+		"does not report diagnostics on generated lines",
+		result.is_empty()
+	)
+
+
+func _report(description: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: ", description)
+	return passed
