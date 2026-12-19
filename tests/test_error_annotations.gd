@@ -165,8 +165,11 @@ func _remove_fixtures() -> void:
 		GD_PATH + ".uid",
 		GD_PATH,
 		GATE_PATH + ".map",
+		GATE_PATH + ".uid",
 		GATE_PATH,
+		PRIMARY_PATH + ".uid",
 		PRIMARY_PATH,
+		SECONDARY_PATH + ".uid",
 		SECONDARY_PATH
 	]:
 		if FileAccess.file_exists(path):
