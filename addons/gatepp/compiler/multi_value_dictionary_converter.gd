@@ -159,7 +159,7 @@ static func _convert_mutating_methods(source: String) -> Dictionary:
 		lines[line_index] = rewritten + comment
 
 	if did_rewrite:
-		lines.append_array(_runtime_mutation_helpers())
+		lines.append_array(_runtime_mutation_helpers(source.contains("static func _gatepp_matches_multi_value_type")))
 	return {"success": true, "output": "\n".join(lines)}
 
 
@@ -188,8 +188,20 @@ static func _find_matching_parenthesis(source: String, opening_index: int) -> in
 	return -1
 
 
-static func _runtime_mutation_helpers() -> PackedStringArray:
+static func _runtime_mutation_helpers(has_type_matcher: bool) -> PackedStringArray:
 	var helpers := PackedStringArray()
+	if not has_type_matcher:
+		helpers.append_array(PackedStringArray([
+		"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
+		"\tif expected_type == \\\"Variant\\\":",
+		"\t\treturn true",
+		"\tif type_string(typeof(value)) == expected_type:",
+		"\t\treturn true",
+		"\tif value is Object:",
+		"\t\treturn value.get_class() == expected_type or ClassDB.is_parent_class(value.get_class(), expected_type)",
+		"\treturn false",
+		""
+		]))
 	helpers.append_array(PackedStringArray([
 		"",
 		"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
