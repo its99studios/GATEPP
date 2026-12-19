@@ -67,6 +67,21 @@ func _run() -> void:
 		"all values access is terminal",
 		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"].all()[1]"
 	))
+	failures += int(not _expect_contains(
+		"whole-entry assignment uses runtime validation",
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"] = [120, \"Knight\"]",
+		"_gatepp_set_multi_value_entry(players, \"Harley\", [120, \"Knight\"], [\"int\", \"String\"], \"String\")"
+	))
+	failures += int(not _expect_contains(
+		"indexed assignment uses runtime validation",
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\", 1] = \"Knight\"",
+		"_gatepp_set_multi_value_item(players, \"Harley\", 1, \"Knight\", [\"int\", \"String\"], \"String\")"
+	))
+	failures += int(not _expect_contains(
+		"assignment helpers validate runtime types",
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"] = [120, \"Knight\"]",
+		"_gatepp_matches_multi_value_type"
+	))
 	failures += int(not _expect(
 		"ordinary dictionary access unchanged",
 		"var ordinary: Dictionary = {}\nordinary[\"Harley\"]",
@@ -88,6 +103,16 @@ func _expect(test_name: String, source: String, expected: String) -> bool:
 		print("PASS: ", test_name)
 		return true
 	push_error("FAIL: %s\nExpected:\n%s\nActual:\n%s\nMessage: %s" % [test_name, expected, actual, result.get("message", "")])
+	return false
+
+
+func _expect_contains(test_name: String, source: String, expected: String) -> bool:
+	var result := Converter.convert(source)
+	var actual := String(result.get("output", ""))
+	if bool(result.get("success", false)) and actual.contains(expected):
+		print("PASS: ", test_name)
+		return true
+	push_error("FAIL: %s\nExpected output to contain:\n%s\nActual:\n%s\nMessage: %s" % [test_name, expected, actual, result.get("message", "")])
 	return false
 
 
