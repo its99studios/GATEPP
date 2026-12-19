@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
 	failures += int(not _test_modifier_hover())
+	failures += int(not _test_unicode_positions())
 	if failures == 0:
 		print("GATE++ LSP features: all tests passed.")
 		quit(0)
@@ -55,6 +56,19 @@ func _test_modifier_hover() -> bool:
 		"explains GATE++ access modifiers on hover",
 		result is Dictionary
 		and String(result.get("contents", {}).get("value", "")).contains("Public member declaration")
+	)
+
+
+func _test_unicode_positions() -> bool:
+	var lines := Positions.lines_of("😀x")
+	var utf16 := Positions.to_gate(lines, 0, 2, Positions.UTF16)
+	var utf8 := Positions.to_gate(lines, 0, 4, Positions.UTF8)
+	var utf16_back := Positions.from_gate(lines, 1, 2, Positions.UTF16)
+	var utf8_back := Positions.from_gate(lines, 1, 2, Positions.UTF8)
+	return _report(
+		"converts UTF-16 and UTF-8 positions around non-BMP characters",
+		int(utf16.col) == 2 and int(utf8.col) == 2
+		and int(utf16_back.character) == 2 and int(utf8_back.character) == 4
 	)
 
 
