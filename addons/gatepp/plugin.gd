@@ -4,12 +4,14 @@ extends EditorPlugin
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
+const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
 
 var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
+var _error_annotation_export_plugin: EditorExportPlugin
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
@@ -20,6 +22,8 @@ func _enter_tree() -> void:
 	print("GATE++ enabled.")
 	Registry.set_active(true)
 	_install_error_annotations_autoload()
+	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
+	add_export_plugin(_error_annotation_export_plugin)
 
 	_uid_context_menu = UIDContextMenu.new()
 	add_context_menu_plugin(
@@ -40,6 +44,9 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	set_process(false)
 	Registry.set_active(false)
+	if _error_annotation_export_plugin != null:
+		remove_export_plugin(_error_annotation_export_plugin)
+		_error_annotation_export_plugin = null
 
 	if _uid_context_menu != null:
 		remove_context_menu_plugin(_uid_context_menu)
