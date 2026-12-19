@@ -82,7 +82,6 @@ func _run() -> void:
 					% [frame["file"], frame["line"], frame["function"]]
 				)
 
-	instance.free()
 	_finish(
 		captured_error and captured_fixture_frame,
 		"Logger did not capture both the runtime error and its GDScript source frame."
