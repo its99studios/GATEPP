@@ -9,7 +9,9 @@ const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 
+const ENABLED_SETTING := "gatepp/lsp/enabled"
 const PORT_SETTING := "gatepp/lsp/port"
+const DEFAULT_ENABLED := false
 const DEFAULT_PORT := 6105
 const BIND_HOST := "127.0.0.1"
 const SETTING_POLL_FRAMES := 30
@@ -52,6 +54,13 @@ func _process(_delta: float) -> void:
 	_publish_due()
 
 func _apply_settings() -> void:
+	var enabled := bool(ProjectSettings.get_setting(ENABLED_SETTING, DEFAULT_ENABLED))
+	if not enabled:
+		_failed_port = -1
+		if _listener.is_listening():
+			_stop()
+		return
+
 	var wanted := int(ProjectSettings.get_setting(PORT_SETTING, DEFAULT_PORT))
 	if wanted < 1 or wanted > 65535:
 		push_error("[GATE++] Invalid LSP port %d; expected 1–65535." % wanted)
