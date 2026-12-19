@@ -76,7 +76,7 @@ func _test_shutdown_state() -> bool:
 func _test_notification_document_lifecycle() -> bool:
 	var server = Server.new()
 	_message(server, "initialize")
-	var path := ProjectSettings.globalize_path("res://tests/lsp_server_overlay.gatepp").replace("\\\\", "/")
+	var path := ProjectSettings.globalize_path("res://tests/lsp_server_overlay.gatepp").replace("\\", "/")
 	var uri := "file://" + path
 	var opened := {
 		"jsonrpc": "2.0",
@@ -113,7 +113,7 @@ func _test_feature_request_dispatch() -> bool:
 	var server = Server.new()
 	var initialized := _message(server, "initialize")
 	var capabilities: Dictionary = initialized.get("result", {}).get("capabilities", {})
-	var path := ProjectSettings.globalize_path("res://tests/lsp_feature_request.gatepp").replace("\\\\", "/")
+	var path := ProjectSettings.globalize_path("res://tests/lsp_feature_request.gatepp").replace("\\", "/")
 	var uri := "file://" + path
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
