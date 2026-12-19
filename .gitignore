@@ -1,7 +1,8 @@
 # Godot editor cache
 .godot/
 
-# GATE++ cache
+# GATE++ generated output and cache
+gatepp_build/
 .gatepp_build/
 
 # Imported assets
