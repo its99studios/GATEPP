@@ -26,37 +26,42 @@ func _run() -> void:
 	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
 
-	var tests := [
-		["recognizes extensions", _test_recognized_extensions],
-		["disabled state", _test_disabled_state],
-		["active type handling", _test_active_type_handling],
-		["compiled path mapping", _test_compiled_path_mapping],
-		["resource type without output", _test_resource_type_without_output],
-		["missing output", _test_missing_output],
-		["successful load", _test_successful_load],
-		["registered resource load", _test_registered_resource_load],
-		["disabled load", _test_disabled_load],
-	]
-	var failures := 0
+	var test_name := ""
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		test_name = args[0]
 
-	for test in tests:
-		var passed: bool = test[1].call()
-		print("DIAGNOSTIC COMPLETE: ", test[0])
-		if not passed:
-			failures += 1
-			break
-		Registry.set_active(false)
-		_remove_generated_file()
-		_remove_source_fixture()
-		quit(0)
-		return
+	var passed := false
+	match test_name:
+		"recognized":
+			passed = _test_recognized_extensions()
+		"disabled_state":
+			passed = _test_disabled_state()
+		"active_types":
+			passed = _test_active_type_handling()
+		"mapping":
+			passed = _test_compiled_path_mapping()
+		"no_output":
+			passed = _test_resource_type_without_output()
+		"missing_output":
+			passed = _test_missing_output()
+		"successful_load":
+			passed = _test_successful_load()
+		"registered_load":
+			passed = _test_registered_resource_load()
+		"disabled_load":
+			passed = _test_disabled_load()
+		_:
+			push_error("Pass one test name as a user argument.")
+			quit(2)
+			return
 
-	if failures == 0:
-		print("GATE++ resource loader: diagnostic test passed.")
-		quit(0)
-	else:
-		push_error("GATE++ resource loader: diagnostic test failed.")
-		quit(1)
+	Registry.set_active(false)
+	_remove_generated_file()
+	_remove_source_fixture()
+	_loader = null
+	print("Diagnostic test '%s': %s" % [test_name, "passed" if passed else "failed"])
+	quit(0 if passed else 1)
 
 
 func _test_recognized_extensions() -> bool:
