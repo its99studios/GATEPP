@@ -10,6 +10,7 @@ const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
+const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -134,7 +135,16 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var access_converted := AccessModifierConverter.convert(String(explicit_result["output"]))
+	var autoinit_result: Dictionary = AutoinitConverter.convert(String(explicit_result["output"]))
+	if not bool(autoinit_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(autoinit_result.get("message", "@autoinit conversion failed.")), int(autoinit_result.get("line", 0))]
+			)
+		return ERR_PARSE_ERROR
+
+	var access_converted := AccessModifierConverter.convert(String(autoinit_result["output"]))
 	var function_converted := FunctionConverter.convert(access_converted)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)

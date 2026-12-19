@@ -22,6 +22,7 @@ func _run() -> void:
 	failures += int(not _test_single_file_build())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_access_modifier_build())
+	failures += int(not _test_autoinit_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
@@ -128,6 +129,20 @@ func _test_access_modifier_build() -> bool:
 		"access modifiers are integrated into the build pipeline",
 		error == OK
 		and output == "pub int health = 100\npriv var _target: Node2D? = null"
+	)
+
+
+func _test_autoinit_build() -> bool:
+	_write(
+		"autoinit.gatepp",
+		"extends CharacterBody2D\n@autoinit(health: int, speed: float)\n\nvar health: int\nvar speed: float"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("autoinit.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/autoinit.gate"))
+	var expected := "extends CharacterBody2D\n\nfunc _init(health: int, speed: float):\n\tself.health = health\n\tself.speed = speed\n\nvar health: int\nvar speed: float"
+	return _report(
+		"@autoinit is integrated into the build pipeline",
+		error == OK and output == expected
 	)
 
 

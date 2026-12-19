@@ -105,7 +105,7 @@ var health: int
 var speed: float
 ```
 
-The `@autoinit` annotation finds the specified variables and creates an `_init()` function into the generated `.gate`. The annotation will produce a compilation error if the specified variables aren't declared in the file.
+The `@autoinit` annotation finds the specified variables and creates an `_init()` function into the generated `.gate`. The annotation will produce a compilation error if the specified variables aren't declared in the file. A file with this annotation cannot define `_init()` later in the file.
 
 ## Spread 1 Class Across Multiple Files
 `player.gatepp`
