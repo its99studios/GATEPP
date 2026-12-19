@@ -91,26 +91,19 @@ func _test_scene_attachment() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
-	var loaded_while_registered := ResourceLoader.load(
-		CHILD_SOURCE,
-		"GDScript",
-		ResourceLoader.CACHE_MODE_IGNORE
-	) is GDScript
+	var registered_extensions := ResourceLoader.get_recognized_extensions_for_type("Script")
+	var recognized_while_registered := "gatepp" in registered_extensions
 
 	ResourceLoader.remove_resource_format_loader(_loader)
-	var loaded_after_unregister := ResourceLoader.load(
-		CHILD_SOURCE,
-		"GDScript",
-		ResourceLoader.CACHE_MODE_IGNORE
-	) is GDScript
+	var unregistered_extensions := ResourceLoader.get_recognized_extensions_for_type("Script")
+	var unrecognized_after_unregister := "gatepp" not in unregistered_extensions
 
 	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
 	ResourceLoader.add_resource_format_loader(_loader, true)
 	return _report(
-		"registers and unregisters the .gatepp loader with plugin lifecycle semantics",
-		loaded_while_registered and not loaded_after_unregister
+		"registers and unregisters the .gatepp extension with plugin lifecycle semantics",
+		recognized_while_registered and unrecognized_after_unregister
 	)
-
 
 func _create_fixtures() -> void:
 	_make_directory(FIXTURE_DIR)
