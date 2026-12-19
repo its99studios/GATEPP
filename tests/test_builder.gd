@@ -482,7 +482,7 @@ func _test_source_map_multi_contributors() -> bool:
 	)
 	_write(
 		"mapped_multi/player_combat.gatepp",
-		"class_name MappedFixture\n\nfunc attack() {\n\tpass\n}"
+		"class_name MappedFixture\n\n### Combat initialization is incomplete.\nfunc attack() {\n\tpass\n}"
 	)
 	var error := Builder.build_file(primary, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_multi/player.gate")
@@ -491,11 +491,17 @@ func _test_source_map_multi_contributors() -> bool:
 	for entry in map_data.get("lines", []):
 		if entry is Dictionary and entry.get("source") == secondary and entry.get("line") == 3:
 			mapped_secondary_line = true
+	var annotation_found := false
+	for annotation in map_data.get("annotations", []):
+		if annotation is Dictionary:
+			if annotation.get("source") == secondary and annotation.get("start_line") == 4:
+				annotation_found = annotation.get("message") == "Combat initialization is incomplete."
 	return _report(
-		"@multi source maps retain each contributor's original file and line",
+		"@multi source maps retain contributor locations and embedded annotations",
 		error == OK
 		and map_data.get("sources", []).size() == 2
 		and mapped_secondary_line
+		and annotation_found
 	)
 
 
