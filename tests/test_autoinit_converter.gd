@@ -11,6 +11,7 @@ func _run() -> void:
 	var failures := 0
 	failures += int(not _test_generates_constructor())
 	failures += int(not _test_constructor_follows_extends())
+	failures += int(not _test_rejects_annotation_before_extends())
 	failures += int(not _test_rejects_missing_variable())
 	failures += int(not _test_rejects_existing_init())
 	failures += int(not _test_rejects_invalid_annotation())
@@ -26,18 +27,26 @@ func _run() -> void:
 
 
 func _test_generates_constructor() -> bool:
-	var source := "@autoinit(health: int, speed: float)\nextends CharacterBody2D\n\nvar health: int\nvar speed: float"
+	var source := "extends CharacterBody2D\n@autoinit(health: int, speed: float)\n\nvar health: int\nvar speed: float"
 	var result: Dictionary = AutoinitConverter.convert(source)
 	var expected := "extends CharacterBody2D\n\nfunc _init(health: int, speed: float):\n\tself.health = health\n\tself.speed = speed\n\nvar health: int\nvar speed: float"
 	return _report("generates _init() and assignments", bool(result.success) and String(result.output) == expected)
 
 
 func _test_constructor_follows_extends() -> bool:
-	var source := "@autoinit(value: int)\nextends Node\nvar value: int"
+	var source := "extends Node\n@autoinit(value: int)\nvar value: int"
 	var result: Dictionary = AutoinitConverter.convert(source)
 	var output := String(result.get("output", ""))
 	return _report("places generated constructor after extends", bool(result.success) and output.begins_with("extends Node\n\nfunc _init"))
 
+
+
+func _test_rejects_annotation_before_extends() -> bool:
+	var result: Dictionary = AutoinitConverter.convert("@autoinit(value: int)\nextends Node\nvar value: int")
+	return _report(
+		"rejects @autoinit before extends",
+		not bool(result.success) and String(result.message).contains("after")
+	)
 
 func _test_rejects_missing_variable() -> bool:
 	var result: Dictionary = AutoinitConverter.convert("@autoinit(health: int)\nvar speed: float")
@@ -45,7 +54,7 @@ func _test_rejects_missing_variable() -> bool:
 
 
 func _test_rejects_existing_init() -> bool:
-	var source := "@autoinit(health: int)\nvar health: int\nfunc _init():\n\tpass"
+	var source := "extends Node\n@autoinit(health: int)\nvar health: int\nfunc _init():\n\tpass"
 	var result: Dictionary = AutoinitConverter.convert(source)
 	return _report("rejects an existing _init()", not bool(result.success) and String(result.message).contains("_init"))
 
@@ -56,7 +65,7 @@ func _test_rejects_invalid_annotation() -> bool:
 
 
 func _test_supports_nested_types() -> bool:
-	var source := "@autoinit(items: Array[Dictionary])\nextends Node\nvar items: Array[Dictionary]"
+	var source := "extends Node\n@autoinit(items: Array[Dictionary])\nvar items: Array[Dictionary]"
 	var result: Dictionary = AutoinitConverter.convert(source)
 	return _report("supports nested parameter types", bool(result.success) and String(result.output).contains("func _init(items: Array[Dictionary]):"))
 
