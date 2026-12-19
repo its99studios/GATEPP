@@ -1,0 +1,65 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _expect(
+		"flattened initializer",
+		"var inventory: Dictionary[String: int, bool] = { \"Gold\": 10, true, \"Potion\": 2, false }",
+		"var inventory: Dictionary = { \"Gold\": [10, true], \"Potion\": [2, false] }"
+	))
+	failures += int(not _expect(
+		"array initializer remains valid",
+		"var inventory: Dictionary[String: int, bool] = { \"Gold\": [10, true] }",
+		"var inventory: Dictionary = { \"Gold\": [10, true] }"
+	))
+	failures += int(not _expect(
+		"empty initializer",
+		"var inventory: Dictionary[String: int, bool] = {}",
+		"var inventory: Dictionary = {}"
+	))
+	failures += int(not _expect(
+		"annotation without initializer",
+		"func get_inventory() -> Dictionary[String: int, bool]:",
+		"func get_inventory() -> Dictionary:"
+	))
+	failures += int(not _expect_failure(
+		"wrong flattened value count",
+		"var inventory: Dictionary[String: int, bool] = { \"Gold\": 10 }"
+	))
+	failures += int(not _expect_failure(
+		"empty value type",
+		"var inventory: Dictionary[String: int, ]"
+	))
+
+	if failures == 0:
+		print("GATE++ multi-value dictionaries: converter tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ multi-value dictionaries: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _expect(test_name: String, source: String, expected: String) -> bool:
+	var result := Converter.convert(source)
+	var actual := String(result.get("output", ""))
+	if bool(result.get("success", false)) and actual == expected:
+		print("PASS: ", test_name)
+		return true
+	push_error("FAIL: %s\nExpected:\n%s\nActual:\n%s\nMessage: %s" % [test_name, expected, actual, result.get("message", "")])
+	return false
+
+
+func _expect_failure(test_name: String, source: String) -> bool:
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		print("PASS: ", test_name)
+		return true
+	push_error("FAIL: %s\nExpected a conversion error, got:\n%s" % [test_name, result.get("output", "")])
+	return false
