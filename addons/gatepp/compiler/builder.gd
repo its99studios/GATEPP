@@ -339,7 +339,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			var member_hash := FileAccess.get_md5(member)
 			if member_relative.is_empty() or previous_hashes.get(member_relative, "") != member_hash:
 				group_unchanged = false
-			break
+				break
 
 		var output_path := _output_path_from_relative(_relative_source_path(primary, project_root), project_root)
 		if group_unchanged and FileAccess.file_exists(output_path):
