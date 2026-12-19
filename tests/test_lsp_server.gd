@@ -19,7 +19,7 @@ func _run() -> void:
 		quit(1)
 
 func _message(server: Node, method: String, id: int = 1, params: Dictionary = {}) -> Dictionary:
-	var response := JSON.parse_string(server.handle_text(JSON.stringify({
+	var response: Variant = JSON.parse_string(server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
 		"id": id,
 		"method": method,
@@ -30,7 +30,7 @@ func _message(server: Node, method: String, id: int = 1, params: Dictionary = {}
 func _test_requires_initialization() -> bool:
 	var server = Server.new()
 	var response := _message(server, "textDocument/hover")
-	var passed := int(response.get("error", {}).get("code", 0)) == -32002
+	var passed: bool = int(response.get("error", {}).get("code", 0)) == -32002
 	server.free()
 	return _report("requires initialize before requests", passed)
 
