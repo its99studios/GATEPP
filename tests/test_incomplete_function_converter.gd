@@ -11,8 +11,8 @@ func _run() -> void:
 	var failures := 0
 	failures += int(not _expect(
 		"ellipsis returns null from an untyped function",
-		"func calculate():\n\t... ",
-		"func calculate():\n\treturn null "
+		"func calculate():\n\t...",
+		"func calculate():\n\treturn null"
 	))
 	failures += int(not _expect(
 		"ellipsis preserves preceding code",
