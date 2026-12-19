@@ -118,10 +118,12 @@ func _test_gate_type_names_as_values_remain_disabled() -> bool:
 
 
 func _test_explicit_false_overrides_gatepp_defaults() -> bool:
-	ProjectSettings.set_setting(Features.setting_path("multidim_arrays"), false)
-	ProjectSettings.set_setting(Features.setting_path("type_names_as_values"), false)
-	var multidim_overrides := Features.overrides_for_path(GENERATED_PATH)
-	var type_value_overrides := Features.overrides_for_path(GENERATED_PATH)
+	var config := ConfigFile.new()
+	config.set_value("gate", "features/multidim_arrays", false)
+	config.set_value("gate", "features/type_names_as_values", false)
+	var explicit_overrides := Features.overrides_for_path(GENERATED_PATH, config)
+	var multidim_overrides: Dictionary = explicit_overrides
+	var type_value_overrides: Dictionary = explicit_overrides
 	var multidim_result = _compiler.compile(
 		"int[,] grid = [[1, 2]]\n",
 		GENERATED_PATH,
