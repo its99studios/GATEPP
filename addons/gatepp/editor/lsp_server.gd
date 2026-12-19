@@ -1,0 +1,261 @@
+@tool
+extends Node
+
+## Godot-hosted, loopback-only GATE++ language server.
+
+const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
+const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
+const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+
+const PORT_SETTING := "gatepp/lsp/port"
+const DEFAULT_PORT := 6105
+const BIND_HOST := "127.0.0.1"
+const SETTING_POLL_FRAMES := 30
+const LOG_ERROR := 1
+
+var _listener := TCPServer.new()
+var _peer: StreamPeerTCP
+var _reader: RefCounted = Protocol._Reader.new()
+var _documents: RefCounted = Documents.new()
+var _tx := PackedByteArray()
+var _initialized := false
+var _shutting_down := false
+var _port := 0
+var _failed_port := -1
+var _polls := 0
+var _encoding := Positions.UTF16
+var _pending_diagnostics: Dictionary = {}
+
+func _ready() -> void:
+	set_process(true)
+	_apply_settings()
+
+func _exit_tree() -> void:
+	_stop()
+
+func is_listening() -> bool:
+	return _listener.is_listening()
+
+func port() -> int:
+	return _port
+
+func _process(_delta: float) -> void:
+	_polls += 1
+	if _polls % SETTING_POLL_FRAMES == 0:
+		_apply_settings()
+	if not _listener.is_listening():
+		return
+	_pump()
+	_accept()
+	_publish_due()
+
+func _apply_settings() -> void:
+	var wanted := int(ProjectSettings.get_setting(PORT_SETTING, DEFAULT_PORT))
+	if wanted < 1 or wanted > 65535:
+		push_error("[GATE++] Invalid LSP port %d; expected 1–65535." % wanted)
+		return
+	if _listener.is_listening() and wanted == _port:
+		return
+	if wanted == _failed_port:
+		return
+	_stop()
+	var error := _listener.listen(wanted, BIND_HOST)
+	if error != OK or _listener.get_local_port() != wanted:
+		_failed_port = wanted
+		push_error("[GATE++] Could not listen on %s:%d: %s" % [BIND_HOST, wanted, error_string(error)])
+		return
+	_port = wanted
+	_failed_port = -1
+	print("[GATE++] LSP listening on %s:%d" % [BIND_HOST, _port])
+
+func _stop() -> void:
+	_drop_peer()
+	if _listener.is_listening():
+		_listener.stop()
+	_port = 0
+
+func _accept() -> void:
+	while _listener.is_connection_available():
+		var incoming := _listener.take_connection()
+		if incoming == null:
+			continue
+		if _peer != null:
+			incoming.disconnect_from_host()
+			continue
+		_peer = incoming
+		_peer.set_no_delay(true)
+		_reader.reset()
+		_documents.clear()
+		_tx = PackedByteArray()
+		_initialized = false
+		_shutting_down = false
+		_encoding = Positions.UTF16
+
+func _pump() -> void:
+	if _peer == null:
+		return
+	_peer.poll()
+	if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		_drop_peer()
+		return
+	var available := _peer.get_available_bytes()
+	if available > 0:
+		var received := _peer.get_partial_data(available)
+		if int(received[0]) == OK:
+			_reader.feed(received[1])
+	while true:
+		var body: String = _reader.next_body()
+		if body.is_empty():
+			break
+		var response := handle_text(body)
+		if not response.is_empty():
+			_tx.append_array(Protocol.frame(response))
+	if _reader.fault != "":
+		push_warning("[GATE++] LSP connection closed: %s" % _reader.fault)
+		_drop_peer()
+		return
+	_flush()
+
+func _flush() -> void:
+	if _peer == null or _tx.is_empty():
+		return
+	var sent := _peer.put_partial_data(_tx)
+	if int(sent[0]) != OK:
+		_drop_peer()
+		return
+	_tx = _tx.slice(int(sent[1]))
+
+func _drop_peer() -> void:
+	if _peer != null:
+		_peer.disconnect_from_host()
+	_peer = null
+	_reader.reset()
+	_documents.clear()
+	_pending_diagnostics.clear()
+	_tx = PackedByteArray()
+	_initialized = false
+	_shutting_down = false
+
+func handle_text(body: String) -> String:
+	var parser := JSON.new()
+	if parser.parse(body) != OK or not parser.data is Dictionary:
+		return JSON.stringify(Protocol.failure(null, Protocol.PARSE_ERROR, "Invalid JSON-RPC message."))
+	var message: Dictionary = parser.data
+	var fault: String = Protocol.envelope_fault(message)
+	if fault != "":
+		return JSON.stringify(Protocol.failure(message.get("id", null), Protocol.INVALID_REQUEST, fault))
+	var method := String(message.method)
+	var params: Dictionary = message.get("params", {}) if message.get("params", {}) is Dictionary else {}
+	if not message.has("id"):
+		_notify(method, params)
+		return ""
+	return JSON.stringify(_answer(method, message.id, params))
+
+func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
+	if method == "initialize":
+		if _initialized:
+			return Protocol.failure(id, Protocol.INVALID_REQUEST, "The LSP connection is already initialized.")
+		_initialized = true
+		var capabilities: Dictionary = params.get("capabilities", {})
+		var general: Dictionary = capabilities.get("general", {}) if capabilities.get("general", {}) is Dictionary else {}
+		_encoding = Positions.choose_encoding(general.get("positionEncodings", []))
+		return Protocol.result(id, {
+			"capabilities": {
+				"positionEncoding": _encoding,
+				"textDocumentSync": {"openClose": true, "change": 1, "save": {"includeText": false}}
+			},
+			"serverInfo": {"name": "GATE++", "version": "0.1.0"}
+		})
+	if not _initialized:
+		return Protocol.failure(id, Protocol.SERVER_NOT_INITIALIZED, "Send initialize before other requests.")
+	if method == "shutdown":
+		_shutting_down = true
+		return Protocol.result(id, null)
+	if method == "textDocument/diagnostic":
+		return Protocol.result(id, {"kind": "full", "items": []})
+	return Protocol.failure(id, Protocol.METHOD_NOT_FOUND, "GATE++ does not implement %s yet." % method)
+
+func _notify(method: String, params: Dictionary) -> void:
+	if method == "exit":
+		_drop_peer()
+		return
+	if not _initialized or _shutting_down:
+		return
+	var document: Dictionary = params.get("textDocument", {}) if params.get("textDocument", {}) is Dictionary else {}
+	var uri := String(document.get("uri", ""))
+	if method == "textDocument/didOpen":
+		var opened := _documents.open(uri, String(document.get("text", "")), int(document.get("version", 0)))
+		if opened.fault == "":
+			_schedule_diagnostics(String(opened.path), 1)
+		else:
+			_log_error(String(opened.fault))
+	elif method == "textDocument/didChange":
+		var changes: Array = params.get("contentChanges", [])
+		if changes.is_empty():
+			return
+		var last: Dictionary = changes.back() if changes.back() is Dictionary else {}
+		if last.has("range"):
+			_log_error("GATE++ requires full document synchronization; ranged changes were ignored.")
+			return
+		var changed := _documents.change(uri, String(last.get("text", "")), int(document.get("version", 0)))
+		if changed.fault == "":
+			_schedule_diagnostics(String(changed.path), 3)
+		else:
+			_log_error(String(changed.fault))
+	elif method == "textDocument/didSave":
+		var saved := Documents.path_of(uri)
+		if saved.fault == "":
+			_schedule_diagnostics(String(saved.path), 1)
+	elif method == "textDocument/didClose":
+		var closed := _documents.close(uri)
+		if closed.fault == "":
+			_pending_diagnostics.erase(String(closed.path))
+			_push("textDocument/publishDiagnostics", {"uri": uri, "diagnostics": []})
+
+func _schedule_diagnostics(path: String, polls: int) -> void:
+	_pending_diagnostics[path] = polls
+
+func _publish_due() -> void:
+	for path in _pending_diagnostics.keys():
+		var remaining := int(_pending_diagnostics[path]) - 1
+		if remaining > 0:
+			_pending_diagnostics[path] = remaining
+			continue
+		_pending_diagnostics.erase(path)
+		_publish_diagnostics(String(path))
+
+func _publish_diagnostics(path: String) -> void:
+	if not _documents.is_open(path):
+		return
+	var uri := _documents.uri_of(path)
+	var source := _documents.text_of(path)
+	var lines := Positions.lines_of(source)
+	var published: Array = []
+	for diagnostic in Diagnostics.of_text(source, path):
+		if String(diagnostic.get("path", path)) != path:
+			continue
+		var line := int(diagnostic.get("line", 1))
+		var column := int(diagnostic.get("column", 1))
+		var start := Positions.from_gate(lines, line, column, _encoding)
+		var end := Positions.from_gate(lines, line, lines[line - 1].length() + 1 if line > 0 and line <= lines.size() else column + 1, _encoding)
+		published.append({
+			"range": {"start": start, "end": end},
+			"severity": int(diagnostic.get("severity", 1)),
+			"source": "gatepp",
+			"code": String(diagnostic.get("code", "")),
+			"message": String(diagnostic.get("message", "GATE++ diagnostic"))
+		})
+	_push("textDocument/publishDiagnostics", {
+		"uri": uri,
+		"version": _documents.version_of(path),
+		"diagnostics": published
+	})
+
+func _push(method: String, params: Dictionary) -> void:
+	if _peer == null:
+		return
+	_tx.append_array(Protocol.frame(JSON.stringify(Protocol.notification_of(method, params))))
+
+func _log_error(message: String) -> void:
+	_push("window/logMessage", {"type": LOG_ERROR, "message": "[GATE++] " + message})
