@@ -21,6 +21,7 @@ func _run() -> void:
 	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
 	failures += int(not _test_return_type_first_build())
+	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
@@ -109,6 +110,24 @@ func _test_return_type_first_build() -> bool:
 	return _report(
 		"return-type-first syntax is integrated into the build pipeline",
 		error == OK and output == "func calculate(value: int) -> int:\n\treturn value\n"
+	)
+
+
+
+func _test_access_modifier_build() -> bool:
+	_write(
+		"access_modifiers.gatepp",
+		"public int health = 100\\nprivate var _target: Node2D? = null"
+	)
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("access_modifiers.gatepp"),
+		TEST_ROOT
+	)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/access_modifiers.gate"))
+	return _report(
+		"access modifiers are integrated into the build pipeline",
+		error == OK
+		and output == "pub int health = 100\\npriv var _target: Node2D? = null"
 	)
 
 
