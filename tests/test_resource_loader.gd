@@ -163,7 +163,7 @@ func _create_source_fixture() -> void:
 	if file == null:
 		push_error("Could not create GATE++ resource loader test source.")
 		return
-	file.store_string("func loader_test() {}\\n")
+	file.store_string("func loader_test() {}\n")
 	file.close()
 
 
