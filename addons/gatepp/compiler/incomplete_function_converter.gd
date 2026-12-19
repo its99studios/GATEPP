@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func convert(source: String) -> String:
-	var lines := source.split("\n", true)
+	var lines: PackedStringArray = source.split("\n", true)
 	var edits: Array[Dictionary] = []
 
 	for function_index in range(lines.size()):
@@ -106,7 +106,7 @@ static func _set_return_type_to_variant(
 		type_start_in_header += 1
 	var type_end_in_header := type_start_in_header
 	while type_end_in_header < header.length():
-		var character := header[type_end_in_header]
+		var character: String = header[type_end_in_header]
 		if character == ":" or character == "\n" or character == " " or character == "\t":
 			break
 		type_end_in_header += 1
