@@ -25,7 +25,7 @@ func _run() -> void:
 func _test_utf8_byte_length() -> bool:
 	var body := "{\"text\":\"😀\"}"
 	var frame := Protocol.frame(body)
-	var header_end := frame.find("\r\n\r\n".to_utf8_buffer())
+	var header_end := frame.get_string_from_utf8().find("\r\n\r\n")
 	var header := frame.slice(0, header_end).get_string_from_utf8()
 	var announced := int(header.trim_prefix("Content-Length: "))
 	return _report("counts UTF-8 bytes rather than String characters", announced == body.to_utf8_buffer().size())
