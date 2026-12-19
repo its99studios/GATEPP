@@ -60,7 +60,7 @@ func _test_gatepp_multidimensional_arrays() -> bool:
 		+ "func read_cell() -> int:\n"
 		+ "\treturn grid[1, 0]\n"
 	)
-	var overrides := Features.overrides_for_path(GENERATED_PATH)
+	var overrides := Features.overrides_for_path(GENERATED_PATH, ConfigFile.new())
 	var result = _compiler.compile(source, GENERATED_PATH, null, null, overrides)
 	if not result.ok:
 		return _report("GATE++ multidimensional array syntax compiles", false, result.error_text())
@@ -94,7 +94,7 @@ func _test_gatepp_type_names_as_values() -> bool:
 		+ "func read_position() -> Vector2:\n"
 		+ "\treturn position\n"
 	)
-	var overrides := Features.overrides_for_path(GENERATED_PATH)
+	var overrides := Features.overrides_for_path(GENERATED_PATH, ConfigFile.new())
 	var result = _compiler.compile(source, GENERATED_PATH, null, null, overrides)
 	if not result.ok:
 		return _report("GATE++ shorthand type names work as values", false, result.error_text())
