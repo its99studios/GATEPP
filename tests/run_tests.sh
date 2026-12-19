@@ -16,6 +16,7 @@ run_test() {
 	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script"
 }
 
+run_test "test_function_converter.gd"
 run_test "test_block_converter.gd"
 run_test "test_builder.gd"
 run_test "test_resource_loader.gd"
