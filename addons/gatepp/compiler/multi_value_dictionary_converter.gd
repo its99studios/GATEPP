@@ -3,8 +3,8 @@ class_name GATEPPMultiValueDictionaryConverter
 extends RefCounted
 
 
-## Converts the declaration and literal-initializer portion of GATE++ multi-value
-## dictionaries. Access and mutation rewriting is handled by later compiler passes.
+## Converts declarations, literal initializers, and indexed access for GATE++ multi-value
+## dictionaries. Runtime validation and mutation rewriting are handled by later passes.
 static func convert(source: String) -> Dictionary:
 	var validation := _validate_annotations(source)
 	if not bool(validation.get("success", false)):
