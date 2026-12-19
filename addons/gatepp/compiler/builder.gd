@@ -9,6 +9,7 @@ const CACHE_FILE := ".build_cache.json"
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
+const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -133,7 +134,8 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var function_converted := FunctionConverter.convert(String(explicit_result["output"]))
+	var access_converted := AccessModifierConverter.convert(String(explicit_result["output"]))
+	var function_converted := FunctionConverter.convert(access_converted)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	var output_path := get_output_path(resolved_source, project_root)
