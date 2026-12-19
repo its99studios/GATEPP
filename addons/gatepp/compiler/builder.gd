@@ -88,12 +88,10 @@ static func get_output_path(source_path: String, project_root: String) -> String
 	return _output_path_from_relative(relative_path, project_root)
 
 
-static func _get_multi_group(source_path: String, project_root: String) -> Dictionary:
-	var source_file := FileAccess.open(source_path, FileAccess.READ)
-	if source_file == null:
+static func _get_multi_group(source_path: String, project_root: String, overlays: Dictionary = {}) -> Dictionary:
+	var source_text := _source_text(source_path, overlays)
+	if source_text.is_empty() and not overlays.has(source_path) and not FileAccess.file_exists(source_path):
 		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
-	var source_text := source_file.get_as_text()
-	source_file.close()
 
 	var source_info := _read_multi_declarations(source_text)
 	var class_name_value := String(source_info.get("class_name", ""))
@@ -106,11 +104,9 @@ static func _get_multi_group(source_path: String, project_root: String) -> Dicti
 	var matching_files := PackedStringArray()
 	var declarations: Dictionary = {}
 	for candidate in find_gatepp_files(project_root):
-		var candidate_file := FileAccess.open(candidate, FileAccess.READ)
-		if candidate_file == null:
+		var candidate_text := _source_text(candidate, overlays)
+		if candidate_text.is_empty() and not overlays.has(candidate) and not FileAccess.file_exists(candidate):
 			continue
-		var candidate_text := candidate_file.get_as_text()
-		candidate_file.close()
 		var info := _read_multi_declarations(candidate_text)
 		if String(info.get("class_name", "")) == class_name_value:
 			matching_files.append(candidate)
@@ -156,6 +152,15 @@ static func _get_multi_group(source_path: String, project_root: String) -> Dicti
 	}
 
 
+## Reads the client's unsaved overlay when one exists, otherwise the project file.
+static func _source_text(path: String, overlays: Dictionary) -> String:
+	if overlays.has(path):
+		return String(overlays[path])
+	if not FileAccess.file_exists(path):
+		return ""
+	return FileAccess.get_file_as_string(path)
+
+
 static func _read_multi_declarations(source: String) -> Dictionary:
 	var class_name_value := ""
 	var has_multi := false
@@ -180,16 +185,14 @@ static func _read_multi_declarations(source: String) -> Dictionary:
 	}
 
 
-static func _get_build_source(source_path: String, project_root: String) -> Dictionary:
-	var group := _get_multi_group(source_path, project_root)
+static func _get_build_source(source_path: String, project_root: String, overlays: Dictionary = {}) -> Dictionary:
+	var group := _get_multi_group(source_path, project_root, overlays)
 	if not bool(group.get("success", false)):
 		return group
 	if not bool(group.get("is_multi", false)):
-		var file := FileAccess.open(source_path, FileAccess.READ)
-		if file == null:
+		var plain_source := _source_text(source_path, overlays)
+		if plain_source.is_empty() and not overlays.has(source_path) and not FileAccess.file_exists(source_path):
 			return {"success": false, "error": "Could not read source file: %s" % source_path}
-		var plain_source := file.get_as_text()
-		file.close()
 		var plain_origins: Array = []
 		for line_index in range(plain_source.split("\n", true).size()):
 			plain_origins.append({"source": source_path, "line": line_index + 1})
@@ -206,11 +209,9 @@ static func _get_build_source(source_path: String, project_root: String) -> Dict
 	var contributors: PackedStringArray = group["files"]
 	for index in range(contributors.size()):
 		var contributor := contributors[index]
-		var file := FileAccess.open(contributor, FileAccess.READ)
-		if file == null:
+		var contributor_source := _source_text(contributor, overlays)
+		if contributor_source.is_empty() and not overlays.has(contributor) and not FileAccess.file_exists(contributor):
 			return {"success": false, "error": "Could not read source file: %s" % contributor}
-		var contributor_source := file.get_as_text()
-		file.close()
 		var output_lines := PackedStringArray()
 		var contributor_origins: Array = []
 		var source_lines := contributor_source.split("\n", true)
