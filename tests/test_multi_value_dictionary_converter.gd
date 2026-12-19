@@ -91,6 +91,7 @@ func _run() -> void:
 	failures += int(not _expect_generated_script_runs())
 	failures += int(not _expect_generated_dictionary_methods_work())
 	failures += int(not _expect_generated_mutation_methods_work())
+	failures += int(not _expect_generated_invalid_mutations_are_rejected())
 
 	if failures == 0:
 		print("GATE++ multi-value dictionaries: converter tests passed.")
@@ -228,4 +229,41 @@ func _expect_generated_mutation_methods_work() -> bool:
 		print("PASS: merge, assign, and get_or_add preserve multi-value entries")
 		return true
 	push_error("FAIL: multi-value Dictionary mutation methods returned unexpected results.")
+	return false
+
+
+
+func _expect_generated_invalid_mutations_are_rejected() -> bool:
+	var source := "var players: Dictionary[String: int, String] = {}\n"
+	source += "func exercise_invalid_mutations() -> bool:\n"
+	source += "\tplayers[\"Stable\"] = [10, \"Knight\"]\n"
+	source += "\tplayers.merge({\"BadMerge\": [20, false]})\n"
+	source += "\tif players.has(\"BadMerge\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tvar invalid_replacement: Dictionary = {\"BadAssign\": [30, false]}\n"
+	source += "\tplayers.assign(invalid_replacement)\n"
+	source += "\tif players.size() != 1 or not players.has(\"Stable\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tvar invalid_default: Variant = players.get_or_add(\"BadDefault\", [40, false])\n"
+	source += "\tif invalid_default != null or players.has(\"BadDefault\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tplayers[\"BadEntry\"] = [50, false]\n"
+	source += "\tif players.has(\"BadEntry\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tplayers[\"Stable\", 0] = \"NotAnInteger\"\n"
+	source += "\treturn players[\"Stable\", 0] == 10 and players[\"Stable\"].all() == [10, \"Knight\"]\n"
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		push_error("FAIL: invalid mutation test could not convert source: %s" % result.get("message", ""))
+		return false
+	var script := GDScript.new()
+	script.source_code = "extends RefCounted\\n" + String(result["output"])
+	if script.reload() != OK:
+		push_error("FAIL: generated invalid-mutation script did not compile.")
+		return false
+	var instance: RefCounted = script.new()
+	if bool(instance.call("exercise_invalid_mutations")):
+		print("PASS: invalid merge, assign, get_or_add, entry, and indexed mutations are rejected")
+		return true
+	push_error("FAIL: an invalid mutation changed the multi-value Dictionary.")
 	return false
