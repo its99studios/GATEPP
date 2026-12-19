@@ -19,5 +19,6 @@ run_test() {
 run_test "test_block_converter.gd"
 run_test "test_builder.gd"
 run_test "test_resource_loader.gd"
+run_test "test_editor_integration.gd"
 
 printf '\nGATE++: all test suites passed.\n'
