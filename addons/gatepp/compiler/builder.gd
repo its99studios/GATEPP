@@ -179,6 +179,7 @@ static func _read_multi_declarations(source: String) -> Dictionary:
 		"has_extends": has_extends
 	}
 
+
 static func _get_build_source(source_path: String, project_root: String) -> Dictionary:
 	var group := _get_multi_group(source_path, project_root)
 	if not bool(group.get("success", false)):
@@ -319,7 +320,7 @@ static func build_file(
 	var incomplete_converted := IncompleteFunctionConverter.convert(access_converted)
 	line_origins = _remap_line_origins(access_converted, incomplete_converted, line_origins)
 	var function_converted := FunctionConverter.convert(incomplete_converted)
-	line_origins = _remap_line_origins(access_converted, function_converted, line_origins)
+	line_origins = _remap_line_origins(incomplete_converted, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	line_origins = _remap_line_origins(function_converted, output, line_origins)
@@ -359,7 +360,8 @@ static func build_file(
 	)
 	if map_error != OK:
 		if report_errors:
-			push_error("GATE++: Could not write source map: %s.map" % output_path)		return map_error
+			push_error("GATE++: Could not write source map: %s.map" % output_path)
+		return map_error
 	return OK
 
 
@@ -538,7 +540,8 @@ static func _brace_delta(line: String) -> int:
 static func _indent_width(line: String) -> int:
 	var width := 0
 	for index in line.length():
-		if line[index] == "\t":			width += 1
+		if line[index] == "\t":
+			width += 1
 		elif line[index] == " ":
 			width += 1
 		else:
@@ -717,7 +720,8 @@ static func _append_unmatched_origins(
 	var generated_annotation := false
 	for index in range(previous_start, previous_end):
 		if previous_lines[index].strip_edges().begins_with("@autoinit"):
-			generated_annotation = true			break
+			generated_annotation = true
+			break
 	for index in range(next_count):
 		if generated_annotation or index >= previous_count:
 			target.append(null)
