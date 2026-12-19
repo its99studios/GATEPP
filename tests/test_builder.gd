@@ -20,6 +20,7 @@ func _run() -> void:
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_uid_sidecar())
 	failures += int(not _test_single_file_build())
+	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
@@ -102,6 +103,17 @@ func _test_single_file_build() -> bool:
 	)
 
 	return _report("single-file conversion and writing", passed)
+
+
+
+func _test_return_type_first_build() -> bool:
+	_write("return_type.gatepp", "func int calculate(value: int) {\\n\\treturn value\\n}")
+	var error := Builder.build_file(TEST_ROOT.path_join("return_type.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/return_type.gate"))
+	return _report(
+		"return-type-first syntax is integrated into the build pipeline",
+		error == OK and output == "func calculate(value: int) -> int:\\n\\treturn value\\n"
+	)
 
 
 func _test_nested_output() -> bool:
