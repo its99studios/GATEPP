@@ -33,7 +33,7 @@ func _run() -> void:
 	var output := _read(output_path)
 	var expected := (
 		"extends RefCounted\n"
-		+ "func after_death() -> bool:\n"
+		+ "func after_death() -> Variant:\n"
 		+ "\tif false:\n"
 		+ "\t\treturn true\n"
 		+ "\treturn null\n"
