@@ -416,7 +416,7 @@ func _report(test_name: String, passed: bool) -> bool:
 
 func _test_source_map_plain_lines() -> bool:
 	var source_path := TEST_ROOT.path_join("mapped_plain.gatepp")
-	_write("mapped_plain.gatepp", "func plain():\n\tprint(\\"plain\\")\n")
+	_write("mapped_plain.gatepp", "func plain():\n\tprint(\"plain\")\n")
 	var error := Builder.build_file(source_path, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_plain.gate")
 	var map_data := _read_map(output_path + ".map")
