@@ -69,18 +69,29 @@ func _exit_tree() -> void:
 
 
 func _register_settings() -> void:
-	const setting := "gatepp/lsp/port"
-	const default_port := 6105
-	if not ProjectSettings.has_setting(setting):
-		ProjectSettings.set_setting(setting, default_port)
-	ProjectSettings.set_initial_value(setting, default_port)
+	const enabled_setting := "gatepp/lsp/enabled"
+	const default_enabled := false
+	if not ProjectSettings.has_setting(enabled_setting):
+		ProjectSettings.set_setting(enabled_setting, default_enabled)
+	ProjectSettings.set_initial_value(enabled_setting, default_enabled)
 	ProjectSettings.add_property_info({
-		"name": setting,
+		"name": enabled_setting,
+		"type": TYPE_BOOL
+	})
+	ProjectSettings.set_as_basic(enabled_setting, true)
+
+	const port_setting := "gatepp/lsp/port"
+	const default_port := 6105
+	if not ProjectSettings.has_setting(port_setting):
+		ProjectSettings.set_setting(port_setting, default_port)
+	ProjectSettings.set_initial_value(port_setting, default_port)
+	ProjectSettings.add_property_info({
+		"name": port_setting,
 		"type": TYPE_INT,
 		"hint": PROPERTY_HINT_RANGE,
 		"hint_string": "1,65535,1"
 	})
-	ProjectSettings.set_as_basic(setting, false)
+	ProjectSettings.set_as_basic(port_setting, false)
 
 
 func _process(delta: float) -> void:
