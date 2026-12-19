@@ -90,12 +90,15 @@ static var _current: Dictionary = {}
 ## file always agree, whatever else touches Project Settings in between.
 ## GATE++ defaults apply only to generated .gate files. A value explicitly saved
 ## in project.godot, or changed at runtime from GATE's own default, wins.
-static func overrides_for_path(path: String) -> Dictionary:
+static func overrides_for_path(path: String, project_config: ConfigFile = null) -> Dictionary:
 	var normalized: String = "/" + path.trim_prefix("res://").trim_prefix("/")
 	if not normalized.contains("/gatepp_build/"):
 		return {}
-	var config: ConfigFile = ConfigFile.new()
-	var has_project_config: bool = config.load("res://project.godot") == OK
+	var config: ConfigFile = project_config
+	if config == null:
+		config = ConfigFile.new()
+		config.load("res://project.godot")
+	var has_project_config: bool = true
 	var overrides: Dictionary = {}
 	for row in ROWS:
 		if row["group"] != GROUP_FEATURES:
