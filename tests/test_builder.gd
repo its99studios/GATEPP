@@ -259,7 +259,7 @@ func _test_multi_class_build() -> bool:
 	)
 	_write(
 		"multi/player_combat.gatepp",
-		"class_name MultiFixture\n\nfunc attack() {}"
+		"class_name MultiFixture\n\nfunc attack() {\n\tpass\n}"
 	)
 	var primary := TEST_ROOT.path_join("multi/player.gatepp")
 	var secondary := TEST_ROOT.path_join("multi/player_combat.gatepp")
@@ -268,14 +268,18 @@ func _test_multi_class_build() -> bool:
 	var error := Builder.build_file(secondary, TEST_ROOT)
 	var output := _read(expected_path)
 	var expected := "class_name MultiFixture\nextends Node\n\nvar health: int\n\nfunc attack():\n\tpass\n"
-	return _report(
-		"@multi combines same-class files into the primary output",
+	var passed := (
 		mapped_secondary == expected_path
 		and error == OK
 		and FileAccess.file_exists(expected_path)
 		and output == expected
 		and Builder.get_output_path(primary, TEST_ROOT) == expected_path
 	)
+	if not passed:
+		print("DEBUG @multi build: mapped=", mapped_secondary, " expected=", expected_path)
+		print("DEBUG @multi build error: ", error)
+		print("DEBUG @multi output: ", output)
+	return _report("@multi combines same-class files into the primary output", passed)
 
 
 func _test_multi_incremental_rebuild() -> bool:
@@ -285,15 +289,14 @@ func _test_multi_incremental_rebuild() -> bool:
 	var unchanged := Builder.build_all(TEST_ROOT, false)
 	_write(
 		"multi/player_combat.gatepp",
-		"class_name MultiFixture\n\nfunc attack() {}\n\nfunc defend() {}"
+		"class_name MultiFixture\n\nfunc attack() {\n\tpass\n}\n\nfunc defend() {\n\tpass\n}"
 	)
 	var changed := Builder.build_all(TEST_ROOT, false)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/multi/player.gate"))
 	var first_built: PackedStringArray = first.get("built", PackedStringArray())
 	var unchanged_files: PackedStringArray = unchanged.get("unchanged", PackedStringArray())
 	var changed_built: PackedStringArray = changed.get("built", PackedStringArray())
-	return _report(
-		"@multi rebuilds the shared output when a secondary file changes",
+	var passed := (
 		first_built.has(primary)
 		and first_built.has(secondary)
 		and unchanged_files.has(primary)
@@ -302,6 +305,13 @@ func _test_multi_incremental_rebuild() -> bool:
 		and changed_built.has(secondary)
 		and output.contains("func defend():")
 	)
+	if not passed:
+		print("DEBUG @multi first built: ", first_built)
+		print("DEBUG @multi unchanged: ", unchanged_files)
+		print("DEBUG @multi changed built: ", changed_built)
+		print("DEBUG @multi changed failed: ", changed.get("failed", PackedStringArray()))
+		print("DEBUG @multi output: ", output)
+	return _report("@multi rebuilds the shared output when a secondary file changes", passed)
 
 
 func _test_multi_invalid_secondary_inheritance() -> bool:
