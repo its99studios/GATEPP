@@ -14,6 +14,8 @@ func _run() -> void:
 	failures += int(not _test_autoinit_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
+	failures += int(not _test_gate_compiler_diagnostic())
+	failures += int(not _test_gate_compiler_source_mapping())
 
 	if failures == 0:
 		print("GATE++ diagnostics: all tests passed.")
@@ -96,6 +98,40 @@ func _test_generated_line_is_ignored() -> bool:
 		"does not report diagnostics on generated lines",
 		result.is_empty()
 	)
+
+
+func _test_gate_compiler_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"extends RefCounted\nfunc broken(:\n\tpass",
+		"res://broken.gatepp"
+	)
+	var found := false
+	for item in result:
+		if String(item.get("code", "")) == "GATE_COMPILER":
+			found = true
+			break
+	return _report("reports GATE compiler errors", found)
+
+
+func _test_gate_compiler_source_mapping() -> bool:
+	var origins: Array = [
+		{"source": "res://primary.gatepp", "line": 1},
+		{"source": "res://contributor.gatepp", "line": 12},
+		{"source": "res://contributor.gatepp", "line": 13}
+	]
+	var result := Diagnostics.of_text(
+		"extends RefCounted\nfunc broken(:\n\tpass",
+		"res://primary.gatepp",
+		origins
+	)
+	for item in result:
+		if String(item.get("code", "")) == "GATE_COMPILER":
+			return _report(
+				"maps GATE compiler errors back to original .gatepp contributors",
+				item.path == "res://contributor.gatepp"
+				and int(item.line) == 12
+			)
+	return _report("maps GATE compiler errors back to original .gatepp contributors", false)
 
 
 func _report(description: String, passed: bool) -> bool:
