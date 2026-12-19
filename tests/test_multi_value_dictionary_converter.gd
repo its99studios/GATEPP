@@ -209,7 +209,7 @@ func _expect_generated_mutation_methods_work() -> bool:
 	source += "\t\treturn false\n"
 	source += "\tvar replacement: Dictionary = {\"Ellie\": [95, \"Archer\"]}\n"
 	source += "\tplayers.assign(replacement)\n"
-	source += "\treturn players.size() == 1 and players[\"Ellie\"] == [95, \"Archer\"]\n"
+	source += "\treturn players.size() == 1 and players[\"Ellie\"].all() == [95, \"Archer\"]\n"
 	var result := Converter.convert(source)
 	if not bool(result.get("success", false)):
 		push_error("FAIL: mutation methods test could not convert source: %s" % result.get("message", ""))
