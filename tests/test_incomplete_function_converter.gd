@@ -1,0 +1,60 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _expect(
+		"ellipsis returns null from an untyped function",
+		"func calculate():\n\t... ",
+		"func calculate():\n\treturn null "
+	))
+	failures += int(not _expect(
+		"ellipsis preserves preceding code",
+		"func _physics_process(delta: float) -> void:\n\ttime += delta\n\t...",
+		"func _physics_process(delta: float) -> void:\n\ttime += delta\n\tpass"
+	))
+	failures += int(not _expect(
+		"incomplete modifier adds a null fallback",
+		"incomplete func bool after_death():\n\tif dead:\n\t\treturn true",
+		"func bool after_death():\n\tif dead:\n\t\treturn true\n\treturn null"
+	))
+	failures += int(not _expect(
+		"incomplete void function adds no-value fallback",
+		"incomplete func void die():\n\tpass",
+		"func void die():\n\tpass\n\tpass"
+	))
+	failures += int(not _expect(
+		"existing functions remain unchanged",
+		"func health() -> int:\n\treturn 100",
+		"func health() -> int:\n\treturn 100"
+	))
+	failures += int(not _expect(
+		"brace syntax receives fallback before closing brace",
+		"incomplete func int calculate() {\n\treturn 1\n}",
+		"func int calculate() {\n\treturn 1\n\treturn null\n}"
+	))
+
+	if failures == 0:
+		print("GATE++ incomplete functions: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ incomplete functions: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _expect(test_name: String, source: String, expected: String) -> bool:
+	var actual := Converter.convert(source)
+	if actual == expected:
+		print("PASS: ", test_name)
+		return true
+	push_error(
+		"FAIL: %s\nExpected:\n%s\nActual:\n%s"
+		% [test_name, expected, actual]
+	)
+	return false
