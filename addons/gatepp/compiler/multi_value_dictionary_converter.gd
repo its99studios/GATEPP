@@ -125,7 +125,7 @@ static func _convert_mutating_methods(source: String) -> Dictionary:
 				cursor += 1
 				continue
 
-			var opening := cursor + receiver.length() + method_name.length() + 2
+			var opening := cursor + receiver.length() + method_name.length() + 1
 			var closing := _find_matching_parenthesis(code, opening)
 			if closing < 0:
 				rewritten += code[cursor]
