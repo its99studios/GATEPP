@@ -21,4 +21,7 @@ run_test "test_builder.gd"
 run_test "test_resource_loader.gd"
 run_test "test_editor_integration.gd"
 
+printf '\n=== Running editor restart smoke test ===\n'
+GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
+
 printf '\nGATE++: all test suites passed.\n'
