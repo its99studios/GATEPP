@@ -98,6 +98,7 @@ func _test_loader_registration_lifecycle() -> bool:
 		"GDScript",
 		ResourceLoader.CACHE_MODE_IGNORE
 	) is GDScript
+	print("DEBUG lifecycle: loaded while registered = ", loaded_while_registered)
 
 	ResourceLoader.remove_resource_format_loader(_loader)
 	var load_after_unregister := ResourceLoader.load(
@@ -106,13 +107,17 @@ func _test_loader_registration_lifecycle() -> bool:
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var rejected_after_unregister := load_after_unregister == null
+	print("DEBUG lifecycle: rejected after unregister = ", rejected_after_unregister)
+	print("DEBUG lifecycle: post-unregister value = ", load_after_unregister)
 	load_after_unregister = null
 
 	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
 	ResourceLoader.add_resource_format_loader(_loader, true)
+	var passed := loaded_while_registered and rejected_after_unregister
+	print("DEBUG lifecycle: result = ", passed)
 	return _report(
 		"registers and unregisters the .gatepp extension with plugin lifecycle semantics",
-		loaded_while_registered and rejected_after_unregister
+		passed
 	)
 
 func _create_fixtures() -> void:
