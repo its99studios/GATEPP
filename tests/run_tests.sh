@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+GODOT_BIN="${GODOT_BIN:-godot}"
+
+if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
+	printf 'GATE++ tests: Godot executable not found: %s\n' "$GODOT_BIN" >&2
+	printf 'Set GODOT_BIN to your Godot executable, for example: GODOT_BIN=godot-mono bash tests/run_tests.sh\n' >&2
+	exit 127
+fi
+
+run_test() {
+	local test_script="$1"
+	printf '\n=== Running %s ===\n' "$test_script"
+	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script"
+}
+
+run_test "test_block_converter.gd"
+run_test "test_builder.gd"
+run_test "test_resource_loader.gd"
+
+printf '\nGATE++: all test suites passed.\n'
