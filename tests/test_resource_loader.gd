@@ -4,7 +4,7 @@ const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
-const SOURCE_PATH := "res://tests/loader_fixture.gatepp"
+const SOURCE_PATH := "res://tests/.gatepp_loader_test.gatepp"
 const GENERATED_SOURCE := """extends RefCounted
 
 func get_test_value() -> String:
@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_loader = Loader.new()
 	_generated_path = Builder.get_output_path(SOURCE_PATH, "res://")
+	_create_source_fixture()
 
 	var failures := 0
 	failures += int(not _test_recognized_extensions())
@@ -30,10 +31,12 @@ func _run() -> void:
 	failures += int(not _test_resource_type_without_output())
 	failures += int(not _test_missing_output())
 	failures += int(not _test_successful_load())
+	failures += int(not _test_registered_resource_load())
 	failures += int(not _test_disabled_load())
 
 	Registry.set_active(false)
 	_remove_generated_file()
+	_remove_source_fixture()
 
 	if failures == 0:
 		print("GATE++ resource loader: all tests passed.")
@@ -123,6 +126,41 @@ func _test_successful_load() -> bool:
 		instance.free()
 
 	return _report("loads and executes the generated GDScript", passed)
+
+
+func _test_registered_resource_load() -> bool:
+	Registry.set_active(true)
+	ResourceLoader.add_resource_format_loader(_loader, true)
+
+	var resource := ResourceLoader.load(
+		SOURCE_PATH,
+		"GDScript",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as GDScript
+
+	ResourceLoader.remove_resource_format_loader(_loader)
+
+	var passed := false
+	if resource != null:
+		var instance := resource.new()
+		passed = instance.get_test_value() == "GATE++ loader works"
+		instance.free()
+
+	return _report("loads .gatepp through Godot's ResourceLoader", passed)
+
+
+func _create_source_fixture() -> void:
+	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not create GATE++ resource loader test source.")
+		return
+	file.store_string("func loader_test() {}\\n")
+	file.close()
+
+
+func _remove_source_fixture() -> void:
+	if FileAccess.file_exists(SOURCE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SOURCE_PATH))
 
 
 func _test_disabled_load() -> bool:
