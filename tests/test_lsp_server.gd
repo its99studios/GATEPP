@@ -12,6 +12,7 @@ func _run() -> void:
 	failures += int(not _test_rejects_duplicate_initialize())
 	failures += int(not _test_unknown_method())
 	failures += int(not _test_shutdown_state())
+	failures += int(not _test_notification_document_lifecycle())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
 		quit(0)
@@ -69,6 +70,42 @@ func _test_shutdown_state() -> bool:
 	var passed: bool = shutdown.has("result") and int(after_shutdown.get("error", {}).get("code", 0)) == -32600
 	server.free()
 	return _report("rejects requests after shutdown", passed)
+
+
+func _test_notification_document_lifecycle() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	var path := ProjectSettings.globalize_path("res://tests/lsp_server_overlay.gatepp").replace("\\\\", "/")
+	var uri := "file://" + path
+	var opened := {
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": "var health = 100"}}
+	}
+	var open_reply := server.handle_text(JSON.stringify(opened))
+	var documents = server.get("_documents")
+	var open_ok: bool = open_reply == "" and documents.is_open("res://tests/lsp_server_overlay.gatepp") \\
+		and documents.text_of("res://tests/lsp_server_overlay.gatepp") == "var health = 100"
+	var changed := {
+		"jsonrpc": "2.0",
+		"method": "textDocument/didChange",
+		"params": {
+			"textDocument": {"uri": uri, "version": 2},
+			"contentChanges": [{"text": "var health = 200"}]
+		}
+	}
+	server.handle_text(JSON.stringify(changed))
+	var change_ok: bool = documents.text_of("res://tests/lsp_server_overlay.gatepp") == "var health = 200" \\
+		and documents.version_of("res://tests/lsp_server_overlay.gatepp") == 2
+	var closed := {
+		"jsonrpc": "2.0",
+		"method": "textDocument/didClose",
+		"params": {"textDocument": {"uri": uri}}
+	}
+	server.handle_text(JSON.stringify(closed))
+	var close_ok: bool = not documents.is_open("res://tests/lsp_server_overlay.gatepp")
+	server.free()
+	return _report("handles didOpen, full didChange and didClose notifications", open_ok and change_ok and close_ok)
 
 func _report(description: String, passed: bool) -> bool:
 	if passed:
