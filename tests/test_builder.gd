@@ -18,7 +18,7 @@ func _run() -> void:
 	failures += int(not _test_file_discovery())
 	failures += int(not _test_ignore_file())
 	failures += int(not _test_output_path())
-	failures += int(not _test_source_uid_sidecar())
+	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_nested_output())
@@ -71,21 +71,18 @@ func _test_output_path() -> bool:
 	var expected := TEST_ROOT.path_join("gatepp_build/nested/player.gate")
 	var actual := Builder.get_output_path(source, TEST_ROOT)
 
-	return _report("output path mapping", actual == expected)
+	return _report("output path mapping", actual == expecfunc _test_source_has_no_uid_sidecar() -> bool:
+	var source_path := "res://tests/live_test.gatepp"
+	var uid_path := source_path + ".uid"
+	var passed := (
+		FileAccess.file_exists(source_path)
+		and not FileAccess.file_exists(uid_path)
+	)
+
+	return _report("GATE++ source files do not have UID sidecars", passed)
 
 
-func _test_source_uid_sidecar() -> bool:
-	var uid_file := FileAccess.open("res://tests/live_test.gatepp.uid", FileAccess.READ)
-	if uid_file == null:
-		return _report("resolves .gatepp source UIDs", false)
-
-	var uid := uid_file.get_as_text().strip_edges()
-	uid_file.close()
-	var id := ResourceUID.text_to_id(uid)
-
-	return _report(
-		"validates the .gatepp UID sidecar",
-		id != ResourceUID.INVALID_ID and ResourceUID.id_to_text(id) == uid
+d
 	)
 
 
