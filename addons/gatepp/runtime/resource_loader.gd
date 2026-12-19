@@ -46,14 +46,9 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	if script == null:
 		return ERR_CANT_OPEN
 
-	# The loader returns a resource created from a different path. Set its
-	# logical source path without mutating the global cache when caching is
-	# disabled; otherwise, take over the .gatepp path for normal cached loads.
-	if cache_mode == CACHE_MODE_IGNORE or cache_mode == CACHE_MODE_IGNORE_DEEP:
-		script.set_path_cache(path)
-	else:
-		script.take_over_path(path)
-
+	# Keep the generated script's own resource path intact. Changing its path
+	# after ResourceLoader has cached it under compiled_script_path leaves the
+	# cache key and the resource's path out of sync, leaking it at shutdown.
 	return script
 
 
