@@ -169,6 +169,8 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		})
 	if not _initialized:
 		return Protocol.failure(id, Protocol.SERVER_NOT_INITIALIZED, "Send initialize before other requests.")
+	if _shutting_down:
+		return Protocol.failure(id, Protocol.INVALID_REQUEST, "The LSP connection has been shut down.")
 	if method == "shutdown":
 		_shutting_down = true
 		return Protocol.result(id, null)
@@ -260,11 +262,13 @@ func _publish_diagnostics(path: String) -> void:
 			"message": String(diagnostic.get("message", "GATE++ diagnostic"))
 		})
 	for target_path in grouped:
+		_pending_diagnostics.erase(String(target_path))
 		_push("textDocument/publishDiagnostics", {
 			"uri": _documents.uri_of(String(target_path)),
 			"version": _documents.version_of(String(target_path)),
 			"diagnostics": grouped[target_path]
 		})
+
 func _push(method: String, params: Dictionary) -> void:
 	if _peer == null:
 		return
