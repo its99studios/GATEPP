@@ -13,6 +13,10 @@ config_version=5
 config/name="GATE++"
 config/features=PackedStringArray("4.8")
 
+[autoload]
+
+GATEPPErrorAnnotations="*res://addons/gatepp/runtime/error_annotations.gd"
+
 [dotnet]
 
 project/assembly_name="GATE++"
