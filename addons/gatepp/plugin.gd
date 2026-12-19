@@ -176,3 +176,12 @@ func _install_error_annotations_autoload() -> void:
 		return
 
 	add_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD, ERROR_ANNOTATIONS_PATH)
+
+
+func _disable_plugin() -> void:
+	var setting_path := "autoload/" + ERROR_ANNOTATIONS_AUTOLOAD
+	if not ProjectSettings.has_setting(setting_path):
+		return
+	var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
+	if existing == ERROR_ANNOTATIONS_PATH:
+		remove_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD)
