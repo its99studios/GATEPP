@@ -9,7 +9,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 *GATE++ supports Godot 4.8+*
 
 # Usage
-**Your `.gatepp` files will automatically output `.gate` and `.gate.map` files into a `.gatepp_build` folder. GATE will handle the rest.**
+**Your `.gatepp` files will automatically output `.gate` and `.gate.map` files into a `gatepp_build` folder. GATE will handle the rest.**
 
 `player.gatepp`
 ```GDScript
