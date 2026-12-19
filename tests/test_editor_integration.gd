@@ -95,7 +95,7 @@ func _test_scene_attachment() -> bool:
 func _test_loader_registration_lifecycle() -> bool:
 	var probe_source := FIXTURE_DIR + "/lifecycle_probe.gatepp"
 	var probe_script := BUILD_DIR + "/lifecycle_probe.gd"
-	_write(probe_source, "extends Node\n")
+	_write(probe_source, "@gatepp lifecycle_probe\n")
 	_write(
 		probe_script,
 		"extends Node\n\nfunc lifecycle_probe() -> bool:\n\treturn true\n"
@@ -111,7 +111,7 @@ func _test_loader_registration_lifecycle() -> bool:
 	# Use a second, never-before-loaded path so the resource cache cannot mask
 	# whether the registered loader is actually consulted after removal.
 	var unregistered_probe := FIXTURE_DIR + "/unregistered_probe.gatepp"
-	_write(unregistered_probe, "extends Node\n")
+	_write(unregistered_probe, "@gatepp unregistered_probe\n")
 	_write(
 		BUILD_DIR + "/unregistered_probe.gd",
 		"extends Node\n\nfunc unregistered_probe() -> bool:\n\treturn true\n"
