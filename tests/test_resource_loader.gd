@@ -126,11 +126,14 @@ func _test_successful_load() -> bool:
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var script := result as GDScript
-	var passed := _loader._get_resource_type(SOURCE_PATH) == "GDScript"
+	var passed := false
 
 	if script != null:
 		var instance := script.new()
-		passed = instance.get_test_value() == "GATE++ loader works"
+		passed = (
+			_loader._get_resource_type(SOURCE_PATH) == "GDScript"
+			and instance.get_test_value() == "GATE++ loader works"
+		)
 
 	return _report("loads and executes the generated GDScript", passed)
 
