@@ -17,6 +17,12 @@ const UID_REBUILD_SOURCE := "res://tests/uid_rebuild_fixture.gatepp"
 const UID_REBUILD_GATE := "res://gatepp_build/tests/uid_rebuild_fixture.gate"
 const UID_REBUILD_SCRIPT := "res://gatepp_build/tests/uid_rebuild_fixture.gd"
 const UID_REBUILD_SIDECAR := UID_REBUILD_SCRIPT + ".uid"
+const UID_RENAME_OLD_SOURCE := "res://tests/uid_rename_old.gatepp"
+const UID_RENAME_NEW_SOURCE := "res://tests/uid_rename_new.gatepp"
+const UID_RENAME_OLD_SCRIPT := "res://gatepp_build/tests/uid_rename_old.gd"
+const UID_RENAME_NEW_SCRIPT := "res://gatepp_build/tests/uid_rename_new.gd"
+const UID_RENAME_OLD_SIDECAR := UID_RENAME_OLD_SCRIPT + ".uid"
+const UID_RENAME_NEW_SIDECAR := UID_RENAME_NEW_SCRIPT + ".uid"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -33,6 +39,7 @@ func _run() -> void:
 
 	var failures := 0
 	failures += int(not _test_uid_stability_across_rebuilds())
+	failures += int(not _test_uid_stability_across_renames())
 	failures += int(not _test_uid_reference())
 	_print_resource_diagnostics("after UID reference test")
 	failures += int(not _test_script_inheritance())
@@ -106,6 +113,60 @@ func _test_uid_stability_across_rebuilds() -> bool:
 	)
 	ResourceUID.remove_id(stable_uid)
 	return _report("preserves the generated .gd UID and loads rebuilt code by that UID", passed)
+
+
+func _test_uid_stability_across_renames() -> bool:
+	_write(
+		UID_RENAME_OLD_SOURCE,
+		"extends RefCounted\\n\\nfunc get_rename_value() -> String:\\n\\treturn \\"renamed\\"\\n"
+	)
+	var first_build := Builder.build_all("res://", false)
+	var first_gate_build := GateBuilder.new().build("res://")
+	if not FileAccess.file_exists(UID_RENAME_OLD_SCRIPT) 	or int(first_build.get("failed", 1)) > 0 	or int(first_gate_build.get("failed", 1)) > 0:
+		return _report("builds a source before testing UID preservation across renames", false)
+
+	var stable_uid := ResourceUID.create_id()
+	ResourceUID.add_id(stable_uid, UID_RENAME_OLD_SCRIPT)
+	_write(UID_RENAME_OLD_SIDECAR, ResourceUID.id_to_text(stable_uid) + "\\n")
+
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(UID_RENAME_OLD_SOURCE),
+		ProjectSettings.globalize_path(UID_RENAME_NEW_SOURCE)
+	)
+	if rename_error != OK:
+		ResourceUID.remove_id(stable_uid)
+		return _report("renames a GATE++ source fixture", false)
+
+	var second_build := Builder.build_all("res://", false)
+	var second_gate_build := GateBuilder.new().build("res://")
+	var sidecar_text := ""
+	var sidecar := FileAccess.open(UID_RENAME_NEW_SIDECAR, FileAccess.READ)
+	if sidecar != null:
+		sidecar_text = sidecar.get_as_text().strip_edges()
+		sidecar.close()
+
+	var loaded := ResourceLoader.load(
+		ResourceUID.id_to_text(stable_uid),
+		"GDScript",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as GDScript
+	var value := ""
+	if loaded != null:
+		var instance: RefCounted = loaded.new()
+		value = instance.get_rename_value()
+		instance = null
+
+	var passed := (
+		int(second_build.get("failed", 1)) == 0
+		and int(second_gate_build.get("failed", 1)) == 0
+		and not FileAccess.file_exists(UID_RENAME_OLD_SIDECAR)
+		and FileAccess.file_exists(UID_RENAME_NEW_SIDECAR)
+		and sidecar_text == ResourceUID.id_to_text(stable_uid)
+		and ResourceUID.get_id_path(stable_uid) == UID_RENAME_NEW_SCRIPT
+		and value == "renamed"
+	)
+	ResourceUID.remove_id(stable_uid)
+	return _report("preserves the generated .gd UID when its unchanged .gatepp source is renamed", passed)
 
 
 func _test_uid_reference() -> bool:
@@ -258,6 +319,12 @@ func _remove_fixtures() -> void:
 		UID_REBUILD_GATE,
 		UID_REBUILD_SCRIPT,
 		UID_REBUILD_SIDECAR,
+		UID_RENAME_OLD_SOURCE,
+		UID_RENAME_NEW_SOURCE,
+		UID_RENAME_OLD_SCRIPT,
+		UID_RENAME_NEW_SCRIPT,
+		UID_RENAME_OLD_SIDECAR,
+		UID_RENAME_NEW_SIDECAR,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
 		BUILD_DIR + "/scene_fixture.gd"
