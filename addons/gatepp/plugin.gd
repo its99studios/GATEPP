@@ -5,6 +5,8 @@ const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const SOURCE_POLL_INTERVAL := 0.5
+const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
+const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
 
 var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
@@ -12,11 +14,13 @@ var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
+var _added_error_annotations_autoload := false
 
 
 func _enter_tree() -> void:
 	print("GATE++ enabled.")
 	Registry.set_active(true)
+	_install_error_annotations_autoload()
 
 	_uid_context_menu = UIDContextMenu.new()
 	add_context_menu_plugin(
@@ -37,6 +41,9 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	set_process(false)
 	Registry.set_active(false)
+	if _added_error_annotations_autoload:
+		remove_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD)
+		_added_error_annotations_autoload = false
 
 	if _uid_context_menu != null:
 		remove_context_menu_plugin(_uid_context_menu)
@@ -150,3 +157,20 @@ func _forget_removed() -> void:
 		_file_system.update_file(path)
 
 	_removed_paths.clear()
+
+
+
+func _install_error_annotations_autoload() -> void:
+	var setting_path := "autoload/" + ERROR_ANNOTATIONS_AUTOLOAD
+	if ProjectSettings.has_setting(setting_path):
+		var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
+		if existing != ERROR_ANNOTATIONS_PATH:
+			push_warning(
+				"GATE++: The %s autoload name is already used by another script; "
+				+ "runtime error annotations are disabled."
+				% ERROR_ANNOTATIONS_AUTOLOAD
+			)
+		return
+
+	add_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD, ERROR_ANNOTATIONS_PATH)
+	_added_error_annotations_autoload = true
