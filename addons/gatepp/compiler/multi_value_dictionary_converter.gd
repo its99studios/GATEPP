@@ -88,11 +88,19 @@ static func _convert_initializers(source: String) -> Dictionary:
 		var parts := _split_top_level(body)
 		var all_array_entries := true
 		for part in parts:
-			if not _has_top_level_colon(part):
+			var colon_position := _find_top_level_colon(part)
+			if colon_position < 0 or not part.substr(colon_position + 1).strip_edges().begins_with("["):
 				all_array_entries = false
 				break
 		if all_array_entries:
-			# Already in key: [value, ...] form; preserve it for now.
+			for part in parts:
+				var colon_position := _find_top_level_colon(part)
+				var value_expression := part.substr(colon_position + 1).strip_edges()
+				if not value_expression.ends_with("]"):
+					return _error(index + 1, "Each multi-value Dictionary entry must contain an array of exactly %d value(s)." % expected_count)
+				var entry_values := _split_top_level(value_expression.substr(1, value_expression.length() - 2))
+				if entry_values.size() != expected_count:
+					return _error(index + 1, "Each multi-value Dictionary entry requires exactly %d value(s)." % expected_count)
 			continue
 		var entries := PackedStringArray()
 		var cursor := 0
