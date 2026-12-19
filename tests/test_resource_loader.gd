@@ -4,7 +4,7 @@ const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
-const SOURCE_PATH := "res://tests/.gatepp_loader_test.gatepp"
+const SOURCE_PATH := "res://tests/loader_fixture.gatepp"
 const GENERATED_SOURCE := """extends RefCounted
 
 func get_test_value() -> String:
