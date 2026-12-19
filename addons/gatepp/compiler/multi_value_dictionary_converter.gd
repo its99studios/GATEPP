@@ -10,14 +10,13 @@ static func convert(source: String) -> Dictionary:
 	if not bool(validation.get("success", false)):
 		return validation
 
-	var output := _replace_annotations(source)
-	var initializer_result := _convert_initializers(output)
+	var initializer_result := _convert_initializers(source)
 	if not bool(initializer_result.get("success", false)):
 		return initializer_result
 
 	return {
 		"success": true,
-		"output": String(initializer_result["output"]),
+		"output": _replace_annotations(String(initializer_result["output"])),
 		"message": "",
 		"line": 0
 	}
