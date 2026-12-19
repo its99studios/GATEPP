@@ -20,6 +20,11 @@ func _run() -> void:
 		"var inventory: Dictionary = { \"Gold\": [10, true] }"
 	))
 	failures += int(not _expect(
+		"single-value typed dictionary",
+		"var scores: Dictionary[String: int] = { \"Harley\": 100 }",
+		"var scores: Dictionary[String, int] = { \"Harley\": 100 }"
+	))
+	failures += int(not _expect(
 		"empty initializer",
 		"var inventory: Dictionary[String: int, bool] = {}",
 		"var inventory: Dictionary = {}"
