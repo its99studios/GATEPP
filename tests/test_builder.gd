@@ -517,7 +517,7 @@ func _test_source_map_generated_helpers() -> bool:
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("mapped_helpers.gatepp"), TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_helpers.gate")
-	var output_lines := _read(output_path).split(\n", true)
+	var output_lines := _read(output_path).split("\n", true)
 	var mapped_lines: Array = _read_map(output_path + ".map").get("lines", [])
 	var helper_start := -1
 	for index in range(output_lines.size()):
