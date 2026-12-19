@@ -11,6 +11,9 @@ const BASE_SOURCE := FIXTURE_DIR + "/base_fixture.gatepp"
 const CHILD_SOURCE := FIXTURE_DIR + "/child_fixture.gatepp"
 const SCENE_SOURCE := FIXTURE_DIR + "/scene_fixture.gatepp"
 const SCENE_PATH := FIXTURE_DIR + "/script_attachment.tscn"
+const DIRECT_SOURCE := FIXTURE_DIR + "/direct_assignment.gatepp"
+const DIRECT_SCENE_PATH := FIXTURE_DIR + "/direct_assignment.tscn"
+const DIRECT_SCRIPT_PATH := BUILD_DIR + "/direct_assignment.gd"
 const CHILD_SCRIPT_PATH := BUILD_DIR + "/child_fixture.gd"
 const CHILD_UID_PATH := CHILD_SCRIPT_PATH + ".uid"
 const UID_REBUILD_SOURCE := "res://tests/uid_rebuild_fixture.gatepp"
@@ -46,6 +49,8 @@ func _run() -> void:
 	_print_resource_diagnostics("after inheritance test")
 	failures += int(not _test_scene_attachment())
 	_print_resource_diagnostics("after scene attachment test")
+	failures += int(not _test_direct_gatepp_assignment())
+	_print_resource_diagnostics("after direct .gatepp assignment test")
 	failures += int(not _test_loader_registration_lifecycle())
 	_print_resource_diagnostics("after loader lifecycle test")
 
@@ -235,6 +240,70 @@ func _test_scene_attachment() -> bool:
 	return _report("loads and instantiates a scene referencing the generated .gd by UID", passed)
 
 
+
+func _test_direct_gatepp_assignment() -> bool:
+	var build_error := Builder.build_file(DIRECT_SOURCE, "res://", false)
+	if build_error != OK:
+		return _report("builds a direct-assignment fixture", false)
+
+	var gate_build := GateBuilder.new().build("res://")
+	if int(gate_build.get("failed", 1)) > 0 or not FileAccess.file_exists(DIRECT_SCRIPT_PATH):
+		return _report("compiles the direct-assignment fixture to GDScript", false)
+
+	var script := ResourceLoader.load(
+		DIRECT_SOURCE,
+		"GDScript",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as GDScript
+	if script == null:
+		return _report("loads the original .gatepp path as an executable GDScript", false)
+
+	var node := Node.new()
+	node.set_script(script)
+	var direct_assignment_works := (
+		node.get_script() == script
+		and node.direct_assignment_value() == "assigned through gatepp"
+		and script.resource_path == DIRECT_SOURCE
+	)
+	if not direct_assignment_works:
+		node.free()
+		return _report("assigns and executes .gatepp directly on a Node", false)
+
+	var packed := PackedScene.new()
+	var pack_error := packed.pack(node)
+	node.free()
+	if pack_error != OK:
+		return _report("packs a scene with a directly assigned .gatepp script", false)
+
+	var save_error := ResourceSaver.save(packed, DIRECT_SCENE_PATH)
+	if save_error != OK:
+		return _report("saves a scene with a directly assigned .gatepp script", false)
+
+	var scene_text := FileAccess.get_file_as_string(DIRECT_SCENE_PATH)
+	var scene_references_source := (
+		scene_text.contains("direct_assignment.gatepp")
+		and not scene_text.contains("direct_assignment.gd")
+	)
+	var reloaded_scene := ResourceLoader.load(
+		DIRECT_SCENE_PATH,
+		"PackedScene",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as PackedScene
+	var restored := reloaded_scene.instantiate() if reloaded_scene != null else null
+	var scene_round_trip_works := (
+		restored != null
+		and restored.get_script() != null
+		and restored.direct_assignment_value() == "assigned through gatepp"
+		and restored.get_script().resource_path == DIRECT_SOURCE
+	)
+	if restored != null:
+		restored.free()
+
+	return _report(
+		"assigns .gatepp directly, then saves and reloads the scene using the source path",
+		direct_assignment_works and scene_references_source and scene_round_trip_works
+	)
+
 func _test_loader_registration_lifecycle() -> bool:
 	# GDScript ResourceFormatLoader classes are registered automatically by
 	# Godot. The plugin lifecycle only toggles whether GATE++ claims resources.
@@ -337,6 +406,12 @@ func _remove_fixtures() -> void:
 		CHILD_SOURCE,
 		CHILD_UID_PATH,
 		SCENE_SOURCE,
+		DIRECT_SOURCE,
+		DIRECT_SCENE_PATH,
+		DIRECT_SCRIPT_PATH,
+		DIRECT_SCRIPT_PATH + ".uid",
+		DIRECT_SCRIPT_PATH.get_basename() + ".gate",
+		DIRECT_SCRIPT_PATH.get_basename() + ".gate.map",
 		UID_REBUILD_SOURCE,
 		UID_REBUILD_GATE,
 		UID_REBUILD_SCRIPT,
