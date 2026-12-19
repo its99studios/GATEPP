@@ -2,6 +2,8 @@ extends SceneTree
 
 const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
 
 const FIXTURE_DIR := "res://tests/editor_fixtures"
 const BUILD_DIR := "res://gatepp_build/tests/editor_fixtures"
@@ -11,6 +13,10 @@ const SCENE_SOURCE := FIXTURE_DIR + "/scene_fixture.gatepp"
 const SCENE_PATH := FIXTURE_DIR + "/script_attachment.tscn"
 const CHILD_SCRIPT_PATH := BUILD_DIR + "/child_fixture.gd"
 const CHILD_UID_PATH := CHILD_SCRIPT_PATH + ".uid"
+const UID_REBUILD_SOURCE := "res://tests/uid_rebuild_fixture.gatepp"
+const UID_REBUILD_GATE := "res://gatepp_build/tests/uid_rebuild_fixture.gate"
+const UID_REBUILD_SCRIPT := "res://gatepp_build/tests/uid_rebuild_fixture.gd"
+const UID_REBUILD_SIDECAR := UID_REBUILD_SCRIPT + ".uid"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -26,6 +32,7 @@ func _run() -> void:
 	Registry.set_active(true)
 
 	var failures := 0
+	failures += int(not _test_uid_stability_across_rebuilds())
 	failures += int(not _test_uid_reference())
 	_print_resource_diagnostics("after UID reference test")
 	failures += int(not _test_script_inheritance())
@@ -44,6 +51,61 @@ func _run() -> void:
 	else:
 		push_error("GATE++ editor integration: %d test(s) failed." % failures)
 		quit(1)
+
+
+func _test_uid_stability_across_rebuilds() -> bool:
+	_write(
+		UID_REBUILD_SOURCE,
+		"extends RefCounted\\n\\nfunc get_build_value() -> String:\\n\\treturn \\"before\\"\\n"
+	)
+	var first_gate_error := Builder.build_file(UID_REBUILD_SOURCE, "res://", false)
+	if first_gate_error != OK:
+		return _report("builds a GATE++ source for UID stability testing", false)
+
+	var first_gate_build := GateBuilder.new().build("res://")
+	if int(first_gate_build.get("failed", 1)) > 0 or not FileAccess.file_exists(UID_REBUILD_SCRIPT):
+		return _report("builds the generated GDScript for UID stability testing", false)
+
+	var stable_uid := ResourceUID.create_id()
+	ResourceUID.add_id(stable_uid, UID_REBUILD_SCRIPT)
+	_write(UID_REBUILD_SIDECAR, ResourceUID.id_to_text(stable_uid) + "\\n")
+
+	_write(
+		UID_REBUILD_SOURCE,
+		"extends RefCounted\\n\\nfunc get_build_value() -> String:\\n\\treturn \\"after\\"\\n"
+	)
+	var second_gate_error := Builder.build_file(UID_REBUILD_SOURCE, "res://", false)
+	if second_gate_error != OK:
+		ResourceUID.remove_id(stable_uid)
+		return _report("rebuilds a changed GATE++ source", false)
+
+	var second_gate_build := GateBuilder.new().build("res://")
+	var sidecar_text := ""
+	var sidecar := FileAccess.open(UID_REBUILD_SIDECAR, FileAccess.READ)
+	if sidecar != null:
+		sidecar_text = sidecar.get_as_text().strip_edges()
+		sidecar.close()
+
+	var loaded := ResourceLoader.load(
+		ResourceUID.id_to_text(stable_uid),
+		"GDScript",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as GDScript
+	var value := ""
+	if loaded != null:
+		var instance: RefCounted = loaded.new()
+		value = instance.get_build_value()
+		instance = null
+
+	var passed := (
+		int(second_gate_build.get("failed", 1)) == 0
+		and FileAccess.file_exists(UID_REBUILD_SIDECAR)
+		and sidecar_text == ResourceUID.id_to_text(stable_uid)
+		and ResourceUID.get_id_path(stable_uid) == UID_REBUILD_SCRIPT
+		and value == "after"
+	)
+	ResourceUID.remove_id(stable_uid)
+	return _report("preserves the generated .gd UID and loads rebuilt code by that UID", passed)
 
 
 func _test_uid_reference() -> bool:
@@ -192,6 +254,10 @@ func _remove_fixtures() -> void:
 		CHILD_SOURCE,
 		CHILD_UID_PATH,
 		SCENE_SOURCE,
+		UID_REBUILD_SOURCE,
+		UID_REBUILD_GATE,
+		UID_REBUILD_SCRIPT,
+		UID_REBUILD_SIDECAR,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
 		BUILD_DIR + "/scene_fixture.gd"
