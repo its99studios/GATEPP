@@ -71,7 +71,10 @@ func _test_output_path() -> bool:
 	var expected := TEST_ROOT.path_join("gatepp_build/nested/player.gate")
 	var actual := Builder.get_output_path(source, TEST_ROOT)
 
-	return _report("output path mapping", actual == expecfunc _test_source_has_no_uid_sidecar() -> bool:
+	return _report("output path mapping", actual == expected)
+
+
+func _test_source_has_no_uid_sidecar() -> bool:
 	var source_path := "res://tests/live_test.gatepp"
 	var uid_path := source_path + ".uid"
 	var passed := (
@@ -80,10 +83,6 @@ func _test_output_path() -> bool:
 	)
 
 	return _report("GATE++ source files do not have UID sidecars", passed)
-
-
-d
-	)
 
 
 func _test_single_file_build() -> bool:
