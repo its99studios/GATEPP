@@ -409,7 +409,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				break
 
 		var output_path := _output_path_from_relative(_relative_source_path(primary, project_root), project_root)
-		if group_unchanged and FileAccess.file_exists(output_path) and FileAccess.file_exists(output_path + ".map"):
+		if group_unchanged and FileAccess.file_exists(output_path) and _source_map_has_annotations(output_path + ".map"):
 			for member in group_files:
 				var member_relative := _relative_source_path(member, project_root)
 				current_hashes[member_relative] = FileAccess.get_md5(member)
@@ -544,6 +544,21 @@ static func _indent_width(line: String) -> int:
 		else:
 			break
 	return width
+
+
+static func _source_map_has_annotations(map_path: String) -> bool:
+	if not FileAccess.file_exists(map_path):
+		return false
+	var map_file := FileAccess.open(map_path, FileAccess.READ)
+	if map_file == null:
+		return false
+	var json := JSON.new()
+	var error := json.parse(map_file.get_as_text())
+	map_file.close()
+	if error != OK or not (json.data is Dictionary):
+		return false
+	var annotations: Variant = json.data.get("annotations")
+	return annotations is Array
 
 
 static func _relative_source_path(source_path: String, project_root: String) -> String:
