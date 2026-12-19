@@ -365,9 +365,84 @@ static func build_file(
 	return OK
 
 
+static func _preserve_renamed_uids(
+	files: PackedStringArray,
+	previous_hashes: Dictionary,
+	project_root: String
+) -> int:
+	var old_by_hash: Dictionary = {}
+	var new_by_hash: Dictionary = {}
+
+	for old_relative in previous_hashes:
+		if not String(old_relative).ends_with(".gatepp"):
+			continue
+		var old_source := project_root.path_join(String(old_relative))
+		if files.has(old_source) or FileAccess.file_exists(old_source):
+			continue
+		var old_hash := String(previous_hashes[old_relative])
+		if old_hash.is_empty():
+			continue
+		if not old_by_hash.has(old_hash):
+			old_by_hash[old_hash] = PackedStringArray()
+		old_by_hash[old_hash].append(String(old_relative))
+
+	for new_source in files:
+		var new_relative := _relative_source_path(new_source, project_root)
+		if new_relative.is_empty() or previous_hashes.has(new_relative):
+			continue
+		var new_hash := FileAccess.get_md5(new_source)
+		if new_hash.is_empty():
+			continue
+		if not new_by_hash.has(new_hash):
+			new_by_hash[new_hash] = PackedStringArray()
+		new_by_hash[new_hash].append(new_relative)
+
+	var transferred := 0
+	for content_hash in old_by_hash:
+		if not new_by_hash.has(content_hash):
+			continue
+		var old_paths: PackedStringArray = old_by_hash[content_hash]
+		var new_paths: PackedStringArray = new_by_hash[content_hash]
+		if old_paths.size() != 1 or new_paths.size() != 1:
+			continue
+
+		var old_output := _output_path_from_relative(old_paths[0], project_root)
+		var new_output := _output_path_from_relative(new_paths[0], project_root)
+		if old_output.is_empty() or new_output.is_empty():
+			continue
+		var old_script := old_output.trim_suffix(".gate") + ".gd"
+		var new_script := new_output.trim_suffix(".gate") + ".gd"
+		var old_uid := old_script + ".uid"
+		var new_uid := new_script + ".uid"
+		if not FileAccess.file_exists(old_script) or not FileAccess.file_exists(old_uid):
+			continue
+		if FileAccess.file_exists(new_uid):
+			continue
+
+		var directory_error := DirAccess.make_dir_recursive_absolute(
+			ProjectSettings.globalize_path(new_uid.get_base_dir())
+		)
+		if directory_error != OK:
+			continue
+		var move_error := DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(old_uid),
+			ProjectSettings.globalize_path(new_uid)
+		)
+		if move_error == OK:
+			transferred += 1
+		else:
+			push_warning(
+				"GATE++: Could not preserve generated script UID while renaming %s to %s."
+				% [old_paths[0], new_paths[0]]
+			)
+
+	return transferred
+
+
 static func build_all(project_root: String = "res://", report_errors: bool = true) -> Dictionary:
 	var files := find_gatepp_files(project_root)
 	var previous_hashes := _load_cache(project_root)
+	_preserve_renamed_uids(files, previous_hashes, project_root)
 	var current_hashes: Dictionary = {}
 	var built := PackedStringArray()
 	var unchanged := PackedStringArray()
