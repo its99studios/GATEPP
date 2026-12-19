@@ -26,42 +26,46 @@ func _run() -> void:
 	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
 
-	var test_name := ""
+	var tests := [
+		["recognized", _test_recognized_extensions],
+		["disabled_state", _test_disabled_state],
+		["active_types", _test_active_type_handling],
+		["mapping", _test_compiled_path_mapping],
+		["no_output", _test_resource_type_without_output],
+		["missing_output", _test_missing_output],
+		["successful_load", _test_successful_load],
+		["registered_load", _test_registered_resource_load],
+		["disabled_load", _test_disabled_load],
+	]
 	var args := OS.get_cmdline_user_args()
-	if not args.is_empty():
-		test_name = args[0]
+	var target := args[0] if not args.is_empty() else ""
+	var target_index := -1
+	for i in tests.size():
+		if tests[i][0] == target:
+			target_index = i
+			break
+	if target_index < 0:
+		push_error("Pass a valid test name as a user argument.")
+		quit(2)
+		return
 
-	var passed := false
-	match test_name:
-		"recognized":
-			passed = _test_recognized_extensions()
-		"disabled_state":
-			passed = _test_disabled_state()
-		"active_types":
-			passed = _test_active_type_handling()
-		"mapping":
-			passed = _test_compiled_path_mapping()
-		"no_output":
-			passed = _test_resource_type_without_output()
-		"missing_output":
-			passed = _test_missing_output()
-		"successful_load":
-			passed = _test_successful_load()
-		"registered_load":
-			passed = _test_registered_resource_load()
-		"disabled_load":
-			passed = _test_disabled_load()
-		_:
-			push_error("Pass one test name as a user argument.")
-			quit(2)
-			return
+	var failures := 0
+	for i in target_index + 1:
+		var passed: bool = tests[i][1].call()
+		print("DIAGNOSTIC COMPLETE: ", tests[i][0])
+		if not passed:
+			failures += 1
+			break
 
 	Registry.set_active(false)
 	_remove_generated_file()
 	_remove_source_fixture()
 	_loader = null
-	print("Diagnostic test '%s': %s" % [test_name, "passed" if passed else "failed"])
-	quit(0 if passed else 1)
+	print("Diagnostic prefix through '%s': %s" % [
+		target,
+		"passed" if failures == 0 else "failed"
+	])
+	quit(0 if failures == 0 else 1)
 
 
 func _test_recognized_extensions() -> bool:
