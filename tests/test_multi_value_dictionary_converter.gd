@@ -45,32 +45,32 @@ func _run() -> void:
 
 	failures += int(not _expect(
 		"first value access",
-		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"]",
-		"var players: Dictionary = {}\\nplayers[\\"Harley\\"][0]"
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"]",
+		"var players: Dictionary = {}\nplayers[\"Harley\"][0]"
 	))
 	failures += int(not _expect(
 		"indexed value access",
-		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\", 1]",
-		"var players: Dictionary = {}\\nplayers[\\"Harley\\"][1]"
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\", 1]",
+		"var players: Dictionary = {}\nplayers[\"Harley\"][1]"
 	))
 	failures += int(not _expect(
 		"all values access",
-		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"].all()",
-		"var players: Dictionary = {}\\nplayers[\\"Harley\\"]"
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"].all()",
+		"var players: Dictionary = {}\nplayers[\"Harley\"]"
 	))
 	failures += int(not _expect(
 		"all values access",
-		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"].all().duplicate()",
-		"var players: Dictionary = {}\\nplayers[\\"Harley\\"].duplicate()"
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"].all().duplicate()",
+		"var players: Dictionary = {}\nplayers[\"Harley\"].duplicate()"
 	))
 	failures += int(not _expect_failure(
 		"all values access is terminal",
-		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"].all()[1]"
+		"var players: Dictionary[String: int, String] = {}\nplayers[\"Harley\"].all()[1]"
 	))
 	failures += int(not _expect(
 		"ordinary dictionary access unchanged",
-		"var ordinary: Dictionary = {}\\nordinary[\\"Harley\\"]",
-		"var ordinary: Dictionary = {}\\nordinary[\\"Harley\\"]"
+		"var ordinary: Dictionary = {}\nordinary[\"Harley\"]",
+		"var ordinary: Dictionary = {}\nordinary[\"Harley\"]"
 	))
 
 	if failures == 0:
