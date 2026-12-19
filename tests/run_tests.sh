@@ -19,6 +19,7 @@ run_test() {
 
 run_test "test_function_converter.gd"
 run_test "test_explicit_converter.gd"
+run_test "test_access_modifier_converter.gd"
 run_test "test_block_converter.gd"
 run_test "test_builder.gd"
 run_test "test_resource_loader.gd" "disabled_load"
