@@ -25,6 +25,7 @@ func _enter_tree() -> void:
 	)
 
 	_file_system = EditorInterface.get_resource_filesystem()
+	_remove_source_uids("res://")
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
@@ -110,6 +111,29 @@ func _build_project() -> void:
 			_rescan_pending = true
 		else:
 			_file_system.scan.call_deferred()
+
+
+func _remove_source_uids(directory_path: String) -> void:
+	var directory := DirAccess.open(directory_path)
+	if directory == null:
+		return
+
+	for file_name in directory.get_files():
+		if not file_name.ends_with(".gatepp"):
+			continue
+
+		var uid_path := directory_path.path_join(file_name) + ".uid"
+		if FileAccess.file_exists(uid_path):
+			var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(uid_path))
+			if error == OK:
+				print("GATE++: Removed obsolete source UID: ", uid_path)
+			else:
+				push_warning("GATE++: Could not remove obsolete source UID: %s" % uid_path)
+
+	for directory_name in directory.get_directories():
+		if directory_name.begins_with("."):
+			continue
+		_remove_source_uids(directory_path.path_join(directory_name))
 
 
 func _forget_removed() -> void:
