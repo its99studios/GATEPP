@@ -77,6 +77,28 @@ static func of_text(
 	return _collect_compiler_diagnostics(source, source_path, origins)
 
 
+## Analyze the requested document together with its @multi contributors. The
+## builder supplies the same combined text and line origins used for real builds,
+## while overlays ensure unsaved editor buffers take precedence over disk.
+static func of_document(source_path: String, overlays: Dictionary = {}) -> Array[Dictionary]:
+	var build_source: Dictionary = Builder._get_build_source(source_path, "res://", overlays)
+	if not bool(build_source.get("success", false)):
+		return [{
+			"source": SOURCE,
+			"path": source_path,
+			"line": 1,
+			"column": 1,
+			"severity": SEVERITY_ERROR,
+			"code": "GATEPP_MULTI",
+			"message": String(build_source.get("error", "Could not prepare @multi source."))
+		}]
+	return of_text(
+		String(build_source.get("source", "")),
+		String(build_source.get("primary", source_path)),
+		Array(build_source.get("line_origins", []))
+	)
+
+
 static func _collect_compiler_diagnostics(
 	gate_source: String,
 	source_path: String,
