@@ -110,8 +110,8 @@ static func _set_return_type_to_variant(
 		if character == ":" or character == "\n" or character == " " or character == "\t":
 			break
 		type_end_in_header += 1
-	var return_type := header.substr(type_start_in_header, type_end_in_header - type_start_in_header)
-	if return_type.is_empty() or return_type == "void":
+	var annotation_type := header.substr(type_start_in_header, type_end_in_header - type_start_in_header)
+	if annotation_type.is_empty() or annotation_type == "void":
 		return
 
 	var absolute_start := 0
@@ -119,7 +119,7 @@ static func _set_return_type_to_variant(
 		var line_length := lines[line_index].length() + 1
 		if absolute_start <= type_start_in_header and type_start_in_header < absolute_start + line_length:
 			var local_start := type_start_in_header - absolute_start
-			lines[line_index] = lines[line_index].left(local_start) + "Variant" + lines[line_index].substr(local_start + return_type.length())
+			lines[line_index] = lines[line_index].left(local_start) + "Variant" + lines[line_index].substr(local_start + annotation_type.length())
 			return
 		absolute_start += line_length
 
