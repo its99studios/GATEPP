@@ -39,6 +39,7 @@ run_test "test_lsp_server.gd"
 run_test "test_lsp_multi_overlays.gd"
 run_test "test_lsp_features.gd"
 run_test "test_feature_defaults.gd"
+run_test "test_feature_compilation.gd"
 
 printf '\n=== Running editor restart smoke test ===\n'
 GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
