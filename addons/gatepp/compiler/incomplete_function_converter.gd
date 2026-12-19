@@ -8,43 +8,43 @@ static func convert(source: String) -> String:
 	var edits: Array[Dictionary] = []
 
 	for function_index in range(lines.size()):
-	var original_line: String = lines[function_index]
-	var trimmed := original_line.strip_edges()
-	var incomplete_modifier := trimmed.begins_with("incomplete func ")
-	if incomplete_modifier:
-		var modifier_position := original_line.find("incomplete func ")
-		lines[function_index] = original_line.erase(modifier_position, "incomplete ".length())
-
-	if not (trimmed.begins_with("func ") or trimmed.begins_with("static func ") or incomplete_modifier):
-		continue
-
-	var function_end := _find_function_end(lines, function_index)
-	if function_end <= function_index:
-		continue
-
-	var marker_index := -1
-	for body_index in range(function_index + 1, function_end):
-		if lines[body_index].strip_edges() == "...":
-			marker_index = body_index
-			break
-
-	if marker_index < 0 and not incomplete_modifier:
-		continue
-
-	var returns_void := _returns_void(lines, function_index, function_end)
-	if not returns_void:
-		_set_return_type_to_variant(lines, function_index, function_end)
-
-	var fallback := "pass" if returns_void else "return null"
-	var insertion_index := marker_index if marker_index >= 0 else function_end
-	var indentation := _body_indentation(lines, function_index, function_end)
-	var fallback_line := indentation + fallback
-
-	if marker_index >= 0:
-		edits.append({"index": marker_index, "line": fallback_line})
-	else:
-		edits.append({"index": insertion_index, "insert": fallback_line})
-
+		var original_line: String = lines[function_index]
+		var trimmed := original_line.strip_edges()
+		var incomplete_modifier := trimmed.begins_with("incomplete func ")
+		if incomplete_modifier:
+			var modifier_position := original_line.find("incomplete func ")
+			lines[function_index] = original_line.erase(modifier_position, "incomplete ".length())
+	
+		if not (trimmed.begins_with("func ") or trimmed.begins_with("static func ") or incomplete_modifier):
+			continue
+	
+		var function_end := _find_function_end(lines, function_index)
+		if function_end <= function_index:
+			continue
+	
+		var marker_index := -1
+		for body_index in range(function_index + 1, function_end):
+			if lines[body_index].strip_edges() == "...":
+				marker_index = body_index
+				break
+	
+		if marker_index < 0 and not incomplete_modifier:
+			continue
+	
+		var returns_void := _returns_void(lines, function_index, function_end)
+		if not returns_void:
+			_set_return_type_to_variant(lines, function_index, function_end)
+	
+		var fallback := "pass" if returns_void else "return null"
+		var insertion_index := marker_index if marker_index >= 0 else function_end
+		var indentation := _body_indentation(lines, function_index, function_end)
+		var fallback_line := indentation + fallback
+	
+		if marker_index >= 0:
+			edits.append({"index": marker_index, "line": fallback_line})
+		else:
+			edits.append({"index": insertion_index, "insert": fallback_line})
+	
 	# Apply edits from the bottom upward so line indices remain stable.
 	edits.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
