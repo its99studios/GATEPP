@@ -78,6 +78,8 @@ func _test_explicit_project_override() -> bool:
 	var config := ConfigFile.new()
 	config.set_value("gate", "features/type_names_as_values", false)
 	config.set_value("gate", "features/multidim_arrays", true)
+	ProjectSettings.set_setting(Features.setting_path("type_names_as_values"), false)
+	ProjectSettings.set_setting(Features.setting_path("multidim_arrays"), true)
 	var overrides := Features.overrides_for_path(FEATURE_PATH, config)
 	Features.snapshot(overrides)
 	return _report(
