@@ -429,6 +429,14 @@ static func _preserve_renamed_uids(
 			ProjectSettings.globalize_path(new_uid)
 		)
 		if move_error == OK:
+			var uid_file := FileAccess.open(new_uid, FileAccess.READ)
+			if uid_file != null:
+				var uid_text := uid_file.get_as_text().strip_edges()
+				uid_file.close()
+				var uid := ResourceUID.text_to_id(uid_text)
+				if uid != ResourceUID.INVALID_ID:
+					ResourceUID.remove_id(uid)
+					ResourceUID.add_id(uid, new_script)
 			transferred += 1
 		else:
 			push_warning(
