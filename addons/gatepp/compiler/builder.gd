@@ -8,6 +8,7 @@ const CACHE_FILE := ".build_cache.json"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
+const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -123,7 +124,16 @@ static func build_file(
 	var source := source_file.get_as_text()
 	source_file.close()
 
-	var function_converted := FunctionConverter.convert(source)
+	var explicit_result: Dictionary = ExplicitConverter.convert(source)
+	if not bool(explicit_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(explicit_result.get("message", "Explicit declaration validation failed.")), int(explicit_result.get("line", 0))]
+			)
+		return ERR_PARSE_ERROR
+
+	var function_converted := FunctionConverter.convert(String(explicit_result["output"]))
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	var output_path := get_output_path(resolved_source, project_root)
