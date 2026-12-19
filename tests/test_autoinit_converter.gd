@@ -49,7 +49,7 @@ func _test_rejects_annotation_before_extends() -> bool:
 	)
 
 func _test_rejects_missing_variable() -> bool:
-	var result: Dictionary = AutoinitConverter.convert("@autoinit(health: int)\nvar speed: float")
+	var result: Dictionary = AutoinitConverter.convert("extends Node\n@autoinit(health: int)\nvar speed: float")
 	return _report("rejects undeclared variables", not bool(result.success) and String(result.message).contains("health"))
 
 
@@ -60,7 +60,7 @@ func _test_rejects_existing_init() -> bool:
 
 
 func _test_rejects_invalid_annotation() -> bool:
-	var result: Dictionary = AutoinitConverter.convert("@autoinit(health)\nvar health: int")
+	var result: Dictionary = AutoinitConverter.convert("extends Node\n@autoinit(health)\nvar health: int")
 	return _report("rejects malformed annotation parameters", not bool(result.success))
 
 
