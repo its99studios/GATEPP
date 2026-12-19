@@ -132,6 +132,7 @@ func _make_directory(path: String) -> void:
 func _remove_fixtures() -> void:
 	for path in [
 		GD_PATH + ".map",
+		GD_PATH + ".uid",
 		GD_PATH,
 		GATE_PATH + ".map",
 		GATE_PATH,
