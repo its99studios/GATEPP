@@ -20,6 +20,9 @@ func _run() -> void:
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
+	failures += int(not _test_source_map_plain_lines())
+	failures += int(not _test_source_map_autoinit_helpers())
+	failures += int(not _test_source_map_multi_contributors())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
@@ -409,3 +412,87 @@ func _report(test_name: String, passed: bool) -> bool:
 		push_error("FAIL: %s" % test_name)
 
 	return passed
+
+
+func _test_source_map_plain_lines() -> bool:
+	var source_path := TEST_ROOT.path_join("mapped_plain.gatepp")
+	_write("mapped_plain.gatepp", "func plain():\\n\\tprint(\\\"plain\\\")\\n")
+	var error := Builder.build_file(source_path, TEST_ROOT)
+	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_plain.gate")
+	var map_data := _read_map(output_path + ".map")
+	var lines: Array = map_data.get("lines", [])
+	var first_line: Variant = lines[0] if not lines.is_empty() else null
+	var second_line: Variant = lines[1] if lines.size() > 1 else null
+	var passed := (
+		error == OK
+		and map_data.get("version", 0) == 1
+		and map_data.get("generated") == output_path
+		and map_data.get("generated_sha256") == _read(output_path).sha256_text()
+		and first_line is Dictionary
+		and first_line.get("source") == source_path
+		and first_line.get("line") == 1
+		and second_line is Dictionary
+		and second_line.get("source") == source_path
+		and second_line.get("line") == 2
+	)
+	return _report("source map records original file and line locations", passed)
+
+
+func _test_source_map_autoinit_helpers() -> bool:
+	var source_path := TEST_ROOT.path_join("mapped_autoinit.gatepp")
+	_write(
+		"mapped_autoinit.gatepp",
+		"extends Node\\n@autoinit(health: int)\\n\\nvar health: int"
+	)
+	var error := Builder.build_file(source_path, TEST_ROOT)
+	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_autoinit.gate")
+	var output_lines := _read(output_path).split("\\n", true)
+	var map_data := _read_map(output_path + ".map")
+	var mapped_lines: Array = map_data.get("lines", [])
+	var generated_lines_are_unmapped := true
+	for index in range(output_lines.size()):
+		if output_lines[index].begins_with("func _init(") or output_lines[index].begins_with("\\tself.health"):
+			if index >= mapped_lines.size() or mapped_lines[index] != null:
+				generated_lines_are_unmapped = false
+	return _report(
+		"generated @autoinit lines have no false source location",
+		error == OK and generated_lines_are_unmapped
+	)
+
+
+func _test_source_map_multi_contributors() -> bool:
+	var primary := TEST_ROOT.path_join("mapped_multi/player.gatepp")
+	var secondary := TEST_ROOT.path_join("mapped_multi/player_combat.gatepp")
+	_write(
+		"mapped_multi/player.gatepp",
+		"class_name MappedFixture\\nextends Node\\n@multi\\n\\nvar health: int"
+	)
+	_write(
+		"mapped_multi/player_combat.gatepp",
+		"class_name MappedFixture\\n\\nfunc attack() {\\n\\tpass\\n}"
+	)
+	var error := Builder.build_file(primary, TEST_ROOT)
+	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_multi/player.gate")
+	var map_data := _read_map(output_path + ".map")
+	var mapped_secondary_line := false
+	for entry in map_data.get("lines", []):
+		if entry is Dictionary and entry.get("source") == secondary and entry.get("line") == 3:
+			mapped_secondary_line = true
+	return _report(
+		"@multi source maps retain each contributor's original file and line",
+		error == OK
+		and map_data.get("sources", []).size() == 2
+		and mapped_secondary_line
+	)
+
+
+func _read_map(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var json := JSON.new()
+	var parse_error := json.parse(file.get_as_text())
+	file.close()
+	if parse_error != OK or not json.data is Dictionary:
+		return {}
+	return json.data
