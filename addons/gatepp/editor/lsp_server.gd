@@ -183,7 +183,7 @@ func _notify(method: String, params: Dictionary) -> void:
 	var document: Dictionary = params.get("textDocument", {}) if params.get("textDocument", {}) is Dictionary else {}
 	var uri := String(document.get("uri", ""))
 	if method == "textDocument/didOpen":
-		var opened := _documents.open(uri, String(document.get("text", "")), int(document.get("version", 0)))
+		var opened: Dictionary = _documents.open(uri, String(document.get("text", "")), int(document.get("version", 0)))
 		if opened.fault == "":
 			_schedule_diagnostics(String(opened.path), 1)
 		else:
@@ -196,7 +196,7 @@ func _notify(method: String, params: Dictionary) -> void:
 		if last.has("range"):
 			_log_error("GATE++ requires full document synchronization; ranged changes were ignored.")
 			return
-		var changed := _documents.change(uri, String(last.get("text", "")), int(document.get("version", 0)))
+		var changed: Dictionary = _documents.change(uri, String(last.get("text", "")), int(document.get("version", 0)))
 		if changed.fault == "":
 			_schedule_diagnostics(String(changed.path), 3)
 		else:
@@ -206,7 +206,7 @@ func _notify(method: String, params: Dictionary) -> void:
 		if saved.fault == "":
 			_schedule_diagnostics(String(saved.path), 1)
 	elif method == "textDocument/didClose":
-		var closed := _documents.close(uri)
+		var closed: Dictionary = _documents.close(uri)
 		if closed.fault == "":
 			_pending_diagnostics.erase(String(closed.path))
 			_push("textDocument/publishDiagnostics", {"uri": uri, "diagnostics": []})
@@ -226,8 +226,8 @@ func _publish_due() -> void:
 func _publish_diagnostics(path: String) -> void:
 	if not _documents.is_open(path):
 		return
-	var uri := _documents.uri_of(path)
-	var source := _documents.text_of(path)
+	var uri: String = _documents.uri_of(path)
+	var source: String = _documents.text_of(path)
 	var lines := Positions.lines_of(source)
 	var published: Array = []
 	for diagnostic in Diagnostics.of_text(source, path):
