@@ -155,4 +155,4 @@ If your Godot executable is named differently, set `GODOT_BIN`:
 GODOT_BIN=godot-mono bash tests/run_tests.sh
 ```
 
-The runner executes the block converter, builder, resource loader, and editor-integration test suites. The integration suite verifies UID-based loading, generated-script inheritance, scene attachment, and loader registration lifecycle semantics. Each suite exits with a non-zero status when a test fails. Restart the Godot editor twice after running the suite to additionally smoke-test plugin startup and shutdown across editor sessions.
+The runner executes the block converter, builder, resource loader, editor-integration, and editor-restart test suites. The integration suite verifies UID-based loading, generated-script inheritance, scene attachment, and loader registration lifecycle semantics. The restart smoke test launches the headless editor twice and checks that the GATE++ plugin starts and shuts down in both sessions. Each suite exits with a non-zero status when a test fails.
