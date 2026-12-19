@@ -305,20 +305,16 @@ func _create_fixtures() -> void:
 	_make_directory(FIXTURE_DIR)
 	_make_directory(BUILD_DIR)
 
-	_write(BASE_SOURCE, "extends Node\n")
-	_write(CHILD_SOURCE, "extends Node\n")
-	_write(SCENE_SOURCE, "extends Node\n")
-
 	_write(
-		BUILD_DIR + "/base_fixture.gd",
+		BASE_SOURCE,
 		"extends Node\n\nfunc base_value() -> String:\n\treturn \"base\"\n"
 	)
 	_write(
-		BUILD_DIR + "/child_fixture.gd",
+		CHILD_SOURCE,
 		"extends \"res://gatepp_build/tests/editor_fixtures/base_fixture.gd\"\n\nfunc child_value() -> String:\n\treturn base_value() + \" child\"\n"
 	)
 	_write(
-		BUILD_DIR + "/scene_fixture.gd",
+		SCENE_SOURCE,
 		"extends Node\n\nfunc child_value() -> String:\n\treturn \"base child\"\n"
 	)
 
