@@ -117,7 +117,7 @@ func _test_return_type_first_build() -> bool:
 func _test_access_modifier_build() -> bool:
 	_write(
 		"access_modifiers.gatepp",
-		"public int health = 100\\nprivate var _target: Node2D? = null"
+		"public int health = 100\nprivate var _target: Node2D? = null"
 	)
 	var error := Builder.build_file(
 		TEST_ROOT.path_join("access_modifiers.gatepp"),
@@ -127,7 +127,7 @@ func _test_access_modifier_build() -> bool:
 	return _report(
 		"access modifiers are integrated into the build pipeline",
 		error == OK
-		and output == "pub int health = 100\\npriv var _target: Node2D? = null"
+		and output == "pub int health = 100\npriv var _target: Node2D? = null"
 	)
 
 
