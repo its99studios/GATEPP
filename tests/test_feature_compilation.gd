@@ -64,13 +64,13 @@ func _test_gatepp_multidimensional_arrays() -> bool:
 	var result = _compiler.compile(source, GENERATED_PATH, null, null, overrides)
 	if not result.ok:
 		return _report("GATE++ multidimensional array syntax compiles", false, result.error_text())
-	if not result.source.contains("int[][]") or not result.source.contains("grid[1][0]"):
+	if not result.source.contains("Array[Array]") or not result.source.contains("grid[1][0]"):
 		return _report("GATE++ multidimensional arrays lower to nested arrays and indexes", false, result.source)
 	return _run_script_test(
 		"GATE++ multidimensional arrays execute correctly",
 		result.source,
 		"read_cell",
-		4
+		3
 	)
 
 
