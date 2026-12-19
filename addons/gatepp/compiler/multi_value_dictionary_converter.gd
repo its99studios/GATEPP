@@ -192,26 +192,17 @@ static func _runtime_mutation_helpers(has_type_matcher: bool) -> PackedStringArr
 	var helpers := PackedStringArray()
 	if not has_type_matcher:
 		helpers.append_array(PackedStringArray([
-		"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
-		"\tif expected_type == \\\"Variant\\\":",
-		"\t\treturn true",
-		"\tif type_string(typeof(value)) == expected_type:",
-		"\t\treturn true",
-		"\tif value is Object:",
-		"\t\treturn value.get_class() == expected_type or ClassDB.is_parent_class(value.get_class(), expected_type)",
-		"\treturn false",
-		""
+			"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
+			"\tif expected_type == \\\"Variant\\\":",
+			"\t\treturn true",
+			"\tif type_string(typeof(value)) == expected_type:",
+			"\t\treturn true",
+			"\tif value is Object:",
+			"\t\treturn value.get_class() == expected_type or ClassDB.is_parent_class(value.get_class(), expected_type)",
+			"\treturn false",
+			""
 		]))
 	helpers.append_array(PackedStringArray([
-		"",
-		"static func _gatepp_matches_multi_value_type(value: Variant, expected_type: String) -> bool:",
-		"\tif expected_type == \\\"Variant\\\":",
-		"\t\treturn true",
-		"\tif type_string(typeof(value)) == expected_type:",
-		"\t\treturn true",
-		"\tif value is Object:",
-		"\t\treturn value.get_class() == expected_type or ClassDB.is_parent_class(value.get_class(), expected_type)",
-		"\treturn false",
 		"",
 		"static func _gatepp_validate_multi_value_dictionary(source: Variant, expected_types: Array, expected_key_type: String) -> bool:",
 		"\tif not source is Dictionary:",
