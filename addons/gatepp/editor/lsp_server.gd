@@ -228,6 +228,7 @@ func _notify(method: String, params: Dictionary) -> void:
 		if closed.fault == "":
 			_pending_diagnostics.erase(String(closed.path))
 			_push("textDocument/publishDiagnostics", {"uri": uri, "diagnostics": []})
+			_schedule_diagnostics(String(closed.path), 1)
 
 func _schedule_diagnostics(path: String, polls: int) -> void:
 	var overlays := _document_overlays()
@@ -243,6 +244,8 @@ func _document_overlays() -> Dictionary:
 
 func _publish_due() -> void:
 	for path in _pending_diagnostics.keys():
+		if not _pending_diagnostics.has(path):
+			continue
 		var remaining := int(_pending_diagnostics[path]) - 1
 		if remaining > 0:
 			_pending_diagnostics[path] = remaining
