@@ -28,3 +28,7 @@ enabled=PackedStringArray("res://addons/gate/plugin.cfg", "res://addons/gatepp/p
 [gate]
 
 lsp/enabled=true
+
+[gatepp]
+
+lsp/enabled=true
