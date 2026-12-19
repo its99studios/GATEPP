@@ -89,8 +89,8 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 					"value": "**%s**\n\n%s" % [annotation.label, annotation.documentation]
 				},
 				"range": {
-					"start": Positions.from_gate(lines, row + 1, start, encoding),
-					"end": Positions.from_gate(lines, row + 1, finish, encoding)
+					"start": Positions.from_gate(lines, row + 1, start + 1, encoding),
+					"end": Positions.from_gate(lines, row + 1, finish + 1, encoding)
 				}
 			}
 	for modifier in MODIFIERS:
