@@ -42,18 +42,14 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	if script == null:
 		return ERR_CANT_OPEN
 
-	var should_take_over_path := cache_mode != CACHE_MODE_IGNORE and cache_mode != CACHE_MODE_IGNORE_DEEP
-	print("GATE++ loader diagnostic: cache_mode=", cache_mode,
-		" (IGNORE=", CACHE_MODE_IGNORE,
-		", IGNORE_DEEP=", CACHE_MODE_IGNORE_DEEP, ")")
-	print("GATE++ loader diagnostic: compiled path=", compiled_script_path)
-	print("GATE++ loader diagnostic: script path before takeover=", script.resource_path)
-	print("GATE++ loader diagnostic: takeover condition=", should_take_over_path)
-
-	if should_take_over_path:
+	# The loader returns a resource created from a different path. Set its
+	# logical source path without mutating the global cache when caching is
+	# disabled; otherwise, take over the .gatepp path for normal cached loads.
+	if cache_mode == CACHE_MODE_IGNORE or cache_mode == CACHE_MODE_IGNORE_DEEP:
+		script.set_path_cache(path)
+	else:
 		script.take_over_path(path)
 
-	print("GATE++ loader diagnostic: script path after takeover=", script.resource_path)
 	return script
 
 
