@@ -3,9 +3,11 @@ extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const ResourceLoaderScript := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 
 var _file_system: EditorFileSystem
+var _resource_loader: ResourceFormatLoader
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
@@ -15,6 +17,8 @@ var _poll_elapsed := 0.0
 func _enter_tree() -> void:
 	print("GATE++ enabled.")
 	Registry.set_active(true)
+	_resource_loader = ResourceLoaderScript.new()
+	ResourceLoader.add_resource_format_loader(_resource_loader, true)
 
 	_file_system = EditorInterface.get_resource_filesystem()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
@@ -26,6 +30,10 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	set_process(false)
+	if _resource_loader != null:
+		ResourceLoader.remove_resource_format_loader(_resource_loader)
+		_resource_loader = null
+
 	Registry.set_active(false)
 
 	if _file_system != null \
