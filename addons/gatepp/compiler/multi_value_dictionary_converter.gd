@@ -65,7 +65,10 @@ static func _convert_assignments(source: String) -> Dictionary:
 			return _error(line_index + 1, "Multi-value Dictionary assignment accepts a key and an optional value index.")
 		var declaration: Dictionary = declarations[variable_name]
 		var expected_types: PackedStringArray = declaration["value_types"]
-		var types_literal := "[%s]" % ", ".join(_quote_string(value) for value in expected_types)
+		var quoted_types := PackedStringArray()
+		for value_type in expected_types:
+			quoted_types.append(_quote_string(value_type))
+		var types_literal := "[%s]" % ", ".join(quoted_types)
 		var key_type := _quote_string(String(declaration["key_type"]))
 		var key_expression := access_parts[0].strip_edges()
 		var helper_call := ""
