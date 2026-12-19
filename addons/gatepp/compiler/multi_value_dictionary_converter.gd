@@ -95,7 +95,6 @@ static func _convert_accesses(source: String) -> Dictionary:
 				var after_all := after_access.substr(6)
 				if after_all.begins_with("["):
 					return _error(line_index + 1, ".all() is terminal; use .all().duplicate() to duplicate the complete value array.")
-				replacement_text += after_all
 				cursor = bracket_end + 1 + 6
 			else:
 				replacement_text += "[" + value_index + "]"
