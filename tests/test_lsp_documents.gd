@@ -1,0 +1,52 @@
+extends SceneTree
+
+const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _test_project_gatepp_uri())
+	failures += int(not _test_rejects_other_extensions())
+	failures += int(not _test_rejects_outside_project())
+	failures += int(not _test_document_overlay_lifecycle())
+	if failures == 0:
+		print("GATE++ LSP documents: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ LSP documents: %d test(s) failed." % failures)
+		quit(1)
+
+func _uri(path: String) -> String:
+	return "file://" + ProjectSettings.globalize_path(path).replace("\\", "/")
+
+func _test_project_gatepp_uri() -> bool:
+	var found := Documents.path_of(_uri("res://sample.gatepp"))
+	return _report("accepts project .gatepp document URIs", found.fault == "" and found.path == "res://sample.gatepp")
+
+func _test_rejects_other_extensions() -> bool:
+	var found := Documents.path_of(_uri("res://sample.gd"))
+	return _report("rejects non-GATE++ source extensions", found.fault != "")
+
+func _test_rejects_outside_project() -> bool:
+	var found := Documents.path_of("file:///tmp/outside.gatepp")
+	return _report("rejects documents outside the Godot project", found.fault != "")
+
+func _test_document_overlay_lifecycle() -> bool:
+	var documents = Documents.new()
+	var uri := _uri("res://overlay.gatepp")
+	var opened := documents.open(uri, "var health = 100", 1)
+	var initial_ok := opened.fault == "" and documents.is_open(opened.path) and documents.text_of(opened.path) == "var health = 100"
+	var changed := documents.change(uri, "var health = 200", 2)
+	var changed_ok := changed.fault == "" and documents.text_of(changed.path) == "var health = 200" and documents.version_of(changed.path) == 2
+	var closed := documents.close(uri)
+	var closed_ok := closed.fault == "" and not documents.is_open(closed.path)
+	return _report("tracks unsaved document text through open, change and close", initial_ok and changed_ok and closed_ok)
+
+func _report(description: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: ", description)
+	return passed
