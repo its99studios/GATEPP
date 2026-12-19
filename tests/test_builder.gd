@@ -18,7 +18,7 @@ func _run() -> void:
 	failures += int(not _test_file_discovery())
 	failures += int(not _test_ignore_file())
 	failures += int(not _test_output_path())
-	failures += int(not _test_source_uid_resolution())
+	failures += int(not _test_source_uid_sidecar())
 	failures += int(not _test_single_file_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
@@ -73,7 +73,7 @@ func _test_output_path() -> bool:
 	return _report("output path mapping", actual == expected)
 
 
-func _test_source_uid_resolution() -> bool:
+func _test_source_uid_sidecar() -> bool:
 	var uid_file := FileAccess.open("res://tests/live_test.gatepp.uid", FileAccess.READ)
 	if uid_file == null:
 		return _report("resolves .gatepp source UIDs", false)
