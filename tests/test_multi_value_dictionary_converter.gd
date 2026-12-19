@@ -55,6 +55,11 @@ func _run() -> void:
 	))
 	failures += int(not _expect(
 		"all values access",
+		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"].all()",
+		"var players: Dictionary = {}\\nplayers[\\"Harley\\"]"
+	))
+	failures += int(not _expect(
+		"all values access",
 		"var players: Dictionary[String: int, String] = {}\\nplayers[\\"Harley\\"].all().duplicate()",
 		"var players: Dictionary = {}\\nplayers[\\"Harley\\"].duplicate()"
 	))
