@@ -52,8 +52,9 @@ func _test_uid_reference() -> bool:
 	) as GDScript
 	var passed := false
 	if script != null:
-		var instance: Variant = script.new()
+		var instance: Node = script.new()
 		passed = instance.child_value() == "base child"
+		instance.free()
 	return _report("loads a .gatepp script by its Godot UID", passed)
 
 
@@ -65,11 +66,12 @@ func _test_script_inheritance() -> bool:
 	) as GDScript
 	var passed := false
 	if child_script != null:
-		var instance: Variant = child_script.new()
+		var instance: Node = child_script.new()
 		passed = (
 			instance.base_value() == "base"
 			and instance.child_value() == "base child"
 		)
+		instance.free()
 	return _report("resolves inheritance between generated .gatepp scripts", passed)
 
 
@@ -91,12 +93,16 @@ func _test_scene_attachment() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
-	var registered_extensions := ResourceLoader.get_recognized_extensions_for_type("Script")
-	var recognized_while_registered := "gatepp" in registered_extensions
+	var recognized_while_registered := (
+		"gatepp" in ResourceLoader.get_recognized_extensions_for_type("Script")
+		or "gatepp" in ResourceLoader.get_recognized_extensions_for_type("GDScript")
+	)
 
 	ResourceLoader.remove_resource_format_loader(_loader)
-	var unregistered_extensions := ResourceLoader.get_recognized_extensions_for_type("Script")
-	var unrecognized_after_unregister := "gatepp" not in unregistered_extensions
+	var unrecognized_after_unregister := (
+		"gatepp" not in ResourceLoader.get_recognized_extensions_for_type("Script")
+		and "gatepp" not in ResourceLoader.get_recognized_extensions_for_type("GDScript")
+	)
 
 	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
 	ResourceLoader.add_resource_format_loader(_loader, true)
