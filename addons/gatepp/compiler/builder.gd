@@ -534,8 +534,8 @@ static func _remap_line_origins(
 	next_source: String,
 	previous_origins: Array
 ) -> Array:
-	var previous_lines := previous_source.split("\\n", true)
-	var next_lines := next_source.split("\\n", true)
+	var previous_lines := previous_source.split("\n", true)
+	var next_lines := next_source.split("\n", true)
 	var mapped: Array = []
 	var previous_cursor := 0
 	var next_cursor := 0
@@ -647,7 +647,7 @@ static func _write_source_map(
 			"sha256": source_text.sha256_text()
 		})
 
-	var output_lines := output.split("\\n", true)
+	var output_lines := output.split("\n", true)
 	while line_origins.size() < output_lines.size():
 		line_origins.append(null)
 	if line_origins.size() > output_lines.size():
@@ -666,6 +666,6 @@ static func _write_source_map(
 	var map_file := FileAccess.open(map_path, FileAccess.WRITE)
 	if map_file == null:
 		return FileAccess.get_open_error()
-	map_file.store_string(JSON.stringify(map_data, "\\t"))
+	map_file.store_string(JSON.stringify(map_data, "\t"))
 	map_file.close()
 	return OK
