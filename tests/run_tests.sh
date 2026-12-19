@@ -18,6 +18,7 @@ run_test() {
 }
 
 run_test "test_function_converter.gd"
+run_test "test_incomplete_function_converter.gd"
 run_test "test_explicit_converter.gd"
 run_test "test_access_modifier_converter.gd"
 run_test "test_autoinit_converter.gd"
