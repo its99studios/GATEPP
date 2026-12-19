@@ -35,7 +35,7 @@ func _test_fragmented_frame() -> bool:
 	var reader = Protocol._Reader.new()
 	var frame := Protocol.frame("{\"method\":\"initialize\"}")
 	reader.feed(frame.slice(0, 8))
-	var waiting := reader.next_body().is_empty() and reader.fault.is_empty()
+	var waiting: bool = reader.next_body().is_empty() and reader.fault.is_empty()
 	reader.feed(frame.slice(8))
 	var body := reader.next_body()
 	return _report("waits for a complete frame split across TCP reads", waiting and body == "{\"method\":\"initialize\"}" and reader.fault.is_empty())
