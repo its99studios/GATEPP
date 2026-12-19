@@ -28,6 +28,9 @@ func _run() -> void:
 	failures += int(not _test_build_all())
 	failures += int(not _test_incremental_build())
 	failures += int(not _test_deleted_source_cleanup())
+	failures += int(not _test_multi_class_build())
+	failures += int(not _test_multi_incremental_rebuild())
+	failures += int(not _test_multi_invalid_secondary_inheritance())
 
 	_remove_test_directory()
 
@@ -244,6 +247,75 @@ func _test_deleted_source_cleanup() -> bool:
 	return _report(
 		"deleted sources remove stale outputs",
 		removed.has(output) and not FileAccess.file_exists(output)
+	)
+
+
+
+func _test_multi_class_build() -> bool:
+	_write(
+		"multi/player.gatepp",
+		"class_name MultiFixture\nextends Node\n@multi\n\nvar health: int"
+	)
+	_write(
+		"multi/player_combat.gatepp",
+		"class_name MultiFixture\n\nfunc attack() {}"
+	)
+	var primary := TEST_ROOT.path_join("multi/player.gatepp")
+	var secondary := TEST_ROOT.path_join("multi/player_combat.gatepp")
+	var expected_path := TEST_ROOT.path_join("gatepp_build/multi/player.gate")
+	var mapped_secondary := Builder.get_output_path(secondary, TEST_ROOT)
+	var error := Builder.build_file(secondary, TEST_ROOT)
+	var output := _read(expected_path)
+	var expected := "class_name MultiFixture\nextends Node\n\nvar health: int\n\nfunc attack():\n\tpass\n"
+	return _report(
+		"@multi combines same-class files into the primary output",
+		mapped_secondary == expected_path
+		and error == OK
+		and FileAccess.file_exists(expected_path)
+		and output == expected
+		and Builder.get_output_path(primary, TEST_ROOT) == expected_path
+	)
+
+
+func _test_multi_incremental_rebuild() -> bool:
+	var primary := TEST_ROOT.path_join("multi/player.gatepp")
+	var secondary := TEST_ROOT.path_join("multi/player_combat.gatepp")
+	var first := Builder.build_all(TEST_ROOT, false)
+	var unchanged := Builder.build_all(TEST_ROOT, false)
+	_write(
+		"multi/player_combat.gatepp",
+		"class_name MultiFixture\n\nfunc attack() {}\n\nfunc defend() {}"
+	)
+	var changed := Builder.build_all(TEST_ROOT, false)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/multi/player.gate"))
+	var first_built: PackedStringArray = first.get("built", PackedStringArray())
+	var unchanged_files: PackedStringArray = unchanged.get("unchanged", PackedStringArray())
+	var changed_built: PackedStringArray = changed.get("built", PackedStringArray())
+	return _report(
+		"@multi rebuilds the shared output when a secondary file changes",
+		first_built.has(primary)
+		and first_built.has(secondary)
+		and unchanged_files.has(primary)
+		and unchanged_files.has(secondary)
+		and changed_built.has(primary)
+		and changed_built.has(secondary)
+		and output.contains("func defend():")
+	)
+
+
+func _test_multi_invalid_secondary_inheritance() -> bool:
+	_write(
+		"multi/player_combat.gatepp",
+		"class_name MultiFixture\nextends Node\n\nfunc attack() {}"
+	)
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("multi/player.gatepp"),
+		TEST_ROOT,
+		false
+	)
+	return _report(
+		"@multi rejects inheritance declarations in secondary files",
+		error == ERR_PARSE_ERROR
 	)
 
 
