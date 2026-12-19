@@ -101,11 +101,13 @@ func _test_loader_registration_lifecycle() -> bool:
 		"extends Node\n\nfunc lifecycle_probe() -> bool:\n\treturn true\n"
 	)
 
-	var loaded_while_registered := ResourceLoader.load(
+	var registered_result: Variant = ResourceLoader.load(
 		probe_source,
-		"GDScript",
+		"",
 		ResourceLoader.CACHE_MODE_IGNORE
-	) is GDScript
+	)
+	var loaded_while_registered := registered_result is GDScript
+	registered_result = null
 
 	ResourceLoader.remove_resource_format_loader(_loader)
 	# Use a second, never-before-loaded path so the resource cache cannot mask
@@ -116,12 +118,15 @@ func _test_loader_registration_lifecycle() -> bool:
 		BUILD_DIR + "/unregistered_probe.gd",
 		"extends Node\n\nfunc unregistered_probe() -> bool:\n\treturn true\n"
 	)
-	var load_after_unregister := ResourceLoader.load(
+	var load_after_unregister: Variant = ResourceLoader.load(
 		unregistered_probe,
-		"GDScript",
+		"",
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var rejected_after_unregister := load_after_unregister == null
+	print("DEBUG lifecycle: loaded while registered = ", loaded_while_registered)
+	print("DEBUG lifecycle: rejected after unregister = ", rejected_after_unregister)
+	print("DEBUG lifecycle: post-unregister result type = ", type_string(typeof(load_after_unregister)))
 	load_after_unregister = null
 
 	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
