@@ -189,7 +189,42 @@ var gold_data: Array = collectibles["Gold"].all()
 # Modifying values
 collectibles["Gold", 0] = 15
 ```
+
 Dictionaries support more than 1 value per key, with each value having explicitly declared types.
+
+## Error Annotation
+```GDScript
+### Player initialization is incomplete.
+func initialize_player() -> void:
+    load_player_data()
+    create_player()
+    spawn_player()
+
+# Outputs:
+# NOTE: Player initialization is incomplete.
+```
+The custom error defined by `###` is outputted alongside the original error message.
+
+## Incomplete Function Declaration
+```GDScript
+func _process(_delta: float) -> void:
+	...
+
+incomplete func die() -> void:
+	pass
+
+# Works if the function has code
+func _physics_process(delta: float) ->
+	time += delta
+	...
+
+incomplete func bool after_death():
+	if dead == true:
+		return true
+	
+```
+
+`...` and `incomplete` allow the editor to know a function isn't complete. If an incomplete function is called, it will return `null` (or nothing if the return type is `void`).
 
 # Tests
 
