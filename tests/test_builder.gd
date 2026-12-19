@@ -215,7 +215,12 @@ func _test_incremental_build() -> bool:
 
 	var first_result: Dictionary = Builder.build_all(TEST_ROOT, false)
 	var second_result: Dictionary = Builder.build_all(TEST_ROOT, false)
+	var missing_map_result: Dictionary
 	var changed_result: Dictionary
+
+	var missing_map := TEST_ROOT.path_join("gatepp_build/batch/two.gate.map")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(missing_map))
+	missing_map_result = Builder.build_all(TEST_ROOT, false)
 
 	_write("batch/one.gatepp", "func one() {\n\tprint(1)\n}")
 	changed_result = Builder.build_all(TEST_ROOT, false)
@@ -223,6 +228,8 @@ func _test_incremental_build() -> bool:
 	var first_built: PackedStringArray = first_result.get("built", PackedStringArray())
 	var second_built: PackedStringArray = second_result.get("built", PackedStringArray())
 	var second_unchanged: PackedStringArray = second_result.get("unchanged", PackedStringArray())
+	var missing_map_built: PackedStringArray = missing_map_result.get("built", PackedStringArray())
+	var missing_map_unchanged: PackedStringArray = missing_map_result.get("unchanged", PackedStringArray())
 	var changed_built: PackedStringArray = changed_result.get("built", PackedStringArray())
 	var changed_unchanged: PackedStringArray = changed_result.get("unchanged", PackedStringArray())
 
@@ -232,12 +239,15 @@ func _test_incremental_build() -> bool:
 		and second_built.is_empty()
 		and second_unchanged.has(first)
 		and second_unchanged.has(second)
+		and missing_map_built.size() == 1
+		and missing_map_built.has(second)
+		and missing_map_unchanged.has(first)
 		and changed_built.size() == 1
 		and changed_built.has(first)
 		and changed_unchanged.has(second)
 	)
 
-	return _report("incremental builds skip unchanged sources", passed)
+	return _report("incremental builds skip unchanged sources and rebuild missing maps", passed)
 
 
 func _test_deleted_source_cleanup() -> bool:
