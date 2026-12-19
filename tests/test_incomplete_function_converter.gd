@@ -22,7 +22,7 @@ func _run() -> void:
 	failures += int(not _expect(
 		"incomplete modifier adds a null fallback",
 		"incomplete func bool after_death():\n\tif dead:\n\t\treturn true",
-		"func bool after_death():\n\tif dead:\n\t\treturn true\n\treturn null"
+		"func Variant after_death():\n\tif dead:\n\t\treturn true\n\treturn null"
 	))
 	failures += int(not _expect(
 		"incomplete void function adds no-value fallback",
@@ -37,7 +37,13 @@ func _run() -> void:
 	failures += int(not _expect(
 		"brace syntax receives fallback before closing brace",
 		"incomplete func int calculate() {\n\treturn 1\n}",
-		"func int calculate() {\n\treturn 1\n\treturn null\n}"
+		"func Variant calculate() {\n\treturn 1\n\treturn null\n}"
+	))
+
+	failures += int(not _expect(
+		"typed GDScript return annotation becomes Variant",
+		"incomplete func calculate() -> int:\n\treturn 10",
+		"func calculate() -> Variant:\n\treturn 10\n\treturn null"
 	))
 
 	if failures == 0:
