@@ -189,9 +189,19 @@ static func _get_build_source(source_path: String, project_root: String) -> Dict
 			return {"success": false, "error": "Could not read source file: %s" % source_path}
 		var plain_source := file.get_as_text()
 		file.close()
-		return {"success": true, "source": plain_source, "primary": source_path, "files": group["files"]}
+		var plain_origins: Array = []
+		for line_index in range(plain_source.split("\n", true).size()):
+			plain_origins.append({"source": source_path, "line": line_index + 1})
+		return {
+			"success": true,
+			"source": plain_source,
+			"primary": source_path,
+			"files": group["files"],
+			"line_origins": plain_origins
+		}
 
 	var combined := ""
+	var line_origins: Array = []
 	var contributors: PackedStringArray = group["files"]
 	for index in range(contributors.size()):
 		var contributor := contributors[index]
@@ -201,22 +211,36 @@ static func _get_build_source(source_path: String, project_root: String) -> Dict
 		var contributor_source := file.get_as_text()
 		file.close()
 		var output_lines := PackedStringArray()
-		for line in contributor_source.split("\n"):
+		var contributor_origins: Array = []
+		var source_lines := contributor_source.split("\n", true)
+		for line_index in range(source_lines.size()):
+			var line: String = source_lines[line_index]
 			if line.begins_with("@multi"):
 				continue
 			if index > 0 and line.begins_with("class_name "):
 				continue
 			output_lines.append(line)
+			contributor_origins.append({"source": contributor, "line": line_index + 1})
 		var cleaned := "\n".join(output_lines).strip_edges()
 		if not cleaned.is_empty():
 			if not combined.is_empty():
 				combined += "\n\n"
+				line_origins.append(null)
 			combined += cleaned
+			var first_line := 0
+			var last_line := output_lines.size() - 1
+			while first_line <= last_line and output_lines[first_line].strip_edges().is_empty():
+				first_line += 1
+			while last_line >= first_line and output_lines[last_line].strip_edges().is_empty():
+				last_line -= 1
+			for line_index in range(first_line, last_line + 1):
+				line_origins.append(contributor_origins[line_index])
 	return {
 		"success": true,
 		"source": combined,
 		"primary": String(group["primary"]),
-		"files": contributors
+		"files": contributors,
+		"line_origins": line_origins
 	}
 
 
@@ -250,6 +274,7 @@ static func build_file(
 		return ERR_PARSE_ERROR
 
 	var source := String(build_source["source"])
+	var line_origins: Array = build_source.get("line_origins", [])
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
 		if report_errors:
@@ -259,7 +284,11 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(String(explicit_result["output"]))
+	var converted_source := String(explicit_result["output"])
+	line_origins = _remap_line_origins(source, converted_source, line_origins)
+	source = converted_source
+
+	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(source)
 	if not bool(multi_value_result.get("success", false)):
 		if report_errors:
 			push_error(
@@ -268,7 +297,11 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var autoinit_result: Dictionary = AutoinitConverter.convert(String(multi_value_result["output"]))
+	converted_source = String(multi_value_result["output"])
+	line_origins = _remap_line_origins(source, converted_source, line_origins)
+	source = converted_source
+
+	var autoinit_result: Dictionary = AutoinitConverter.convert(source)
 	if not bool(autoinit_result.get("success", false)):
 		if report_errors:
 			push_error(
@@ -277,11 +310,20 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var access_converted := AccessModifierConverter.convert(String(autoinit_result["output"]))
+	converted_source = String(autoinit_result["output"])
+	line_origins = _remap_line_origins(source, converted_source, line_origins)
+	source = converted_source
+
+	var access_converted := AccessModifierConverter.convert(source)
+	line_origins = _remap_line_origins(source, access_converted, line_origins)
 	var function_converted := FunctionConverter.convert(access_converted)
+	line_origins = _remap_line_origins(access_converted, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
-	output = StrictEqualityConverter.convert(output)
+	line_origins = _remap_line_origins(function_converted, output, line_origins)
+	var strict_output := StrictEqualityConverter.convert(output)
+	line_origins = _remap_line_origins(output, strict_output, line_origins)
+	output = strict_output
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
@@ -304,6 +346,18 @@ static func build_file(
 
 	output_file.store_string(output)
 	output_file.close()
+
+	var map_error := _write_source_map(
+		output_path,
+		output,
+		String(build_source["source"]),
+		build_source.get("files", PackedStringArray()),
+		line_origins
+	)
+	if map_error != OK:
+		if report_errors:
+			push_error("GATE++: Could not write source map: %s.map" % output_path)
+		return map_error
 	return OK
 
 
@@ -354,7 +408,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				break
 
 		var output_path := _output_path_from_relative(_relative_source_path(primary, project_root), project_root)
-		if group_unchanged and FileAccess.file_exists(output_path):
+		if group_unchanged and FileAccess.file_exists(output_path) and FileAccess.file_exists(output_path + ".map"):
 			for member in group_files:
 				var member_relative := _relative_source_path(member, project_root)
 				current_hashes[member_relative] = FileAccess.get_md5(member)
@@ -389,6 +443,9 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(old_output))
 		if remove_error == OK:
 			removed_paths.append(old_output)
+			var old_map := old_output + ".map"
+			if FileAccess.file_exists(old_map):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(old_map))
 		elif report_errors:
 			push_error("GATE++: Could not remove stale output: %s" % old_output)
 
@@ -470,3 +527,145 @@ static func _save_cache(project_root: String, hashes: Dictionary) -> void:
 
 	file.store_string(JSON.stringify(hashes, "\t"))
 	file.close()
+
+
+static func _remap_line_origins(
+	previous_source: String,
+	next_source: String,
+	previous_origins: Array
+) -> Array:
+	var previous_lines := previous_source.split("\\n", true)
+	var next_lines := next_source.split("\\n", true)
+	var mapped: Array = []
+	var previous_cursor := 0
+	var next_cursor := 0
+
+	while next_cursor < next_lines.size():
+		var anchor_previous := -1
+		var anchor_next := -1
+		for next_index in range(next_cursor, next_lines.size()):
+			var next_line: String = next_lines[next_index]
+			if next_line.strip_edges().is_empty():
+				continue
+			for previous_index in range(previous_cursor, previous_lines.size()):
+				if previous_lines[previous_index] == next_line:
+					anchor_previous = previous_index
+					anchor_next = next_index
+					break
+			if anchor_previous >= 0:
+				break
+
+		if anchor_previous < 0:
+			_append_unmatched_origins(
+				mapped,
+				previous_lines,
+				previous_origins,
+				previous_cursor,
+				previous_lines.size(),
+				next_lines.size() - next_cursor
+			)
+			break
+
+		_append_unmatched_origins(
+			mapped,
+			previous_lines,
+			previous_origins,
+			previous_cursor,
+			anchor_previous,
+			anchor_next - next_cursor
+		)
+		mapped.append(
+			previous_origins[anchor_previous]
+			if anchor_previous < previous_origins.size()
+			else null
+		)
+		previous_cursor = anchor_previous + 1
+		next_cursor = anchor_next + 1
+
+	if mapped.size() < next_lines.size():
+		while mapped.size() < next_lines.size():
+			mapped.append(null)
+
+	# Multi-value dictionary validation helpers are generated by GATE++ and have
+	# no corresponding user-authored source line.
+	var helper_start := -1
+	for line_index in range(next_lines.size()):
+		if next_lines[line_index].begins_with("static func _gatepp_"):
+			helper_start = line_index
+			break
+	if helper_start >= 0:
+		for line_index in range(helper_start, mapped.size()):
+			mapped[line_index] = null
+
+	return mapped
+
+
+static func _append_unmatched_origins(
+	target: Array,
+	previous_lines: PackedStringArray,
+	previous_origins: Array,
+	previous_start: int,
+	previous_end: int,
+	next_count: int
+) -> void:
+	if next_count <= 0:
+		return
+	var previous_count := previous_end - previous_start
+	var generated_annotation := false
+	for index in range(previous_start, previous_end):
+		if previous_lines[index].strip_edges().begins_with("@autoinit"):
+			generated_annotation = true
+			break
+	for index in range(next_count):
+		if generated_annotation or index >= previous_count:
+			target.append(null)
+		else:
+			var origin_index := previous_start + index
+			target.append(
+				previous_origins[origin_index]
+				if origin_index < previous_origins.size()
+				else null
+			)
+
+
+static func _write_source_map(
+	output_path: String,
+	output: String,
+	combined_source: String,
+	source_files: PackedStringArray,
+	line_origins: Array
+) -> Error:
+	var sources: Array = []
+	for source_path in source_files:
+		var source_file := FileAccess.open(source_path, FileAccess.READ)
+		if source_file == null:
+			return FileAccess.get_open_error()
+		var source_text := source_file.get_as_text()
+		source_file.close()
+		sources.append({
+			"path": source_path,
+			"sha256": source_text.sha256_text()
+		})
+
+	var output_lines := output.split("\\n", true)
+	while line_origins.size() < output_lines.size():
+		line_origins.append(null)
+	if line_origins.size() > output_lines.size():
+		line_origins.resize(output_lines.size())
+
+	var map_data := {
+		"version": 1,
+		"source": String(source_files[0]) if not source_files.is_empty() else "",
+		"generated": output_path,
+		"source_sha256": combined_source.sha256_text(),
+		"generated_sha256": output.sha256_text(),
+		"sources": sources,
+		"lines": line_origins
+	}
+	var map_path := output_path + ".map"
+	var map_file := FileAccess.open(map_path, FileAccess.WRITE)
+	if map_file == null:
+		return FileAccess.get_open_error()
+	map_file.store_string(JSON.stringify(map_data, "\\t"))
+	map_file.close()
+	return OK
