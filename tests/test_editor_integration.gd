@@ -56,7 +56,7 @@ func _run() -> void:
 func _test_uid_stability_across_rebuilds() -> bool:
 	_write(
 		UID_REBUILD_SOURCE,
-		"extends RefCounted\n\nfunc get_build_value() -> String:\n\treturn \\"before\\"\n"
+		"extends RefCounted\n\nfunc get_build_value() -> String:\n\treturn \"before\"\n"
 	)
 	var first_gate_error := Builder.build_file(UID_REBUILD_SOURCE, "res://", false)
 	if first_gate_error != OK:
@@ -72,7 +72,7 @@ func _test_uid_stability_across_rebuilds() -> bool:
 
 	_write(
 		UID_REBUILD_SOURCE,
-		"extends RefCounted\n\nfunc get_build_value() -> String:\n\treturn \\"after\\"\n"
+		"extends RefCounted\n\nfunc get_build_value() -> String:\n\treturn \"after\"\n"
 	)
 	var second_gate_error := Builder.build_file(UID_REBUILD_SOURCE, "res://", false)
 	if second_gate_error != OK:
