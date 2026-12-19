@@ -75,6 +75,9 @@ static func _is_variable_declaration(line: String) -> bool:
 static func _has_explicit_type(line: String) -> bool:
 	var code := _without_comment(line).strip_edges()
 	if code.begins_with("var "):
+		if code.contains(":="):
+			return false
+
 		var assignment_index := code.find("=")
 		var declaration := code if assignment_index < 0 else code.left(assignment_index)
 		return declaration.find(":") >= 0 and not declaration.contains(":=")
