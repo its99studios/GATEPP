@@ -140,6 +140,18 @@ func increase(amount: int) -> void {
 
 Curly braces are supported as an alternative to indentation-based blocks.
 
+## Strict Equality
+```GDScript
+# GATE / GDScript
+if is_same(a, b) and not is_same(a, c):
+    return
+
+# GATE++
+if a === b and a !== c:
+    return
+```
+
+The `===` and `!==` operators check if 2 values have the same type, value, and memory reference.
 
 # Tests
 
