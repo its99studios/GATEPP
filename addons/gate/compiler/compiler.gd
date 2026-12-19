@@ -170,10 +170,11 @@ static func _expression_start(e: GateAST._Expr) -> GateAST._Expr:
 	return cur
 
 
-func compile(src_in: String, path: String, registry = null, defines = null) -> _Result:
+func compile(src_in: String, path: String, registry = null, defines = null,
+		feature_overrides: Dictionary = {}) -> _Result:
 	# Every flag's value, taken once here so parsing, checking and emitting this
 	# file all agree.
-	GateFeatures.snapshot()
+	GateFeatures.snapshot(feature_overrides)
 	# Normalise line endings once, before anything reads the text. Constructs
 	# re-emitted as raw source would otherwise carry a bare CR into the output.
 	var src: String = src_in.replace("\r\n", "\n").replace("\r", "\n")
