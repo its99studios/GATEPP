@@ -12,7 +12,8 @@ func get_test_value() -> String:
 """
 
 var _loader: GATEPPResourceLoader
-var _generated_path := ""
+var _generated_gate_path := ""
+var _generated_script_path := ""
 
 
 func _initialize() -> void:
@@ -21,7 +22,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_loader = Loader.new()
-	_generated_path = Builder.get_output_path(SOURCE_PATH, "res://")
+	_generated_gate_path = Builder.get_output_path(SOURCE_PATH, "res://")
+	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
 
 	var failures := 0
@@ -77,7 +79,7 @@ func _test_active_type_handling() -> bool:
 func _test_compiled_path_mapping() -> bool:
 	return _report(
 		"maps .gatepp sources to the generated .gd path",
-		_loader._compiled_script_path(SOURCE_PATH) == _generated_path.get_basename() + ".gd"
+		_loader._compiled_script_path(SOURCE_PATH) == _generated_script_path
 	)
 
 
@@ -102,16 +104,16 @@ func _test_missing_output() -> bool:
 
 
 func _test_successful_load() -> bool:
-	if _generated_path.is_empty():
+	if _generated_script_path.is_empty():
 		return _report("loads generated GDScript", false)
 
 	var directory_error := DirAccess.make_dir_recursive_absolute(
-		ProjectSettings.globalize_path(_generated_path.get_base_dir())
+		ProjectSettings.globalize_path(_generated_script_path.get_base_dir())
 	)
 	if directory_error != OK:
 		return _report("loads generated GDScript", false)
 
-	var file := FileAccess.open(_generated_path, FileAccess.WRITE)
+	var file := FileAccess.open(_generated_script_path, FileAccess.WRITE)
 	if file == null:
 		return _report("loads generated GDScript", false)
 
@@ -136,10 +138,10 @@ func _test_successful_load() -> bool:
 	else:
 		push_error(
 			"GATE++ loader returned %s (%s); generated path: %s"
-			% [str(result), type_string(typeof(result)), _generated_path]
+			% [str(result), type_string(typeof(result)), _generated_script_path]
 		)
 		var direct_result: Variant = ResourceLoader.load(
-			_generated_path,
+			_generated_script_path,
 			"GDScript",
 			ResourceLoader.CACHE_MODE_IGNORE
 		)
@@ -197,8 +199,8 @@ func _test_disabled_load() -> bool:
 
 
 func _remove_generated_file() -> void:
-	if not _generated_path.is_empty() and FileAccess.file_exists(_generated_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_generated_path))
+	if not _generated_script_path.is_empty() and FileAccess.file_exists(_generated_script_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_generated_script_path))
 
 
 func _report(test_name: String, passed: bool) -> bool:
