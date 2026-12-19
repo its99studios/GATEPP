@@ -12,14 +12,15 @@ fi
 
 run_test() {
 	local test_script="$1"
+	shift
 	printf '\n=== Running %s ===\n' "$test_script"
-	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script"
+	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script" -- "$@"
 }
 
 run_test "test_function_converter.gd"
 run_test "test_block_converter.gd"
 run_test "test_builder.gd"
-run_test "test_resource_loader.gd"
+run_test "test_resource_loader.gd" "disabled_load"
 run_test "test_editor_integration.gd"
 
 printf '\n=== Running editor restart smoke test ===\n'
