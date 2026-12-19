@@ -386,6 +386,10 @@ func _create_fixtures() -> void:
 		SCENE_SOURCE,
 		"extends Node\n\nfunc child_value() -> String:\n\treturn \"base child\"\n"
 	)
+	_write(
+		DIRECT_SOURCE,
+		"extends Node\n\nfunc direct_assignment_value() -> String:\n\treturn \"assigned through gatepp\"\n"
+	)
 
 	_child_uid = ResourceUID.create_id()
 	ResourceUID.add_id(_child_uid, CHILD_SCRIPT_PATH)
