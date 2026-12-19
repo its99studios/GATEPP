@@ -347,11 +347,12 @@ static func build_file(
 	output_file.store_string(output)
 	output_file.close()
 
+	var source_files: PackedStringArray = build_source.get("files", PackedStringArray())
 	var map_error := _write_source_map(
 		output_path,
 		output,
 		String(build_source["source"]),
-		build_source.get("files", PackedStringArray()),
+		source_files,
 		line_origins
 	)
 	if map_error != OK:
