@@ -14,6 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var failures := 0
 	failures += int(not _test_unsaved_contributor_overlay())
+	failures += int(not _test_document_group_paths())
 	_fail_cleanup()
 	if failures == 0:
 		print("GATE++ LSP @multi overlays: all tests passed.")
@@ -52,6 +53,14 @@ func _test_unsaved_contributor_overlay() -> bool:
 	return _report(
 		"uses unsaved @multi contributor text and maps its diagnostic to the contributor",
 		mapped
+	)
+
+
+func _test_document_group_paths() -> bool:
+	var paths := Diagnostics.document_paths(PRIMARY, {})
+	return _report(
+		"identifies every source file in the @multi diagnostic group",
+		paths.size() == 2 and paths[0] == PRIMARY and paths[1] == CONTRIBUTOR
 	)
 
 
