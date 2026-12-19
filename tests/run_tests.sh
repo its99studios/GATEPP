@@ -25,6 +25,7 @@ run_test "test_block_converter.gd"
 run_test "test_strict_equality_converter.gd"
 run_test "test_multi_value_dictionary_converter.gd"
 run_test "test_builder.gd"
+run_test "test_error_annotations.gd"
 run_test "test_resource_loader.gd" "disabled_load"
 run_test "test_editor_integration.gd"
 
