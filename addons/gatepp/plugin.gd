@@ -25,7 +25,7 @@ func _enter_tree() -> void:
 	)
 
 	_file_system = EditorInterface.get_resource_filesystem()
-	if _remove_source_uids("res://"):
+	if _remove_intermediate_uids("res://"):
 		_file_system.scan.call_deferred()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
@@ -114,7 +114,7 @@ func _build_project() -> void:
 			_file_system.scan.call_deferred()
 
 
-func _remove_source_uids(directory_path: String) -> bool:
+func _remove_intermediate_uids(directory_path: String) -> bool:
 	var directory := DirAccess.open(directory_path)
 	if directory == null:
 		return false
@@ -122,7 +122,7 @@ func _remove_source_uids(directory_path: String) -> bool:
 	var removed_any := false
 
 	for file_name in directory.get_files():
-		if not file_name.ends_with(".gatepp"):
+		if not file_name.ends_with(".gatepp") and not file_name.ends_with(".gate"):
 			continue
 
 		var uid_path := directory_path.path_join(file_name) + ".uid"
@@ -130,14 +130,14 @@ func _remove_source_uids(directory_path: String) -> bool:
 			var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(uid_path))
 			if error == OK:
 				removed_any = true
-				print("GATE++: Removed obsolete source UID: ", uid_path)
+				print("GATE++: Removed obsolete intermediate UID: ", uid_path)
 			else:
-				push_warning("GATE++: Could not remove obsolete source UID: %s" % uid_path)
+				push_warning("GATE++: Could not remove obsolete intermediate UID: %s" % uid_path)
 
 	for directory_name in directory.get_directories():
 		if directory_name.begins_with("."):
 			continue
-		removed_any = _remove_source_uids(directory_path.path_join(directory_name)) or removed_any
+		removed_any = _remove_intermediate_uids(directory_path.path_join(directory_name)) or removed_any
 
 	return removed_any
 
