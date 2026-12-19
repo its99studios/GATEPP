@@ -14,7 +14,6 @@ var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
-var _added_error_annotations_autoload := false
 
 
 func _enter_tree() -> void:
@@ -41,9 +40,6 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	set_process(false)
 	Registry.set_active(false)
-	if _added_error_annotations_autoload:
-		remove_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD)
-		_added_error_annotations_autoload = false
 
 	if _uid_context_menu != null:
 		remove_context_menu_plugin(_uid_context_menu)
@@ -173,4 +169,3 @@ func _install_error_annotations_autoload() -> void:
 		return
 
 	add_autoload_singleton(ERROR_ANNOTATIONS_AUTOLOAD, ERROR_ANNOTATIONS_PATH)
-	_added_error_annotations_autoload = true
