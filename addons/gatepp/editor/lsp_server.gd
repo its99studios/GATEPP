@@ -172,8 +172,6 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 	if method == "shutdown":
 		_shutting_down = true
 		return Protocol.result(id, null)
-	if method == "textDocument/diagnostic":
-		return Protocol.result(id, {"kind": "full", "items": []})
 	return Protocol.failure(id, Protocol.METHOD_NOT_FOUND, "GATE++ does not implement %s yet." % method)
 
 func _notify(method: String, params: Dictionary) -> void:
