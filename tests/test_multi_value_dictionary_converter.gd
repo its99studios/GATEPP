@@ -88,6 +88,8 @@ func _run() -> void:
 		"var ordinary: Dictionary = {}\nordinary[\"Harley\"]"
 	))
 
+	failures += int(not _expect_generated_script_runs())
+
 	if failures == 0:
 		print("GATE++ multi-value dictionaries: converter tests passed.")
 		quit(0)
@@ -123,3 +125,30 @@ func _expect_failure(test_name: String, source: String) -> bool:
 		return true
 	push_error("FAIL: %s\nExpected a conversion error, got:\n%s" % [test_name, result.get("output", "")])
 	return false
+
+func _expect_generated_script_runs() -> bool:
+	var source := "var players: Dictionary[String: int, String] = {}\n"
+	source += "func exercise() -> Array:\n"
+	source += "\tplayers[\"Harley\"] = [120, \"Knight\"]\n"
+	source += "\tplayers[\"Harley\", 1] = \"Mage\"\n"
+	source += "\treturn players[\"Harley\"].all()\n"
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		push_error("FAIL: generated script runtime test could not convert source: %s" % result.get("message", ""))
+		return false
+
+	var script := GDScript.new()
+	script.source_code = "extends RefCounted\n" + String(result["output"])
+	var compile_error := script.reload()
+	if compile_error != OK:
+		push_error("FAIL: generated multi-value Dictionary script did not compile.")
+		return false
+
+	var instance := script.new()
+	var actual: Variant = instance.call("exercise")
+	if actual == [120, "Mage"]:
+		print("PASS: generated script compiles and assignments execute")
+		return true
+	push_error("FAIL: generated script returned %s; expected [120, \"Mage\"]." % [actual])
+	return false
+
