@@ -49,9 +49,16 @@ static func _replace_annotations(source: String) -> String:
 		var comment_index := line.find("#")
 		var code := line if comment_index < 0 else line.left(comment_index)
 		var comment := "" if comment_index < 0 else line.substr(comment_index)
-		lines[index] = regex.sub(code, "$1", true) + comment
+		var matches := regex.search_all(code)
+		for match_index in range(matches.size() - 1, -1, -1):
+			var item: RegExMatch = matches[match_index]
+			var value_types := item.get_string(2).split(",", false)
+			var replacement_text := "Dictionary"
+			if value_types.size() == 1:
+				replacement_text = "Dictionary[%s, %s]" % [item.get_string(1).strip_edges(), value_types[0].strip_edges()]
+			code = code.substr(0, item.get_start()) + replacement_text + code.substr(item.get_end())
+		lines[index] = code + comment
 	return "\n".join(lines)
-
 
 static func _convert_initializers(source: String) -> Dictionary:
 	# Handles one-line dictionary literals. Commas nested in expressions and arrays
