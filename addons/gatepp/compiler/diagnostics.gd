@@ -77,6 +77,13 @@ static func of_text(
 	return _collect_compiler_diagnostics(source, source_path, origins)
 
 
+static func document_paths(source_path: String, overlays: Dictionary = {}) -> PackedStringArray:
+	var group: Dictionary = Builder._get_multi_group(source_path, "res://", overlays)
+	if not bool(group.get("success", false)):
+		return PackedStringArray([source_path])
+	return group.get("files", PackedStringArray([source_path]))
+
+
 ## Analyze the requested document together with its @multi contributors. The
 ## builder supplies the same combined text and line origins used for real builds,
 ## while overlays ensure unsaved editor buffers take precedence over disk.
