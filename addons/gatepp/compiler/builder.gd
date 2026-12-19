@@ -12,6 +12,7 @@ const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_conver
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -258,7 +259,16 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
-	var autoinit_result: Dictionary = AutoinitConverter.convert(String(explicit_result["output"]))
+	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(String(explicit_result["output"]))
+	if not bool(multi_value_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(multi_value_result.get("message", "Multi-value Dictionary conversion failed.")), int(multi_value_result.get("line", 0))]
+			)
+		return ERR_PARSE_ERROR
+
+	var autoinit_result: Dictionary = AutoinitConverter.convert(String(multi_value_result["output"]))
 	if not bool(autoinit_result.get("success", false)):
 		if report_errors:
 			push_error(
