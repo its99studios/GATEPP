@@ -74,10 +74,6 @@ static func of_text(
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
 
-	var gate_path := Builder.get_output_path(source_path, "res://")
-	if gate_path.is_empty():
-		gate_path = source_path.trim_suffix(".gatepp") + ".gate"
-
 	return _collect_compiler_diagnostics(source, source_path, origins)
 
 
