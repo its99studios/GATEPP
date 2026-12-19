@@ -436,7 +436,7 @@ func _test_source_map_plain_lines() -> bool:
 	var lines: Array = map_data.get("lines", [])
 	var first_line: Variant = lines[0] if not lines.is_empty() else null
 	var second_line: Variant = lines[1] if lines.size() > 1 else null
-	var passed := (
+	var passed: bool = (
 		error == OK
 		and map_data.get("version", 0) == 1
 		and map_data.get("generated") == output_path
