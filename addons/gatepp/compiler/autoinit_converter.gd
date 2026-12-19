@@ -42,6 +42,18 @@ static func convert(source: String) -> Dictionary:
 			"message": ""
 		}
 
+	var extends_index := -1
+	for index in range(lines.size()):
+		if lines[index].strip_edges().begins_with("extends "):
+			extends_index = index
+			break
+
+	if extends_index < 0 or annotation_index <= extends_index:
+		return _failure(
+			annotation_index + 1,
+			"@autoinit must be declared after the class's extends statement."
+		)
+
 	for index in range(lines.size()):
 		if _init_regex.search(lines[index].strip_edges()) != null:
 			return _failure(index + 1, "@autoinit cannot be used in a file that defines its own _init().")
@@ -57,14 +69,10 @@ static func convert(source: String) -> Dictionary:
 
 	lines.remove_at(annotation_index)
 
-	var insertion_index := -1
-	for index in range(lines.size()):
-		if lines[index].strip_edges().begins_with("extends "):
-			insertion_index = index + 1
-			break
-
-	if insertion_index < 0:
-		insertion_index = mini(annotation_index, lines.size())
+	var insertion_index := extends_index
+	if annotation_index < extends_index:
+		insertion_index -= 1
+	insertion_index += 1
 
 	var generated := PackedStringArray()
 	var signature_parts := PackedStringArray()
