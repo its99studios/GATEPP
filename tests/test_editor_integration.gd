@@ -71,6 +71,7 @@ func _test_uid_stability_across_rebuilds() -> bool:
 
 	var first_gate_build := GateBuilder.new().build("res://")
 	if int(first_gate_build.get("failed", 1)) > 0 or not FileAccess.file_exists(UID_REBUILD_SCRIPT):
+		_print_gate_build_failure("UID rebuild initial build", first_gate_build)
 		return _report("builds the generated GDScript for UID stability testing", false)
 
 	var stable_uid := ResourceUID.create_id()
@@ -129,6 +130,8 @@ func _test_uid_stability_across_renames() -> bool:
 		or not first_failed.is_empty()
 		or first_gate_failed > 0
 	):
+		print("GATE++ initial build result: ", first_build)
+		_print_gate_build_failure("UID rename initial build", first_gate_build)
 		return _report("builds a source before testing UID preservation across renames", false)
 
 	var stable_uid := ResourceUID.create_id()
@@ -256,6 +259,15 @@ func _test_loader_registration_lifecycle() -> bool:
 		"enables and disables .gatepp resource handling with plugin lifecycle semantics",
 		claims_while_enabled and declines_while_disabled
 	)
+
+func _print_gate_build_failure(stage: String, result: Dictionary) -> void:
+	print("GATE build diagnostics: ", stage)
+	print("  failed=", result.get("failed", "missing"))
+	for message in result.get("errors", PackedStringArray()):
+		print("  ERROR: ", message)
+	for message in result.get("warnings", PackedStringArray()):
+		print("  WARNING: ", message)
+
 
 func _print_resource_diagnostics(stage: String) -> void:
 	print("RESOURCE DIAGNOSTICS: ", stage)
