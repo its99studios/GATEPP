@@ -212,7 +212,7 @@ static func _brace_delta(line: String) -> int:
 			continue
 		if character == "#":
 			break
-		if character == "\\"" or character == "'":
+		if character == "\"" or character == "'":
 			quote = character
 		elif character == "{":
 			depth += 1
