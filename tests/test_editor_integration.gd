@@ -9,7 +9,8 @@ const BASE_SOURCE := FIXTURE_DIR + "/base_fixture.gatepp"
 const CHILD_SOURCE := FIXTURE_DIR + "/child_fixture.gatepp"
 const SCENE_SOURCE := FIXTURE_DIR + "/scene_fixture.gatepp"
 const SCENE_PATH := FIXTURE_DIR + "/script_attachment.tscn"
-const CHILD_UID_PATH := CHILD_SOURCE + ".uid"
+const CHILD_SCRIPT_PATH := BUILD_DIR + "/child_fixture.gd"
+const CHILD_UID_PATH := CHILD_SCRIPT_PATH + ".uid"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -57,7 +58,7 @@ func _test_uid_reference() -> bool:
 		var instance: Node = script.new()
 		passed = instance.child_value() == "base child"
 		instance.free()
-	return _report("loads a .gatepp script by its Godot UID", passed)
+	return _report("loads the generated .gd script by its Godot UID", passed)
 
 
 func _test_script_inheritance() -> bool:
@@ -169,13 +170,13 @@ func _create_fixtures() -> void:
 	)
 
 	_child_uid = ResourceUID.create_id()
-	ResourceUID.add_id(_child_uid, CHILD_SOURCE)
+	ResourceUID.add_id(_child_uid, CHILD_SCRIPT_PATH)
 	_write(CHILD_UID_PATH, ResourceUID.id_to_text(_child_uid) + "\n")
 
 	_write(
 		SCENE_PATH,
 		'[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" uid="%s" path="%s" id="1"]\n\n[node name="ScriptAttachment" type="Node"]\nscript = ExtResource("1")\n'
-		% [ResourceUID.id_to_text(_child_uid), CHILD_SOURCE]
+		% [ResourceUID.id_to_text(_child_uid), CHILD_SCRIPT_PATH]
 	)
 
 
@@ -185,7 +186,7 @@ func _remove_fixtures() -> void:
 		SCENE_PATH,
 		BASE_SOURCE,
 		CHILD_SOURCE,
-		CHILD_SOURCE + ".uid",
+		CHILD_UID_PATH,
 		SCENE_SOURCE,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
