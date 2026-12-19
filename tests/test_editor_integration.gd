@@ -106,7 +106,7 @@ func _test_loader_registration_lifecycle() -> bool:
 
 	ResourceLoader.remove_resource_format_loader(_loader)
 	Registry.set_active(false)
-	var declines_while_disabled := (
+	var declines_while_disabled: bool = (
 		not _loader._handles_type(&"Script")
 		and _loader._get_resource_type(CHILD_SOURCE).is_empty()
 		and _loader._load(
