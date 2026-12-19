@@ -89,6 +89,7 @@ func _run() -> void:
 	))
 
 	failures += int(not _expect_generated_script_runs())
+	failures += int(not _expect_generated_dictionary_methods_work())
 
 	if failures == 0:
 		print("GATE++ multi-value dictionaries: converter tests passed.")
@@ -152,3 +153,44 @@ func _expect_generated_script_runs() -> bool:
 	push_error("FAIL: generated script returned %s; expected [120, \"Mage\"]." % [actual])
 	return false
 
+
+
+func _expect_generated_dictionary_methods_work() -> bool:
+	var source := "var players: Dictionary[String: int, String] = {}\n"
+	source += "func exercise_methods() -> bool:\n"
+	source += "\tplayers[\"Harley\"] = [120, \"Knight\"]\n"
+	source += "\tplayers[\"Mira\"] = [80, \"Mage\"]\n"
+	source += "\tvar copied: Dictionary = players.duplicate(true)\n"
+	source += "\tif copied.values() != [[120, \"Knight\"], [80, \"Mage\"]]:\n"
+	source += "\t\treturn false\n"
+	source += "\tif copied.keys() != [\"Harley\", \"Mira\"] or not copied.has(\"Harley\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tvar iterated_keys: Array = []\n"
+	source += "\tfor key in copied:\n"
+	source += "\t\titerated_keys.append(key)\n"
+	source += "\tif iterated_keys != [\"Harley\", \"Mira\"]:\n"
+	source += "\t\treturn false\n"
+	source += "\tif copied.get(\"Harley\") != [120, \"Knight\"]:\n"
+	source += "\t\treturn false\n"
+	source += "\tcopied.erase(\"Harley\")\n"
+	source += "\tif copied.has(\"Harley\"):\n"
+	source += "\t\treturn false\n"
+	source += "\tcopied.clear()\n"
+	source += "\treturn copied.is_empty() and players.has(\"Harley\")\n"
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		push_error("FAIL: dictionary methods test could not convert source: %s" % result.get("message", ""))
+		return false
+
+	var script := GDScript.new()
+	script.source_code = "extends RefCounted\n" + String(result["output"])
+	if script.reload() != OK:
+		push_error("FAIL: generated dictionary methods script did not compile.")
+		return false
+
+	var instance: RefCounted = script.new()
+	if bool(instance.call("exercise_methods")):
+		print("PASS: values, keys, iteration, get, duplicate, erase, and clear")
+		return true
+	push_error("FAIL: compatible dictionary methods did not preserve multi-value entries.")
+	return false
