@@ -416,7 +416,7 @@ func _report(test_name: String, passed: bool) -> bool:
 
 func _test_source_map_plain_lines() -> bool:
 	var source_path := TEST_ROOT.path_join("mapped_plain.gatepp")
-	_write("mapped_plain.gatepp", "func plain():\\n\\tprint(\\\"plain\\\")\\n")
+	_write("mapped_plain.gatepp", "func plain():\n\tprint(\\"plain\\")\n")
 	var error := Builder.build_file(source_path, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_plain.gate")
 	var map_data := _read_map(output_path + ".map")
@@ -442,16 +442,16 @@ func _test_source_map_autoinit_helpers() -> bool:
 	var source_path := TEST_ROOT.path_join("mapped_autoinit.gatepp")
 	_write(
 		"mapped_autoinit.gatepp",
-		"extends Node\\n@autoinit(health: int)\\n\\nvar health: int"
+		"extends Node\n@autoinit(health: int)\n\nvar health: int"
 	)
 	var error := Builder.build_file(source_path, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_autoinit.gate")
-	var output_lines := _read(output_path).split("\\n", true)
+	var output_lines := _read(output_path).split("\n", true)
 	var map_data := _read_map(output_path + ".map")
 	var mapped_lines: Array = map_data.get("lines", [])
 	var generated_lines_are_unmapped := true
 	for index in range(output_lines.size()):
-		if output_lines[index].begins_with("func _init(") or output_lines[index].begins_with("\\tself.health"):
+		if output_lines[index].begins_with("func _init(") or output_lines[index].begins_with("\tself.health"):
 			if index >= mapped_lines.size() or mapped_lines[index] != null:
 				generated_lines_are_unmapped = false
 	return _report(
@@ -465,11 +465,11 @@ func _test_source_map_multi_contributors() -> bool:
 	var secondary := TEST_ROOT.path_join("mapped_multi/player_combat.gatepp")
 	_write(
 		"mapped_multi/player.gatepp",
-		"class_name MappedFixture\\nextends Node\\n@multi\\n\\nvar health: int"
+		"class_name MappedFixture\nextends Node\n@multi\n\nvar health: int"
 	)
 	_write(
 		"mapped_multi/player_combat.gatepp",
-		"class_name MappedFixture\\n\\nfunc attack() {\\n\\tpass\\n}"
+		"class_name MappedFixture\n\nfunc attack() {\n\tpass\n}"
 	)
 	var error := Builder.build_file(primary, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/mapped_multi/player.gate")
