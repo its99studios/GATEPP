@@ -39,7 +39,7 @@ func _test_initialize_capabilities() -> bool:
 	var response := _message(server, "initialize", 1, {})
 	var capabilities: Dictionary = response.get("result", {}).get("capabilities", {})
 	var sync: Dictionary = capabilities.get("textDocumentSync", {})
-	var passed := capabilities.get("positionEncoding", "") == "utf-16" and bool(sync.get("openClose", false)) and int(sync.get("change", 0)) == 1
+	var passed: bool = capabilities.get("positionEncoding", "") == "utf-16" and bool(sync.get("openClose", false)) and int(sync.get("change", 0)) == 1
 	server.free()
 	return _report("advertises full document synchronization and UTF-16 positions", passed)
 
@@ -47,7 +47,7 @@ func _test_rejects_duplicate_initialize() -> bool:
 	var server = Server.new()
 	_message(server, "initialize")
 	var response := _message(server, "initialize", 2)
-	var passed := int(response.get("error", {}).get("code", 0)) == -32600
+	var passed: bool = int(response.get("error", {}).get("code", 0)) == -32600
 	server.free()
 	return _report("rejects duplicate initialization", passed)
 
@@ -55,7 +55,7 @@ func _test_unknown_method() -> bool:
 	var server = Server.new()
 	_message(server, "initialize")
 	var response := _message(server, "workspace/executeCommand", 2)
-	var passed := int(response.get("error", {}).get("code", 0)) == -32601
+	var passed: bool = int(response.get("error", {}).get("code", 0)) == -32601
 	server.free()
 	return _report("returns method-not-found for unsupported requests", passed)
 
