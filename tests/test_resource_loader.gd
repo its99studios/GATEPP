@@ -188,11 +188,18 @@ func _test_registered_resource_load() -> bool:
 
 	print("Registered resource path: ", resource.resource_path if resource != null else "<null>")
 	print("Source cached: ", ResourceLoader.has_cached(SOURCE_PATH))
-	print("Generated script cached: ", ResourceLoader.has_cached(_generated_script_path))
+	print("Generated script cached before release: ", ResourceLoader.has_cached(_generated_script_path))
+	var cached_script: Resource = ResourceLoader.get_cached_ref(_generated_script_path)
+	print("Cached generated resource: ", cached_script)
+	if cached_script != null:
+		print("Cached generated resource type: ", cached_script.get_class())
+		print("Cached generated resource path: ", cached_script.resource_path)
 
 	instance = null
 	resource = null
-	print("Released registered instance and resource references.")
+	cached_script = null
+	print("Released registered instance, resource, and diagnostic cache references.")
+	print("Generated script cached after release: ", ResourceLoader.has_cached(_generated_script_path))
 
 	return _report("loads .gatepp through Godot's ResourceLoader", passed)
 
