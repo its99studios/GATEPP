@@ -3,7 +3,8 @@ class_name GATEPPExplicitConverter
 extends RefCounted
 
 
-static var _declaration_regex: RegEx
+static var _var_regex: RegEx
+static var _typed_regex: RegEx
 static var _annotation_regex: RegEx
 
 
@@ -22,7 +23,7 @@ static func convert(source: String) -> Dictionary:
 			explicit_enabled = true
 			continue
 
-		if explicit_enabled and _is_untyped_variable_declaration(line):
+		if explicit_enabled and _is_variable_declaration(line) and not _has_explicit_type(line):
 			return {
 				"success": false,
 				"output": "",
@@ -41,26 +42,47 @@ static func convert(source: String) -> Dictionary:
 
 
 static func _ensure_regexes() -> void:
-	if _declaration_regex == null:
-		_declaration_regex = RegEx.create_from_string(
-			"^\\s*var\\s+[A-Za-z_][A-Za-z0-9_]*\\s*(?::\\s*[^=]+)?\\s*(?::=|=|$)"
+	if _var_regex == null:
+		_var_regex = RegEx.create_from_string("^\\s*var\\s+[A-Za-z_][A-Za-z0-9_]*")
+	if _typed_regex == null:
+		_typed_regex = RegEx.create_from_string(
+			"^\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\??(?:\\[[^\\]]+\\])?)?\\s+[A-Za-z_][A-Za-z0-9_]*\\s*(?:=|$)"
 		)
 	if _annotation_regex == null:
 		_annotation_regex = RegEx.create_from_string("^@explicit(?:\\s*(?:#.*)?)$")
 
 
-static func _is_untyped_variable_declaration(line: String) -> bool:
-	var without_comment := line
+static func _is_variable_declaration(line: String) -> bool:
+	var code := _without_comment(line).strip_edges()
+	if code.is_empty():
+		return false
+
+	if _var_regex.search(code) != null:
+		return true
+
+	# GATE also permits type-first declarations such as: bool is_dead = false.
+	if _typed_regex.search(code) != null:
+		var first_word := code.get_slice(" ", 0).strip_edges()
+		return first_word not in [
+			"return", "break", "continue", "pass", "if", "elif", "else",
+			"for", "while", "match", "func", "static", "class", "extends",
+			"signal", "enum", "const", "await", "yield", "assert", "super"
+		]
+
+	return false
+
+
+static func _has_explicit_type(line: String) -> bool:
+	var code := _without_comment(line).strip_edges()
+	if code.begins_with("var "):
+		var assignment_index := code.find("=")
+		var declaration := code if assignment_index < 0 else code.left(assignment_index)
+		return declaration.find(":") >= 0 and not declaration.contains(":=")
+
+	# Type-first declarations declare their type before the variable name.
+	return _typed_regex.search(code) != null
+
+
+static func _without_comment(line: String) -> String:
 	var comment_index := line.find("#")
-	if comment_index >= 0:
-		without_comment = line.left(comment_index)
-
-	var trimmed := without_comment.strip_edges()
-	if not trimmed.begins_with("var "):
-		return false
-
-	var match_result := _declaration_regex.search(without_comment)
-	if match_result == null:
-		return false
-
-	return without_comment.find(":") < 0
+	return line if comment_index < 0 else line.left(comment_index)
