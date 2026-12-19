@@ -177,7 +177,7 @@ static func _find_matching_parenthesis(source: String, opening_index: int) -> in
 			elif character == quote:
 				quote = ""
 			continue
-		if character == "\\"" or character == "'":
+		if character == "\"" or character == "'":
 			quote = character
 		elif character == "(":
 			depth += 1
