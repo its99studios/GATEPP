@@ -24,11 +24,18 @@ func _run() -> void:
 	var mapping_passed := resolved == "Player initialization is incomplete."
 	_report("resolves a generated GDScript location through both source maps", mapping_passed)
 
-	var original_secondary := _read(SECONDARY_PATH)
-	_write(SECONDARY_PATH, original_secondary + "\n# changed after compilation")
+	var original_gd := _read(GD_PATH)
+	_write(GD_PATH, original_gd + "\n# changed after compilation")
 	var stale_map_rejected := Manager.resolve_annotation(GD_PATH, 5).is_empty()
-	_write(SECONDARY_PATH, original_secondary)
-	_report("rejects stale source maps instead of reporting the wrong annotation", stale_map_rejected)
+	_write(GD_PATH, original_gd)
+	_report("rejects stale generated-script maps", stale_map_rejected)
+
+	for source_path in [PRIMARY_PATH, SECONDARY_PATH, GATE_PATH]:
+		if FileAccess.file_exists(source_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(source_path))
+	var source_free_resolution := Manager.resolve_annotation(GD_PATH, 5)
+	var source_free_passed := source_free_resolution == "Player initialization is incomplete."
+	_report("resolves annotations without shipping .gatepp or .gate source files", source_free_passed)
 
 	_manager = Manager.new()
 	root.add_child(_manager)
@@ -46,7 +53,7 @@ func _run() -> void:
 	await process_frame
 	_remove_fixtures()
 
-	if mapping_passed and stale_map_rejected and runtime_passed:
+	if mapping_passed and stale_map_rejected and source_free_passed and runtime_passed:
 		print("GATE++ error annotations: all tests passed.")
 		quit(0)
 	else:
@@ -106,7 +113,15 @@ func _create_fixtures() -> void:
 			{"path": PRIMARY_PATH, "sha256": primary_text.sha256_text()},
 			{"path": SECONDARY_PATH, "sha256": secondary_text.sha256_text()}
 		],
-		"lines": gate_lines
+		"lines": gate_lines,
+		"annotations": [
+			{
+				"source": SECONDARY_PATH,
+				"start_line": 3,
+				"end_line": 5,
+				"message": "Player initialization is incomplete."
+			}
+		]
 	})
 	_write_json(GD_PATH + ".map", {
 		"version": 1,
