@@ -1,6 +1,6 @@
 *This project is not affiliated with Blade67 (the original creator of GATE) or Godot.*
 
-![GATE++ Logo](gatepp_logo.png)
+![GATE++ Logo](gatepp_logo.svg)
 
 # GATE++
  
@@ -142,7 +142,7 @@ Curly braces are supported as an alternative to indentation-based blocks.
 
 ## Strict Equality
 ```GDScript
-# GATE / GDScript
+# GATE/GDScript
 if is_same(a, b) and not is_same(a, c):
     return
 
@@ -152,6 +152,44 @@ if a === b and a !== c:
 ```
 
 The `===` and `!==` operators check if 2 values have the same type, value, and memory reference.
+
+## Multi-Value Dictionaries
+```GDScript
+# GATE/GDScript
+
+var collectibles: Dictionary[String, Array] = {
+    "Gold": [10, true],
+    "HealthPotion": [2, false]
+}
+
+# Accessing values
+var gold_amount: int = collectibles["Gold"][0]
+var gold_parse_result: bool = collectibles["Gold"][1]
+
+# Getting all values
+var gold_data: Array = collectibles["Gold"]
+
+# Modifying values
+collectibles["Gold"][0] = 15
+
+# GATE++
+
+var collectibles: Dictionary[String: int, bool] = {
+    "Gold": 10, true,
+    "HealthPotion": 2, false
+}
+
+# Accessing values
+var gold_amount: int = collectibles["Gold"]
+var gold_parse_result: bool = collectibles["Gold", 1]
+
+# Getting all values
+var gold_data: Array = collectibles["Gold"].all()
+
+# Modifying values
+collectibles["Gold", 0] = 15
+```
+Dictionaries support more than 1 value per key, with each value having explicitly declared types.
 
 # Tests
 
