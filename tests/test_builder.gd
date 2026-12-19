@@ -18,6 +18,7 @@ func _run() -> void:
 	failures += int(not _test_file_discovery())
 	failures += int(not _test_ignore_file())
 	failures += int(not _test_output_path())
+	failures += int(not _test_source_uid_resolution())
 	failures += int(not _test_single_file_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
@@ -70,6 +71,21 @@ func _test_output_path() -> bool:
 	var actual := Builder.get_output_path(source, TEST_ROOT)
 
 	return _report("output path mapping", actual == expected)
+
+
+func _test_source_uid_resolution() -> bool:
+	var uid_file := FileAccess.open("res://tests/live_test.gatepp.uid", FileAccess.READ)
+	if uid_file == null:
+		return _report("resolves .gatepp source UIDs", false)
+
+	var uid := uid_file.get_as_text().strip_edges()
+	uid_file.close()
+	var resolved := Builder.resolve_source_path(uid)
+
+	return _report(
+		"resolves .gatepp source UIDs",
+		resolved == "res://tests/live_test.gatepp"
+	)
 
 
 func _test_single_file_build() -> bool:
