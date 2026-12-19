@@ -107,12 +107,12 @@ func _test_single_file_build() -> bool:
 
 
 func _test_return_type_first_build() -> bool:
-	_write("return_type.gatepp", "func int calculate(value: int) {\\n\\treturn value\\n}")
+	_write("return_type.gatepp", "func int calculate(value: int) {\n\treturn value\n}")
 	var error := Builder.build_file(TEST_ROOT.path_join("return_type.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/return_type.gate"))
 	return _report(
 		"return-type-first syntax is integrated into the build pipeline",
-		error == OK and output == "func calculate(value: int) -> int:\\n\\treturn value\\n"
+		error == OK and output == "func calculate(value: int) -> int:\n\treturn value\n"
 	)
 
 
