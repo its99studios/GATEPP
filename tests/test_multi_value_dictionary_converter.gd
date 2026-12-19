@@ -257,7 +257,7 @@ func _expect_generated_invalid_mutations_are_rejected() -> bool:
 		push_error("FAIL: invalid mutation test could not convert source: %s" % result.get("message", ""))
 		return false
 	var script := GDScript.new()
-	script.source_code = "extends RefCounted\\n" + String(result["output"])
+	script.source_code = "extends RefCounted\n" + String(result["output"])
 	if script.reload() != OK:
 		push_error("FAIL: generated invalid-mutation script did not compile.")
 		return false
