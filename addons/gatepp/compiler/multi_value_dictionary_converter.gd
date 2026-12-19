@@ -18,7 +18,11 @@ static func convert(source: String) -> Dictionary:
 	if not bool(assignment_result.get("success", false)):
 		return assignment_result
 
-	var access_result := _convert_accesses(String(assignment_result["output"]))
+	var method_result := _convert_mutating_methods(String(assignment_result["output"]))
+	if not bool(method_result.get("success", false)):
+		return method_result
+
+	var access_result := _convert_accesses(String(method_result["output"]))
 	if not bool(access_result.get("success", false)):
 		return access_result
 
@@ -87,6 +91,146 @@ static func _convert_assignments(source: String) -> Dictionary:
 	if did_rewrite:
 		lines.append_array(_runtime_assignment_helpers())
 	return {"success": true, "output": "\n".join(lines)}
+
+
+## Routes mutating native Dictionary methods through validation helpers.
+## This pass intentionally handles direct, single-line calls on declared variables.
+static func _convert_mutating_methods(source: String) -> Dictionary:
+	var declarations := _get_multi_value_declarations(source)
+	if declarations.is_empty():
+		return {"success": true, "output": source}
+
+	var lines := source.split("\n", true)
+	var did_rewrite := false
+	for line_index in range(lines.size()):
+		var code := _without_comment(lines[line_index])
+		var rewritten := ""
+		var cursor := 0
+		while cursor < code.length():
+			var receiver := ""
+			var method_name := ""
+			for variable_name in declarations:
+				for candidate in ["merge", "assign", "get_or_add"]:
+					var token := variable_name + "." + candidate + "("
+					if code.substr(cursor).begins_with(token):
+						var before := code.substr(0, cursor)
+						if before.is_empty() or not _is_identifier_character(before[before.length() - 1]):
+							receiver = variable_name
+							method_name = candidate
+							break
+				if not receiver.is_empty():
+					break
+			if receiver.is_empty():
+				rewritten += code[cursor]
+				cursor += 1
+				continue
+
+			var opening := cursor + receiver.length() + method_name.length() + 2
+			var closing := _find_matching_parenthesis(code, opening)
+			if closing < 0:
+				rewritten += code[cursor]
+				cursor += 1
+				continue
+			var args := _split_top_level(code.substr(opening + 1, closing - opening - 1))
+			var declaration: Dictionary = declarations[receiver]
+			var quoted_types := PackedStringArray()
+			for value_type in declaration["value_types"]:
+				quoted_types.append(_quote_string(String(value_type)))
+			var types_literal := "[%s]" % ", ".join(quoted_types)
+			var key_type := _quote_string(String(declaration["key_type"]))
+			var helper := ""
+			if method_name == "merge":
+				if args.size() < 1 or args.size() > 2:
+					return _error(line_index + 1, "merge() accepts a Dictionary and an optional overwrite flag.")
+				var overwrite := "false" if args.size() == 1 else args[1].strip_edges()
+				helper = "_gatepp_merge_multi_value_dictionary(%s, %s, %s, %s, %s)" % [receiver, args[0].strip_edges(), overwrite, types_literal, key_type]
+			elif method_name == "assign":
+				if args.size() != 1:
+					return _error(line_index + 1, "assign() accepts exactly one Dictionary.")
+				helper = "_gatepp_assign_multi_value_dictionary(%s, %s, %s, %s)" % [receiver, args[0].strip_edges(), types_literal, key_type]
+			else:
+				if args.size() != 2:
+					return _error(line_index + 1, "get_or_add() accepts a key and a default value.")
+				helper = "_gatepp_get_or_add_multi_value_entry(%s, %s, %s, %s, %s)" % [receiver, args[0].strip_edges(), args[1].strip_edges(), types_literal, key_type]
+			rewritten += helper
+			cursor = closing + 1
+			did_rewrite = true
+		var comment := lines[line_index].substr(code.length())
+		lines[line_index] = rewritten + comment
+
+	if did_rewrite:
+		lines.append_array(_runtime_mutation_helpers())
+	return {"success": true, "output": "\n".join(lines)}
+
+
+static func _find_matching_parenthesis(source: String, opening_index: int) -> int:
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	for index in range(opening_index, source.length()):
+		var character := source[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "\\"" or character == "'":
+			quote = character
+		elif character == "(":
+			depth += 1
+		elif character == ")":
+			depth -= 1
+			if depth == 0:
+				return index
+	return -1
+
+
+static func _runtime_mutation_helpers() -> PackedStringArray:
+	var helpers := _runtime_assignment_helpers()
+	helpers.append_array(PackedStringArray([
+		"",
+		"static func _gatepp_validate_multi_value_dictionary(source: Variant, expected_types: Array, expected_key_type: String) -> bool:",
+		"\tif not source is Dictionary:",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary mutation requires a Dictionary.\")",
+		"\t\treturn false",
+		"\tfor key in source:",
+		"\t\tif not _gatepp_matches_multi_value_type(key, expected_key_type):",
+		"\t\t\tpush_error(\"GATE++: Multi-value Dictionary key type mismatch. Expected %s.\" % expected_key_type)",
+		"\t\t\treturn false",
+		"\t\tvar values: Variant = source[key]",
+		"\t\tif not values is Array or values.size() != expected_types.size():",
+		"\t\t\tpush_error(\"GATE++: Multi-value Dictionary entry requires exactly %d value(s).\" % expected_types.size())",
+		"\t\t\treturn false",
+		"\t\tfor index in range(expected_types.size()):",
+		"\t\t\tif not _gatepp_matches_multi_value_type(values[index], String(expected_types[index])):",
+		"\t\t\t\tpush_error(\"GATE++: Multi-value Dictionary value %d has the wrong type; expected %s.\" % [index, expected_types[index]])",
+		"\t\t\t\treturn false",
+	"\treturn true",
+		"",
+		"static func _gatepp_merge_multi_value_dictionary(target: Dictionary, source: Variant, overwrite: bool, expected_types: Array, expected_key_type: String) -> void:",
+		"\tif _gatepp_validate_multi_value_dictionary(source, expected_types, expected_key_type):",
+		"\t\ttarget.merge(source, overwrite)",
+		"",
+		"static func _gatepp_assign_multi_value_dictionary(target: Dictionary, source: Variant, expected_types: Array, expected_key_type: String) -> void:",
+		"\tif _gatepp_validate_multi_value_dictionary(source, expected_types, expected_key_type):",
+		"\t\ttarget.assign(source)",
+		"",
+		"static func _gatepp_get_or_add_multi_value_entry(target: Dictionary, key: Variant, default_value: Variant, expected_types: Array, expected_key_type: String) -> Variant:",
+		"\tif not _gatepp_matches_multi_value_type(key, expected_key_type):",
+		"\t\tpush_error(\"GATE++: Multi-value Dictionary key type mismatch. Expected %s.\" % expected_key_type)",
+		"\t\treturn null",
+		"\tif target.has(key):",
+		"\t\treturn target[key]",
+		"\tvar candidate := {key: default_value}",
+		"\tif not _gatepp_validate_multi_value_dictionary(candidate, expected_types, expected_key_type):",
+		"\t\treturn null",
+		"\ttarget[key] = default_value",
+		"\treturn target[key]"
+	]))
+	return helpers
 
 
 static func _get_multi_value_declarations(source: String) -> Dictionary:
