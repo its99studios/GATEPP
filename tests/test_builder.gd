@@ -31,6 +31,7 @@ func _run() -> void:
 	failures += int(not _test_multi_class_build())
 	failures += int(not _test_multi_incremental_rebuild())
 	failures += int(not _test_multi_invalid_secondary_inheritance())
+	failures += int(not _test_multi_deleted_contributor())
 
 	_remove_test_directory()
 
@@ -316,6 +317,24 @@ func _test_multi_invalid_secondary_inheritance() -> bool:
 	return _report(
 		"@multi rejects inheritance declarations in secondary files",
 		error == ERR_PARSE_ERROR
+	)
+
+
+
+func _test_multi_deleted_contributor() -> bool:
+	var secondary := TEST_ROOT.path_join("multi/player_combat.gatepp")
+	var output_path := TEST_ROOT.path_join("gatepp_build/multi/player.gate")
+	if FileAccess.file_exists(secondary):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(secondary))
+	var result: Dictionary = Builder.build_all(TEST_ROOT, false)
+	var built: PackedStringArray = result.get("built", PackedStringArray())
+	var output := _read(output_path)
+	return _report(
+		"@multi rebuilds the primary output after a contributor is deleted",
+		bool(result.get("success", false))
+		and built.has(TEST_ROOT.path_join("multi/player.gatepp"))
+		and not output.contains("func attack():")
+		and output.contains("class_name MultiFixture")
 	)
 
 
