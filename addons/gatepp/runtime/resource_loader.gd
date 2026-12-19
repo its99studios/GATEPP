@@ -42,13 +42,24 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	if not FileAccess.file_exists(compiled_script_path):
 		return ERR_FILE_NOT_FOUND
 
-	var script := ResourceLoader.load(compiled_script_path, "GDScript", cache_mode) as GDScript
-	if script == null:
+	# Build the GDScript directly instead of recursively invoking
+	# ResourceLoader.load(). The nested load caches the generated .gd resource,
+	# then the outer load associates that same object with the .gatepp path.
+	# Giving the script its generated path before parsing preserves correct
+	# relative dependency resolution without creating a second cache entry.
+	var source_file := FileAccess.open(compiled_script_path, FileAccess.READ)
+	if source_file == null:
 		return ERR_CANT_OPEN
 
-	# Keep the generated script's own resource path intact. Changing its path
-	# after ResourceLoader has cached it under compiled_script_path leaves the
-	# cache key and the resource's path out of sync, leaking it at shutdown.
+	var script := GDScript.new()
+	script.resource_path = compiled_script_path
+	script.source_code = source_file.get_as_text()
+	source_file.close()
+
+	var reload_error := script.reload()
+	if reload_error != OK:
+		return reload_error
+
 	return script
 
 
