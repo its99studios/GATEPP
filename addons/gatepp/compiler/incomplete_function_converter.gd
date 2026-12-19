@@ -8,42 +8,42 @@ static func convert(source: String) -> String:
 	var edits: Array[Dictionary] = []
 
 	for function_index in range(lines.size()):
-		var original_line: String = lines[function_index]
-		var trimmed := original_line.strip_edges()
-		var incomplete_modifier := trimmed.begins_with("incomplete func ")
-		if incomplete_modifier:
-			var modifier_position := original_line.find("incomplete func ")
-			edits.append({
-				"index": function_index,
-				"line": original_line.erase(modifier_position, "incomplete ".length())
-			})
+	var original_line: String = lines[function_index]
+	var trimmed := original_line.strip_edges()
+	var incomplete_modifier := trimmed.begins_with("incomplete func ")
+	if incomplete_modifier:
+		var modifier_position := original_line.find("incomplete func ")
+		lines[function_index] = original_line.erase(modifier_position, "incomplete ".length())
 
-		if not (trimmed.begins_with("func ") or trimmed.begins_with("static func ") or incomplete_modifier):
-			continue
+	if not (trimmed.begins_with("func ") or trimmed.begins_with("static func ") or incomplete_modifier):
+		continue
 
-		var function_end := _find_function_end(lines, function_index)
-		if function_end <= function_index:
-			continue
+	var function_end := _find_function_end(lines, function_index)
+	if function_end <= function_index:
+		continue
 
-		var marker_index := -1
-		for body_index in range(function_index + 1, function_end):
-			if lines[body_index].strip_edges() == "...":
-				marker_index = body_index
-				break
+	var marker_index := -1
+	for body_index in range(function_index + 1, function_end):
+		if lines[body_index].strip_edges() == "...":
+			marker_index = body_index
+			break
 
-		if marker_index < 0 and not incomplete_modifier:
-			continue
+	if marker_index < 0 and not incomplete_modifier:
+		continue
 
-		var returns_void := _returns_void(lines, function_index, function_end)
-		var fallback := "pass" if returns_void else "return null"
-		var insertion_index := marker_index if marker_index >= 0 else function_end
-		var indentation := _body_indentation(lines, function_index, function_end)
-		var fallback_line := indentation + fallback
+	var returns_void := _returns_void(lines, function_index, function_end)
+	if not returns_void:
+		_set_return_type_to_variant(lines, function_index, function_end)
 
-		if marker_index >= 0:
-			edits.append({"index": marker_index, "line": fallback_line})
-		else:
-			edits.append({"index": insertion_index, "insert": fallback_line})
+	var fallback := "pass" if returns_void else "return null"
+	var insertion_index := marker_index if marker_index >= 0 else function_end
+	var indentation := _body_indentation(lines, function_index, function_end)
+	var fallback_line := indentation + fallback
+
+	if marker_index >= 0:
+		edits.append({"index": marker_index, "line": fallback_line})
+	else:
+		edits.append({"index": insertion_index, "insert": fallback_line})
 
 	# Apply edits from the bottom upward so line indices remain stable.
 	edits.sort_custom(
@@ -59,6 +59,69 @@ static func convert(source: String) -> String:
 			lines.insert(index, String(edit["insert"]))
 
 	return "\n".join(lines)
+
+
+static func _set_return_type_to_variant(
+	lines: PackedStringArray,
+	function_index: int,
+	function_end: int
+) -> void:
+	var declaration: String = lines[function_index]
+	var func_index := declaration.find("func ")
+	if func_index < 0:
+		return
+
+	var open_paren := declaration.find("(", func_index)
+	if open_paren < 0:
+		return
+
+	var head := declaration.substr(func_index + 5, open_paren - func_index - 5).strip_edges()
+	var separator := maxi(head.rfind(" "), head.rfind("\t"))
+	if separator >= 0:
+		var return_type := head.substr(0, separator).strip_edges()
+		if not return_type.is_empty() and return_type != "void":
+			var type_start := declaration.find(return_type, func_index + 5)
+			lines[function_index] = declaration.left(type_start) + "Variant" + declaration.substr(type_start + return_type.length())
+			return
+		if return_type == "void":
+			return
+
+	# Conventional GDScript return annotations may follow a multiline parameter list.
+	var header := ""
+	var close_index := -1
+	for line_index in range(function_index, function_end):
+		header += lines[line_index] + "\n"
+		var candidate := header.find(")")
+		if candidate >= 0:
+			close_index = candidate
+			break
+	if close_index < 0:
+		return
+
+	var return_marker := header.find("->", close_index)
+	if return_marker < 0:
+		return
+	var type_start_in_header := return_marker + 2
+	while type_start_in_header < header.length() and header[type_start_in_header] in [" ", "\t"]:
+		type_start_in_header += 1
+	var type_end_in_header := type_start_in_header
+	while type_end_in_header < header.length():
+		var character := header[type_end_in_header]
+		if character == ":" or character == "\n" or character == " " or character == "\t":
+			break
+		type_end_in_header += 1
+	var return_type := header.substr(type_start_in_header, type_end_in_header - type_start_in_header)
+	if return_type.is_empty() or return_type == "void":
+		return
+
+	var absolute_start := 0
+	for line_index in range(function_index, function_end):
+		var line_length := lines[line_index].length() + 1
+		if absolute_start <= type_start_in_header and type_start_in_header < absolute_start + line_length:
+			var local_start := type_start_in_header - absolute_start
+			lines[line_index] = lines[line_index].left(local_start) + "Variant" + lines[line_index].substr(local_start + return_type.length())
+			return
+		absolute_start += line_length
 
 
 static func _find_function_end(lines: PackedStringArray, function_index: int) -> int:
@@ -83,20 +146,22 @@ static func _find_function_end(lines: PackedStringArray, function_index: int) ->
 
 
 static func _returns_void(lines: PackedStringArray, function_index: int, function_end: int) -> bool:
-	var declaration := lines[function_index].strip_edges().trim_prefix("incomplete ")
-	var open_paren := declaration.find("(")
+	var declaration := lines[function_index].strip_edges()
+	var func_index := declaration.find("func ")
+	if func_index < 0:
+		return false
+	var open_paren := declaration.find("(", func_index)
 	if open_paren < 0:
 		return false
 
-	var prefix := declaration.substr(0, open_paren).strip_edges()
-	var tokens := prefix.split(" ", false)
-	var function_keyword_index := tokens.find("func")
-	if function_keyword_index >= 0 and tokens.size() > function_keyword_index + 2:
-		return tokens[function_keyword_index + 1] == "void"
+	var head := declaration.substr(func_index + 5, open_paren - func_index - 5).strip_edges()
+	var separator := maxi(head.rfind(" "), head.rfind("\t"))
+	if separator >= 0:
+		return head.substr(0, separator).strip_edges() == "void"
 
 	var header := ""
 	for line_index in range(function_index, function_end):
-		header += lines[line_index] + " "
+		header += lines[line_index] + "\n"
 		if header.contains(")"):
 			break
 	var close_paren := header.find(")")
@@ -147,7 +212,7 @@ static func _brace_delta(line: String) -> int:
 			continue
 		if character == "#":
 			break
-		if character == "\"" or character == "'":
+		if character == "\\"" or character == "'":
 			quote = character
 		elif character == "{":
 			depth += 1
