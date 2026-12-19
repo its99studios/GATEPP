@@ -28,6 +28,7 @@ func _run() -> void:
 	failures += int(not _test_recognized_extensions())
 	failures += int(not _test_disabled_state())
 	failures += int(not _test_active_type_handling())
+	failures += int(not _test_compiled_path_mapping())
 	failures += int(not _test_resource_type_without_output())
 	failures += int(not _test_missing_output())
 	failures += int(not _test_successful_load())
@@ -71,6 +72,13 @@ func _test_active_type_handling() -> bool:
 		and not _loader._handles_type(&"Texture2D")
 	)
 	return _report("claims only supported resource types while active", passed)
+
+
+func _test_compiled_path_mapping() -> bool:
+	return _report(
+		"maps .gatepp sources to the generated .gd path",
+		_loader._compiled_script_path(SOURCE_PATH) == _generated_path.get_basename() + ".gd"
+	)
 
 
 func _test_resource_type_without_output() -> bool:
@@ -118,7 +126,7 @@ func _test_successful_load() -> bool:
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var script := result as GDScript
-	var passed := false
+	var passed := _loader._get_resource_type(SOURCE_PATH) == "GDScript"
 
 	if script != null:
 		var instance := script.new()
