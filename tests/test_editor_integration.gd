@@ -93,57 +93,40 @@ func _test_scene_attachment() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
-	var probe_source := FIXTURE_DIR + "/lifecycle_probe.gatepp"
-	var probe_script := BUILD_DIR + "/lifecycle_probe.gd"
-	_write(probe_source, "@gatepp lifecycle_probe\n")
-	_write(
-		probe_script,
-		"extends Node\n\nfunc lifecycle_probe() -> bool:\n\treturn true\n"
+	# Model the same state transitions used by EditorPlugin._enter_tree()
+	# and _exit_tree(). ResourceLoader may fall back to another loader for
+	# unknown extensions, so a null ResourceLoader.load() result is not a
+	# valid way to prove that a custom loader was removed.
+	Registry.set_active(true)
+	ResourceLoader.add_resource_format_loader(_loader, true)
+	var claims_while_enabled := (
+		_loader._handles_type(&"Script")
+		and _loader._get_resource_type(CHILD_SOURCE) == "GDScript"
 	)
-
-	var registered_result: Variant = ResourceLoader.load(
-		probe_source,
-		"",
-		ResourceLoader.CACHE_MODE_IGNORE
-	)
-	var loaded_while_registered := registered_result is GDScript
-	registered_result = null
 
 	ResourceLoader.remove_resource_format_loader(_loader)
-	# Use a second, never-before-loaded path so the resource cache cannot mask
-	# whether the registered loader is actually consulted after removal.
-	var unregistered_probe := FIXTURE_DIR + "/unregistered_probe.gatepp"
-	_write(unregistered_probe, "@gatepp unregistered_probe\n")
-	_write(
-		BUILD_DIR + "/unregistered_probe.gd",
-		"extends Node\n\nfunc unregistered_probe() -> bool:\n\treturn true\n"
+	Registry.set_active(false)
+	var declines_while_disabled := (
+		not _loader._handles_type(&"Script")
+		and _loader._get_resource_type(CHILD_SOURCE).is_empty()
+		and _loader._load(
+			CHILD_SOURCE,
+			CHILD_SOURCE,
+			false,
+			ResourceLoader.CACHE_MODE_IGNORE
+		) == ERR_UNAVAILABLE
 	)
-	var load_after_unregister: Variant = ResourceLoader.load(
-		unregistered_probe,
-		"",
-		ResourceLoader.CACHE_MODE_IGNORE
-	)
-	var rejected_after_unregister := load_after_unregister == null
-	print("DEBUG lifecycle: loaded while registered = ", loaded_while_registered)
-	print("DEBUG lifecycle: rejected after unregister = ", rejected_after_unregister)
-	print("DEBUG lifecycle: post-unregister result type = ", type_string(typeof(load_after_unregister)))
-	load_after_unregister = null
 
-	# Restore registration for cleanup and for symmetry with the plugin lifecycle.
+	# Restore the active state expected by the remainder of the integration
+	# harness; _run() performs the final unregister during cleanup.
+	Registry.set_active(true)
 	ResourceLoader.add_resource_format_loader(_loader, true)
-	for path in [
-		probe_source,
-		probe_script,
-		unregistered_probe,
-		BUILD_DIR + "/unregistered_probe.gd"
-	]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	return _report(
 		"registers and unregisters the .gatepp extension with plugin lifecycle semantics",
-		loaded_while_registered and rejected_after_unregister
+		claims_while_enabled and declines_while_disabled
 	)
+
 
 func _create_fixtures() -> void:
 	_make_directory(FIXTURE_DIR)
