@@ -47,13 +47,13 @@ static func _convert_accesses(source: String) -> Dictionary:
 				rewritten += character
 				if escaped:
 					escaped = false
-				elif character == "\\\\":
+				elif character == "\\":
 					escaped = true
 				elif character == quote:
 					quote = ""
 				cursor += 1
 				continue
-			if character == "\\\"" or character == "'":
+			if character == "\"" or character == "'":
 				quote = character
 				rewritten += character
 				cursor += 1
@@ -128,12 +128,12 @@ static func _find_matching_bracket(source: String, opening_index: int) -> int:
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
 			continue
-		if character == "\\\"" or character == "'":
+		if character == "\"" or character == "'":
 			quote = character
 		elif character == "[":
 			depth += 1
@@ -146,8 +146,6 @@ static func _find_matching_bracket(source: String, opening_index: int) -> int:
 
 static func _is_identifier_character(character: String) -> bool:
 	return character == "_" or (character >= "a" and character <= "z") or (character >= "A" and character <= "Z") or (character >= "0" and character <= "9")
-
-
 
 
 static func _validate_annotations(source: String) -> Dictionary:
