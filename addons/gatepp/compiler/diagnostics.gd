@@ -2,7 +2,7 @@
 class_name GATEPPDiagnostics
 extends RefCounted
 
-## Structured diagnostics from GATE++'s source-to-source conversion passes.
+## Structured diagnostics from GATE++ conversion and GATE compilation.
 ##
 ## Positions are one-based and refer to original .gatepp source files. When
 ## analyzing an @multi class, callers may provide Builder's line_origins map.
@@ -10,9 +10,15 @@ const SOURCE := "gatepp"
 const SEVERITY_ERROR := 1
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
+const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
+const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
-const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
+const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
+const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
+const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 
 
 static func of_text(
@@ -43,8 +49,87 @@ static func of_text(
 	result = AutoinitConverter.convert(source)
 	if not _succeeded(result):
 		return _one_diagnostic(result, source_path, origins, "autoinit")
+	converted = String(result.get("output", ""))
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
 
-	return []
+	converted = AccessModifierConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	converted = IncompleteFunctionConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	converted = FunctionConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	var block_converter := BlockConverter.new()
+	converted = block_converter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	converted = StrictEqualityConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	var gate_path := Builder.get_output_path(source_path, "res://")
+	if gate_path.is_empty():
+		gate_path = source_path.trim_suffix(".gatepp") + ".gate"
+
+	return _collect_compiler_diagnostics(source, source_path, origins)
+
+
+static func _collect_compiler_diagnostics(
+	gate_source: String,
+	source_path: String,
+	line_origins: Array
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var gate_path := Builder.get_output_path(source_path, "res://")
+	if gate_path.is_empty():
+		gate_path = source_path.trim_suffix(".gatepp") + ".gate"
+	for item in GateDiagnostics.compiled(gate_source, gate_path):
+		var diagnostic := _map_compiler_diagnostic(item, source_path, line_origins)
+		if diagnostic.is_empty():
+			continue
+		diagnostic["source"] = SOURCE
+		diagnostic["code"] = "GATE_COMPILER"
+		# The current .gate.map format maps lines, not columns. Do not present a
+		# generated-code column as if it were an exact .gatepp source column.
+		diagnostic["column"] = 1
+		diagnostic["message"] = String(item.get("message", "GATE compilation failed."))
+		var hint := String(item.get("hint", ""))
+		if hint != "":
+			diagnostic["hint"] = hint
+		out.append(diagnostic)
+	return out
+
+
+static func _map_compiler_diagnostic(
+	item: Dictionary,
+	default_path: String,
+	line_origins: Array
+) -> Dictionary:
+	var generated_line := int(item.get("line", 0))
+	if generated_line < 1 or generated_line > line_origins.size():
+		return {}
+	var origin: Variant = line_origins[generated_line - 1]
+	if not origin is Dictionary:
+		# Generated helper lines intentionally have no user-authored location.
+		return {}
+	var level := int(item.get("level", 1))
+	var severity := 1
+	if level == GateDiagnostics._severity(2):
+		severity = 2
+	elif level == GateDiagnostics._severity(3):
+		severity = 3
+	return {
+		"path": String(origin.get("source", default_path)),
+		"line": int(origin.get("line", generated_line)),
+		"severity": severity,
+	}
 
 
 static func _succeeded(result: Dictionary) -> bool:
