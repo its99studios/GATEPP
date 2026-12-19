@@ -183,7 +183,7 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		if String(found.get("fault", "")) != "":
 			return Protocol.failure(id, Protocol.INVALID_PARAMS, String(found.fault))
 		var path := String(found.path)
-		var source := _documents.text_of(path)
+		var source: String = _documents.text_of(path)
 		if method == "textDocument/completion":
 			return Protocol.result(id, {
 				"isIncomplete": false,
