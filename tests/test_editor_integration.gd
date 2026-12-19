@@ -26,9 +26,13 @@ func _run() -> void:
 
 	var failures := 0
 	failures += int(not _test_uid_reference())
+	_print_resource_diagnostics("after UID reference test")
 	failures += int(not _test_script_inheritance())
+	_print_resource_diagnostics("after inheritance test")
 	failures += int(not _test_scene_attachment())
+	_print_resource_diagnostics("after scene attachment test")
 	failures += int(not _test_loader_registration_lifecycle())
+	_print_resource_diagnostics("after loader lifecycle test")
 
 	Registry.set_active(false)
 	_remove_fixtures()
@@ -116,6 +120,32 @@ func _test_loader_registration_lifecycle() -> bool:
 		"enables and disables .gatepp resource handling with plugin lifecycle semantics",
 		claims_while_enabled and declines_while_disabled
 	)
+
+func _print_resource_diagnostics(stage: String) -> void:
+	print("RESOURCE DIAGNOSTICS: ", stage)
+	for path in [
+		BASE_SOURCE,
+		CHILD_SOURCE,
+		BUILD_DIR + "/base_fixture.gd",
+		BUILD_DIR + "/child_fixture.gd",
+		SCENE_PATH
+	]:
+		var cached := ResourceLoader.get_cached_ref(path)
+		if cached == null:
+			print("  ", path, ": not cached")
+		else:
+			print(
+				"  ",
+				path,
+				": cached type=",
+				cached.get_class(),
+				", resource_path=",
+				cached.resource_path,
+				", reference_count=",
+				cached.get_reference_count()
+			)
+		cached = null
+
 
 func _create_fixtures() -> void:
 	_make_directory(FIXTURE_DIR)
