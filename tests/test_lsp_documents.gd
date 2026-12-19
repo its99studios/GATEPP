@@ -37,11 +37,11 @@ func _test_document_overlay_lifecycle() -> bool:
 	var documents = Documents.new()
 	var uri := _uri("res://overlay.gatepp")
 	var opened := documents.open(uri, "var health = 100", 1)
-	var initial_ok := opened.fault == "" and documents.is_open(opened.path) and documents.text_of(opened.path) == "var health = 100"
+	var initial_ok: bool = opened.fault == "" and documents.is_open(opened.path) and documents.text_of(opened.path) == "var health = 100"
 	var changed := documents.change(uri, "var health = 200", 2)
-	var changed_ok := changed.fault == "" and documents.text_of(changed.path) == "var health = 200" and documents.version_of(changed.path) == 2
+	var changed_ok: bool = changed.fault == "" and documents.text_of(changed.path) == "var health = 200" and documents.version_of(changed.path) == 2
 	var closed := documents.close(uri)
-	var closed_ok := closed.fault == "" and not documents.is_open(closed.path)
+	var closed_ok: bool = closed.fault == "" and not documents.is_open(closed.path)
 	return _report("tracks unsaved document text through open, change and close", initial_ok and changed_ok and closed_ok)
 
 func _report(description: String, passed: bool) -> bool:
