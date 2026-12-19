@@ -256,8 +256,7 @@ func build(root: String = "res://") -> Dictionary:
 	var sig: String = registry.signature()
 	# Folds in every feature flag: flipping one changes what a file compiles to, so it
 	# has to invalidate every cache entry the way a registry change does.
-	var reg_sig: String = "%d:%d:%s:%s" % [sig.hash(), sig.length(), _shadowing_globals(registry),
-		GateFeatures.cache_key()]
+	var reg_sig: String = "%d:%d:%s" % [sig.hash(), sig.length(), _shadowing_globals(registry)]
 
 	var deferred: Dictionary = {}
 	_skipped_now = []
@@ -1244,7 +1243,9 @@ func compile_file(gate_path: String, registry = null, deferred = null, reg_sig: 
 	# Only a file with a directive is sensitive to the symbol table, so only that
 	# file's key moves when gate/compiler/defines changes.
 	var has_directive: bool = GatePreprocess.has_directive(src)
-	var h: String = "%d:%d:%s:%s:%s%d:%s%s" % [src.hash(), src.length(), reg_sig, chain,
+	var feature_overrides: Dictionary = GateFeatures.overrides_for_path(gate_path)
+	var file_reg_sig: String = reg_sig + ":" + GateFeatures.cache_key_for_path(gate_path)
+	var h: String = "%d:%d:%s:%s:%s%d:%s%s" % [src.hash(), src.length(), file_reg_sig, chain,
 		"t" if unit.begins_with(TAB) else "s", unit.length(), String(_dep_keys.get(gate_path, "")),
 		(":" + _defines_sig) if has_directive else ""]
 	if hashes.get(gate_path) == h and not unverified.has(gate_path) and _failed_at.get(gate_path, "") != h \
@@ -1322,7 +1323,8 @@ func compile_file(gate_path: String, registry = null, deferred = null, reg_sig: 
 	compiled_log.append(gate_path)
 	var compiler: GateCompiler = GateCompiler.new()
 	compiler.indent = unit
-	var res: GateCompiler._Result = compiler.compile(src, gate_path, registry, _defines)
+	var res: GateCompiler._Result = compiler.compile(src, gate_path, registry, _defines,
+		feature_overrides)
 
 	if not res.ok:
 		var told: PackedStringArray = PackedStringArray()
