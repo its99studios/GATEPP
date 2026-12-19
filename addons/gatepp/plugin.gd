@@ -5,6 +5,7 @@ const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
+const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -16,10 +17,14 @@ var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
+var _lsp_server: Node
 
 
 func _enter_tree() -> void:
+	_register_settings()
 	print("GATE++ enabled.")
+	_lsp_server = LSPServer.new()
+	add_child(_lsp_server)
 	Registry.set_active(true)
 	_install_error_annotations_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
@@ -42,6 +47,10 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _lsp_server != null:
+		remove_child(_lsp_server)
+		_lsp_server.free()
+		_lsp_server = null
 	set_process(false)
 	Registry.set_active(false)
 	if _error_annotation_export_plugin != null:
@@ -57,6 +66,21 @@ func _exit_tree() -> void:
 		_file_system.filesystem_changed.disconnect(_on_filesystem_changed)
 
 	print("GATE++ disabled.")
+
+
+func _register_settings() -> void:
+	const setting := "gatepp/lsp/port"
+	const default_port := 6105
+	if not ProjectSettings.has_setting(setting):
+		ProjectSettings.set_setting(setting, default_port)
+	ProjectSettings.set_initial_value(setting, default_port)
+	ProjectSettings.add_property_info({
+		"name": setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(setting, false)
 
 
 func _process(delta: float) -> void:
