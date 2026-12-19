@@ -123,7 +123,6 @@ func _test_successful_load() -> bool:
 	if script != null:
 		var instance := script.new()
 		passed = instance.get_test_value() == "GATE++ loader works"
-		instance.free()
 
 	return _report("loads and executes the generated GDScript", passed)
 
@@ -144,7 +143,6 @@ func _test_registered_resource_load() -> bool:
 	if resource != null:
 		var instance := resource.new()
 		passed = instance.get_test_value() == "GATE++ loader works"
-		instance.free()
 
 	return _report("loads .gatepp through Godot's ResourceLoader", passed)
 
