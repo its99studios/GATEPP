@@ -459,6 +459,93 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 		"success": failed.is_empty()
 }
 
+static func _collect_error_annotations(source_path: String, source_text: String) -> Array:
+	var annotations: Array = []
+	var lines := source_text.split("\n", true)
+	for function_index in range(lines.size()):
+		var declaration: String = lines[function_index].strip_edges()
+		if not (declaration.begins_with("func ") or declaration.begins_with("static func ")):
+			continue
+
+		var message_parts: Array[String] = []
+		var cursor := function_index - 1
+		while cursor >= 0:
+			var trimmed: String = lines[cursor].strip_edges()
+			if trimmed.is_empty():
+				cursor -= 1
+				continue
+			if not trimmed.begins_with("###"):
+				break
+			message_parts.push_front(trimmed.substr(3).strip_edges())
+			cursor -= 1
+
+		if message_parts.is_empty():
+			continue
+		annotations.append({
+			"source": source_path,
+			"start_line": function_index + 1,
+			"end_line": _function_end_line(lines, function_index),
+			"message": "\n".join(message_parts).strip_edges()
+		})
+	return annotations
+
+
+static func _function_end_line(lines: PackedStringArray, function_index: int) -> int:
+	var declaration: String = lines[function_index]
+	if _brace_delta(declaration) > 0:
+		var depth := 0
+		for line_index in range(function_index, lines.size()):
+			depth += _brace_delta(lines[line_index])
+			if line_index > function_index and depth <= 0:
+				return line_index + 1
+		return lines.size()
+
+	var function_indent := _indent_width(declaration)
+	for line_index in range(function_index + 1, lines.size()):
+		if lines[line_index].strip_edges().is_empty():
+			continue
+		if _indent_width(lines[line_index]) <= function_indent:
+			return line_index
+	return lines.size()
+
+
+static func _brace_delta(line: String) -> int:
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	for index in line.length():
+		var character: String = line[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "#":
+			break
+		if character == "\"" or character == "'":
+			quote = character
+		elif character == "{":
+			depth += 1
+		elif character == "}":
+			depth -= 1
+	return depth
+
+
+static func _indent_width(line: String) -> int:
+	var width := 0
+	for index in line.length():
+		if line[index] == "\t":
+			width += 1
+		elif line[index] == " ":
+			width += 1
+		else:
+			break
+	return width
+
+
 static func _relative_source_path(source_path: String, project_root: String) -> String:
 	var normalized_root := project_root.simplify_path().trim_suffix("/") + "/"
 	var normalized_source := source_path.simplify_path()
@@ -637,6 +724,7 @@ static func _write_source_map(
 	line_origins: Array
 ) -> Error:
 	var sources: Array = []
+	var annotations: Array = []
 	for source_path in source_files:
 		var source_file := FileAccess.open(source_path, FileAccess.READ)
 		if source_file == null:
@@ -647,6 +735,7 @@ static func _write_source_map(
 			"path": source_path,
 			"sha256": source_text.sha256_text()
 		})
+		annotations.append_array(_collect_error_annotations(source_path, source_text))
 
 	var output_lines := output.split("\n", true)
 	while line_origins.size() < output_lines.size():
@@ -661,7 +750,8 @@ static func _write_source_map(
 		"source_sha256": combined_source.sha256_text(),
 		"generated_sha256": output.sha256_text(),
 		"sources": sources,
-		"lines": line_origins
+		"lines": line_origins,
+		"annotations": annotations
 	}
 	var map_path := output_path + ".map"
 	var map_file := FileAccess.open(map_path, FileAccess.WRITE)
