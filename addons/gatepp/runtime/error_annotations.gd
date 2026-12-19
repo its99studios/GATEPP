@@ -12,8 +12,8 @@ class RuntimeLogger extends Logger:
 		_function: String,
 		file: String,
 		line: int,
-		code: String,
-		rationale: String,
+		_code: String,
+		_rationale: String,
 		_editor_notify: bool,
 		_error_type: int,
 		script_backtraces: Array[ScriptBacktrace]
@@ -248,9 +248,10 @@ static func _read_json(path: String) -> Dictionary:
 	var json := JSON.new()
 	var error := json.parse(file.get_as_text())
 	file.close()
-	if error != OK or not json.data is Dictionary:
+	var parsed: Variant = json.data
+	if error != OK or not (parsed is Dictionary):
 		return {}
-	return json.data
+	return parsed
 
 
 static func _read_text(path: String) -> String:
