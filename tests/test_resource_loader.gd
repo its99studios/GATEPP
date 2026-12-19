@@ -11,7 +11,7 @@ func get_test_value() -> String:
 	return "GATE++ loader works"
 """
 
-var _loader: ResourceFormatLoader
+var _loader: GATEPPResourceLoader
 var _generated_path := ""
 
 
