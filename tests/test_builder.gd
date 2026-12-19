@@ -135,7 +135,7 @@ func _test_access_modifier_build() -> bool:
 func _test_autoinit_build() -> bool:
 	_write(
 		"autoinit.gatepp",
-		"@autoinit(health: int, speed: float)\nextends CharacterBody2D\n\nvar health: int\nvar speed: float"
+		"extends CharacterBody2D\n@autoinit(health: int, speed: float)\n\nvar health: int\nvar speed: float"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("autoinit.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/autoinit.gate"))
