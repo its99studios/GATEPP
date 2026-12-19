@@ -119,9 +119,6 @@ func _create_fixtures() -> void:
 	_write(BASE_SOURCE, "extends Node\n")
 	_write(CHILD_SOURCE, "extends Node\n")
 	_write(SCENE_SOURCE, "extends Node\n")
-	_write(BASE_SOURCE + ".uid", "uid://")
-	_write(CHILD_SOURCE + ".uid", "uid://")
-	_write(SCENE_SOURCE + ".uid", "uid://")
 
 	_write(
 		BUILD_DIR + "/base_fixture.gd",
@@ -152,11 +149,9 @@ func _remove_fixtures() -> void:
 	for path in [
 		SCENE_PATH,
 		BASE_SOURCE,
-		BASE_SOURCE + ".uid",
 		CHILD_SOURCE,
 		CHILD_SOURCE + ".uid",
 		SCENE_SOURCE,
-		SCENE_SOURCE + ".uid",
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
 		BUILD_DIR + "/scene_fixture.gd"
