@@ -135,11 +135,11 @@ func _test_access_modifier_build() -> bool:
 func _test_autoinit_build() -> bool:
 	_write(
 		"autoinit.gatepp",
-		"@autoinit(health: int, speed: float)\\nextends CharacterBody2D\\n\\nvar health: int\\nvar speed: float"
+		"@autoinit(health: int, speed: float)\nextends CharacterBody2D\n\nvar health: int\nvar speed: float"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("autoinit.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/autoinit.gate"))
-	var expected := "extends CharacterBody2D\\n\\nfunc _init(health: int, speed: float):\\n\\tself.health = health\\n\\tself.speed = speed\\n\\nvar health: int\\nvar speed: float"
+	var expected := "extends CharacterBody2D\n\nfunc _init(health: int, speed: float):\n\tself.health = health\n\tself.speed = speed\n\nvar health: int\nvar speed: float"
 	return _report(
 		"@autoinit is integrated into the build pipeline",
 		error == OK and output == expected
