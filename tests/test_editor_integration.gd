@@ -23,7 +23,6 @@ func _run() -> void:
 	_loader = Loader.new()
 	_create_fixtures()
 	Registry.set_active(true)
-	ResourceLoader.add_resource_format_loader(_loader, true)
 
 	var failures := 0
 	failures += int(not _test_uid_reference())
@@ -31,7 +30,6 @@ func _run() -> void:
 	failures += int(not _test_scene_attachment())
 	failures += int(not _test_loader_registration_lifecycle())
 
-	ResourceLoader.remove_resource_format_loader(_loader)
 	Registry.set_active(false)
 	_remove_fixtures()
 
@@ -93,18 +91,14 @@ func _test_scene_attachment() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
-	# Model the same state transitions used by EditorPlugin._enter_tree()
-	# and _exit_tree(). ResourceLoader may fall back to another loader for
-	# unknown extensions, so a null ResourceLoader.load() result is not a
-	# valid way to prove that a custom loader was removed.
+	# GDScript ResourceFormatLoader classes are registered automatically by
+	# Godot. The plugin lifecycle only toggles whether GATE++ claims resources.
 	Registry.set_active(true)
-	ResourceLoader.add_resource_format_loader(_loader, true)
 	var claims_while_enabled := (
 		_loader._handles_type(&"Script")
 		and _loader._get_resource_type(CHILD_SOURCE) == "GDScript"
 	)
 
-	ResourceLoader.remove_resource_format_loader(_loader)
 	Registry.set_active(false)
 	var declines_while_disabled: bool = (
 		not _loader._handles_type(&"Script")
@@ -117,16 +111,11 @@ func _test_loader_registration_lifecycle() -> bool:
 		) == ERR_UNAVAILABLE
 	)
 
-	# Restore the active state expected by the remainder of the integration
-	# harness; _run() performs the final unregister during cleanup.
 	Registry.set_active(true)
-	ResourceLoader.add_resource_format_loader(_loader, true)
-
 	return _report(
-		"registers and unregisters the .gatepp extension with plugin lifecycle semantics",
+		"enables and disables .gatepp resource handling with plugin lifecycle semantics",
 		claims_while_enabled and declines_while_disabled
 	)
-
 
 func _create_fixtures() -> void:
 	_make_directory(FIXTURE_DIR)
