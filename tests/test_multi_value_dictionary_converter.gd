@@ -90,6 +90,7 @@ func _run() -> void:
 
 	failures += int(not _expect_generated_script_runs())
 	failures += int(not _expect_generated_dictionary_methods_work())
+	failures += int(not _expect_generated_mutation_methods_work())
 
 	if failures == 0:
 		print("GATE++ multi-value dictionaries: converter tests passed.")
@@ -193,4 +194,37 @@ func _expect_generated_dictionary_methods_work() -> bool:
 		print("PASS: values, keys, iteration, get, duplicate, erase, and clear")
 		return true
 	push_error("FAIL: compatible dictionary methods did not preserve multi-value entries.")
+	return false
+
+
+
+func _expect_generated_mutation_methods_work() -> bool:
+	var source := "var players: Dictionary[String: int, String] = {}\n"
+	source += "func exercise_mutations() -> bool:\n"
+	source += "\tplayers.merge({\"Harley\": [120, \"Knight\"], \"Mira\": [80, \"Mage\"]})\n"
+	source += "\tif players.get_or_add(\"Harley\", [0, \"Unknown\"]) != [120, \"Knight\"]:\n"
+	source += "\t\treturn false\n"
+	source += "\tif players.get_or_add(\"Troy\", [60, \"Rogue\"]) != [60, \"Rogue\"]:\n"
+	source += "\t\treturn false\n"
+	source += "\tvar replacement: Dictionary = {\"Ellie\": [95, \"Archer\"]}\n"
+	source += "\tplayers.assign(replacement)\n"
+	source += "\treturn players.size() == 1 and players[\"Ellie\"] == [95, \"Archer\"]\n"
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		push_error("FAIL: mutation methods test could not convert source: %s" % result.get("message", ""))
+		return false
+	var output := String(result["output"])
+	if not output.contains("_gatepp_merge_multi_value_dictionary") or not output.contains("_gatepp_assign_multi_value_dictionary") or not output.contains("_gatepp_get_or_add_multi_value_entry"):
+		push_error("FAIL: mutating Dictionary methods were not routed through validation helpers.")
+		return false
+	var script := GDScript.new()
+	script.source_code = "extends RefCounted\n" + output
+	if script.reload() != OK:
+		push_error("FAIL: generated mutation-method script did not compile.")
+		return false
+	var instance: RefCounted = script.new()
+	if bool(instance.call("exercise_mutations")):
+		print("PASS: merge, assign, and get_or_add preserve multi-value entries")
+		return true
+	push_error("FAIL: multi-value Dictionary mutation methods returned unexpected results.")
 	return false
