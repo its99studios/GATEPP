@@ -88,7 +88,7 @@ static func get_output_path(source_path: String, project_root: String) -> String
 static func _get_multi_group(source_path: String, project_root: String) -> Dictionary:
 	var source_file := FileAccess.open(source_path, FileAccess.READ)
 	if source_file == null:
-		return {"success": false, "error": "Could not read source file: %s" % source_path}
+		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
 	var source_text := source_file.get_as_text()
 	source_file.close()
 
