@@ -102,22 +102,14 @@ static func resolve_annotation(gd_path: String, gd_line: int) -> String:
 		return ""
 
 	var gate_path := String(gd_map.get("source", ""))
-	if gate_path.is_empty() or not FileAccess.file_exists(gate_path):
+	if gate_path.is_empty():
 		return ""
-	var gate_text := _read_text(gate_path)
-	if gate_text.is_empty():
-		return ""
-	if String(gd_map.get("source_sha256", "")) != gate_text.sha256_text():
-		return ""
-
 	var gate_map := _read_json(gate_path + ".map")
 	if gate_map.is_empty() or int(gate_map.get("version", 0)) != 1:
 		return ""
 	if String(gate_map.get("generated", "")) != gate_path:
 		return ""
-	if String(gate_map.get("generated_sha256", "")) != gate_text.sha256_text():
-		return ""
-	if not _source_files_are_current(gate_map.get("sources", [])):
+	if String(gd_map.get("source_sha256", "")) != String(gate_map.get("generated_sha256", "")):
 		return ""
 
 	var gate_lines: Variant = gate_map.get("lines")
@@ -131,118 +123,28 @@ static func resolve_annotation(gd_path: String, gd_line: int) -> String:
 	var source_line := int(origin.get("line", 0))
 	if source_path.is_empty() or source_line < 1:
 		return ""
-	if not FileAccess.file_exists(source_path):
+	return _annotation_from_map(gate_map.get("annotations", []), source_path, source_line)
+
+
+static func _annotation_from_map(annotations: Variant, source_path: String, source_line: int) -> String:
+	if not (annotations is Array):
 		return ""
-	return _annotation_for_source_line(_read_text(source_path), source_line)
-
-
-static func _source_files_are_current(sources: Variant) -> bool:
-	if not (sources is Array) or sources.is_empty():
-		return false
-	for source in sources:
-		if not (source is Dictionary):
-			return false
-		var path := String(source.get("path", ""))
-		if path.is_empty() or not FileAccess.file_exists(path):
-			return false
-		if String(source.get("sha256", "")) != _read_text(path).sha256_text():
-			return false
-	return true
-
-
-static func _annotation_for_source_line(source: String, source_line: int) -> String:
-	var lines := source.split("\n", true)
-	if source_line < 1 or source_line > lines.size():
-		return ""
-
-	var target_index := source_line - 1
-	var target_indent := _indent_width(lines[target_index])
-	var function_index := -1
-	for index in range(target_index, -1, -1):
-		var trimmed: String = lines[index].strip_edges()
-		if not (trimmed.begins_with("func ") or trimmed.begins_with("static func ")):
+	var best_start := -1
+	var best_message := ""
+	for annotation in annotations:
+		if not (annotation is Dictionary):
 			continue
-		if index == target_index:
-			function_index = index
-			break
-		var function_indent := _indent_width(lines[index])
-		if _function_contains_line(lines, index, target_index, function_indent, target_indent):
-			function_index = index
-			break
-
-	if function_index < 0:
-		return ""
-
-	var annotation_parts: Array[String] = []
-	var cursor := function_index - 1
-	while cursor >= 0:
-		var trimmed: String = lines[cursor].strip_edges()
-		if trimmed.is_empty():
-			cursor -= 1
+		if String(annotation.get("source", "")) != source_path:
 			continue
-		if not trimmed.begins_with("###"):
-			break
-		annotation_parts.push_front(trimmed.substr(3).strip_edges())
-		cursor -= 1
-
-	if annotation_parts.is_empty():
-		return ""
-	return "\n".join(annotation_parts).strip_edges()
-
-
-static func _function_contains_line(
-	lines: PackedStringArray,
-	function_index: int,
-	target_index: int,
-	function_indent: int,
-	target_indent: int
-) -> bool:
-	var declaration: String = lines[function_index]
-	if _brace_delta(declaration) > 0:
-		var depth := 0
-		for index in range(function_index, target_index + 1):
-			depth += _brace_delta(lines[index])
-			if index == target_index:
-				return depth > 0
-		return false
-	return target_indent > function_indent
-
-
-static func _brace_delta(line: String) -> int:
-	var depth := 0
-	var quote := ""
-	var escaped := false
-	for index in line.length():
-		var character: String = line[index]
-		if not quote.is_empty():
-			if escaped:
-				escaped = false
-			elif character == "\\":
-				escaped = true
-			elif character == quote:
-				quote = ""
+		var start_line := int(annotation.get("start_line", 0))
+		var end_line := int(annotation.get("end_line", 0))
+		if start_line < 1 or end_line < start_line:
 			continue
-		if character == "#":
-			break
-		if character == "\"" or character == "'":
-			quote = character
-		elif character == "{":
-			depth += 1
-		elif character == "}":
-			depth -= 1
-	return depth
-
-
-static func _indent_width(line: String) -> int:
-	var width := 0
-	for index in line.length():
-		if line[index] == "\t":
-			width += 1
-		elif line[index] == " ":
-			width += 1
-		else:
-			break
-	return width
+		if source_line < start_line or source_line > end_line or start_line < best_start:
+			continue
+		best_start = start_line
+		best_message = String(annotation.get("message", ""))
+	return best_message
 
 
 static func _read_json(path: String) -> Dictionary:
