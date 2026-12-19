@@ -18,7 +18,16 @@ class RuntimeLogger extends Logger:
 		_error_type: int,
 		script_backtraces: Array[ScriptBacktrace]
 	) -> void:
-		_owner.call_deferred("_handle_error", file, line, script_backtraces)
+		var frames: Array[Dictionary] = []
+		for backtrace in script_backtraces:
+			if backtrace.get_language_name() != "GDScript":
+				continue
+			for frame_index in backtrace.get_frame_count():
+				frames.append({
+					"file": backtrace.get_frame_file(frame_index),
+					"line": backtrace.get_frame_line(frame_index)
+				})
+		_owner.call_deferred("_handle_error", file, line, frames)
 
 	func _log_message(_message: String, _error: bool) -> void:
 		pass
@@ -42,21 +51,18 @@ func _exit_tree() -> void:
 func _handle_error(
 	file: String,
 	line: int,
-	script_backtraces: Array[ScriptBacktrace]
+	frames: Array[Dictionary]
 ) -> void:
 	var locations: Array[Dictionary] = []
 	if not file.is_empty() and line > 0:
 		locations.append({"file": file, "line": line})
 
-	for backtrace in script_backtraces:
-		if backtrace.get_language_name() != "GDScript":
+	for frame in frames:
+		var frame_file := String(frame.get("file", ""))
+		var frame_line := int(frame.get("line", 0))
+		if frame_file.is_empty() or frame_line <= 0:
 			continue
-		for frame_index in backtrace.get_frame_count():
-			var frame_file := backtrace.get_frame_file(frame_index)
-			var frame_line := backtrace.get_frame_line(frame_index)
-			if frame_file.is_empty() or frame_line <= 0:
-				continue
-			locations.append({"file": frame_file, "line": frame_line})
+		locations.append({"file": frame_file, "line": frame_line})
 
 	for location in locations:
 		var annotation := resolve_annotation(
