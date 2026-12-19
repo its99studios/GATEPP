@@ -139,3 +139,20 @@ func increase(amount: int) -> void {
 ```
 
 Curly braces are supported as an alternative to indentation-based blocks.
+
+
+# Tests
+
+Run the complete headless test suite from the repository root:
+
+```sh
+bash tests/run_tests.sh
+```
+
+If your Godot executable is named differently, set `GODOT_BIN`:
+
+```sh
+GODOT_BIN=godot-mono bash tests/run_tests.sh
+```
+
+The runner executes the block converter, builder, and resource loader test suites. Each suite exits with a non-zero status when a test fails.
