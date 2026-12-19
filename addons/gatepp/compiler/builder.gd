@@ -327,6 +327,13 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 		processed_groups[primary] = true
 
 		var group_unchanged := true
+		var group_relatives := PackedStringArray()
+		for member in group_files:
+			group_relatives.append(_relative_source_path(member, project_root))
+		var group_cache_key := "__multi_group__/" + _relative_source_path(primary, project_root)
+		var group_membership_hash := "\n".join(group_relatives).sha256_text()
+		if bool(group.get("is_multi", false)) and previous_hashes.get(group_cache_key, "") != group_membership_hash:
+			group_unchanged = false
 		for member in group_files:
 			var member_relative := _relative_source_path(member, project_root)
 			var member_hash := FileAccess.get_md5(member)
@@ -340,6 +347,8 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				var member_relative := _relative_source_path(member, project_root)
 				current_hashes[member_relative] = FileAccess.get_md5(member)
 				unchanged.append(member)
+			if bool(group.get("is_multi", false)):
+				current_hashes[group_cache_key] = group_membership_hash
 			continue
 
 		var error := build_file(primary, project_root, report_errors)
@@ -348,6 +357,8 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				var member_relative := _relative_source_path(member, project_root)
 				current_hashes[member_relative] = FileAccess.get_md5(member)
 				built.append(member)
+			if bool(group.get("is_multi", false)):
+				current_hashes[group_cache_key] = group_membership_hash
 		else:
 			for member in group_files:
 				var member_relative := _relative_source_path(member, project_root)
