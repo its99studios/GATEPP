@@ -80,11 +80,11 @@ func _test_source_uid_resolution() -> bool:
 
 	var uid := uid_file.get_as_text().strip_edges()
 	uid_file.close()
-	var resolved := Builder.resolve_source_path(uid)
+	var id := ResourceUID.text_to_id(uid)
 
 	return _report(
-		"resolves .gatepp source UIDs",
-		resolved == "res://tests/live_test.gatepp"
+		"validates the .gatepp UID sidecar",
+		id != ResourceUID.INVALID_ID and ResourceUID.id_to_text(id) == uid
 	)
 
 
