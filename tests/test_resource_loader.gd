@@ -174,16 +174,25 @@ func _test_successful_load() -> bool:
 
 func _test_registered_resource_load() -> bool:
 	Registry.set_active(true)
-	var resource := ResourceLoader.load(
+	var resource: GDScript = ResourceLoader.load(
 		SOURCE_PATH,
 		"GDScript",
 		ResourceLoader.CACHE_MODE_IGNORE
 	) as GDScript
 
 	var passed := false
+	var instance: Variant = null
 	if resource != null:
-		var instance: Variant = resource.new()
+		instance = resource.new()
 		passed = instance.get_test_value() == "GATE++ loader works"
+
+	print("Registered resource path: ", resource.resource_path if resource != null else "<null>")
+	print("Source cached: ", ResourceLoader.has_cached(SOURCE_PATH))
+	print("Generated script cached: ", ResourceLoader.has_cached(_generated_script_path))
+
+	instance = null
+	resource = null
+	print("Released registered instance and resource references.")
 
 	return _report("loads .gatepp through Godot's ResourceLoader", passed)
 
