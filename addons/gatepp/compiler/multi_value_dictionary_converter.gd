@@ -111,7 +111,7 @@ static func _convert_mutating_methods(source: String) -> Dictionary:
 			var method_name := ""
 			for variable_name in declarations:
 				for candidate in ["merge", "assign", "get_or_add"]:
-					var token := variable_name + "." + candidate + "("
+					var token: String = str(variable_name) + "." + str(candidate) + "("
 					if code.substr(cursor).begins_with(token):
 						var before := code.substr(0, cursor)
 						if before.is_empty() or not _is_identifier_character(before[before.length() - 1]):
