@@ -334,6 +334,15 @@ func _test_editor_source_cache_identity() -> bool:
 	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
 	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
 
+	print("EDITOR SOURCE CACHE DIAGNOSTICS:")
+	print("  cache_before_save=", cache_before_save)
+	print("  save_error=", error_string(save_error), " (", save_error, ")")
+	print("  cache_after_save=", cache_after_save)
+	print("  saved_source_matches=", saved_source_matches)
+	print("  source_script_class=", source_script.get_class())
+	print("  source_script_attached_script_matches=", source_script.get_script() == SourceScript)
+	print("  source_script_path=", source_script.resource_path)
+
 	source_script = null
 	language = null
 	SourceRegistry.set_active(false)
