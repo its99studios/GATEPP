@@ -9,11 +9,13 @@ extends RefCounted
 
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+const Highlighter := preload("res://addons/gatepp/editor/highlighter.gd")
 
 const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
 
 var _language: ScriptLanguageExtension
 var _script_editor: ScriptEditor
+var _highlighter: EditorSyntaxHighlighter
 var _added_textfile_extension := false
 var _attached := false
 
@@ -39,6 +41,9 @@ func attach() -> Error:
 		return error
 
 	_script_editor = EditorInterface.get_script_editor()
+	if _script_editor != null:
+		_highlighter = Highlighter.new()
+		_script_editor.register_syntax_highlighter(_highlighter)
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
@@ -53,6 +58,9 @@ func detach() -> void:
 	_attached = false
 	if _script_editor != null and _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.disconnect(_on_script_changed)
+	if _script_editor != null and _highlighter != null:
+		_script_editor.unregister_syntax_highlighter(_highlighter)
+	_highlighter = null
 	_script_editor = null
 	_remove_textfile_extension()
 
