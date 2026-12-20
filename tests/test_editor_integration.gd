@@ -334,7 +334,8 @@ func _test_editor_source_cache_identity() -> bool:
 	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
 	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
 
-	source_script.free()
+	source_script = null
+	language = null
 	SourceRegistry.set_active(false)
 	SourceRegistry.release()
 
