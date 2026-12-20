@@ -31,6 +31,7 @@ func attach() -> Error:
 	_add_textfile_extension()
 	var error := Engine.register_script_language(_language)
 	if error != OK:
+		_remove_textfile_extension()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
