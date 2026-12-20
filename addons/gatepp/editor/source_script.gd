@@ -12,6 +12,15 @@ const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 var _source_code: String = ""
 
 
+func _init() -> void:
+	Registry.script_made()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		Registry.script_gone()
+
+
 func _get_language() -> ScriptLanguage:
 	return Registry.language()
 
