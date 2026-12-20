@@ -75,6 +75,21 @@ func _exit_tree() -> void:
 	print("GATE++ disabled.")
 
 
+
+
+func _handles(object: Object) -> bool:
+	if object == null or object.get_class() != "TextFile":
+		return false
+	var resource := object as Resource
+	return resource.resource_path.get_extension().to_lower() == "gatepp"
+
+
+func _edit(object: Object) -> void:
+	if _source_editor_integration == null or not object is Resource:
+		return
+	_source_editor_integration.open_text_source((object as Resource).resource_path)
+
+
 func _register_settings() -> void:
 	const enabled_setting := "gatepp/lsp/enabled"
 	const default_enabled := false
