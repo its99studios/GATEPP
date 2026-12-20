@@ -6,6 +6,7 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
+const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -18,6 +19,7 @@ var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
+var _source_editor_integration: RefCounted
 
 
 func _enter_tree() -> void:
@@ -26,6 +28,8 @@ func _enter_tree() -> void:
 	_lsp_server = LSPServer.new()
 	add_child(_lsp_server)
 	Registry.set_active(true)
+	_source_editor_integration = SourceEditorIntegration.new()
+	_source_editor_integration.attach()
 	_install_error_annotations_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
@@ -53,6 +57,9 @@ func _exit_tree() -> void:
 		_lsp_server = null
 	set_process(false)
 	Registry.set_active(false)
+	if _source_editor_integration != null:
+		_source_editor_integration.detach()
+		_source_editor_integration = null
 	if _error_annotation_export_plugin != null:
 		remove_export_plugin(_error_annotation_export_plugin)
 		_error_annotation_export_plugin = null
