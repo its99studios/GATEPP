@@ -22,7 +22,22 @@ func _handles_type(type: StringName) -> bool:
 	return Registry.is_active() and type in [&"Script", &"GDScript", &"Resource"]
 
 
+func _recognize_path(path: String, type: StringName) -> bool:
+	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
+		return false
+
+	# In the editor, an untyped FileSystem open must fall through to Godot's
+	# TextFile route. Typed Script/GDScript requests still use the compiled
+	# resource loader, preserving Inspector assignment and preload().
+	if Engine.is_editor_hint():
+		return type in [&"Script", &"GDScript", &"Resource"]
+
+	return type.is_empty() or type in [&"Script", &"GDScript", &"Resource"]
+
+
 func _get_resource_type(path: String) -> String:
+	if Engine.is_editor_hint():
+		return ""
 	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
 		return ""
 
