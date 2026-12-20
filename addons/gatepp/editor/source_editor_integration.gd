@@ -63,8 +63,8 @@ func _on_script_changed(script: Script) -> void:
 
 	var script_language := script.get_language() as ScriptLanguageExtension
 	var language_name := script_language._get_name() if script_language != null else "<null>"
-	var script_class := script.get_script()
-	var script_class_path := script_class.resource_path if script_class != null else "<native>"
+	var script_class: Script = script.get_script()
+	var script_class_path: String = script_class.resource_path if script_class != null else "<native>"
 	print(
 		"GATE++ editor diagnostic: script_changed path=%s resource_class=%s language=%s script_class=%s"
 		% [script.resource_path, script.get_class(), language_name, script_class_path]
