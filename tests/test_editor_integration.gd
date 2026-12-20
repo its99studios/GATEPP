@@ -260,7 +260,7 @@ func _test_direct_gatepp_assignment() -> bool:
 
 	var node := Node.new()
 	node.set_script(script)
-	var direct_assignment_works := (
+	var direct_assignment_works: bool = (
 		node.get_script() == script
 		and node.direct_assignment_value() == "assigned through gatepp"
 		and script.resource_path == DIRECT_SOURCE
@@ -290,7 +290,7 @@ func _test_direct_gatepp_assignment() -> bool:
 		ResourceLoader.CACHE_MODE_IGNORE
 	) as PackedScene
 	var restored := reloaded_scene.instantiate() if reloaded_scene != null else null
-	var scene_round_trip_works := (
+	var scene_round_trip_works: bool = (
 		restored != null
 		and restored.get_script() != null
 		and restored.direct_assignment_value() == "assigned through gatepp"
