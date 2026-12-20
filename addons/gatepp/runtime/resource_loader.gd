@@ -11,6 +11,12 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
 
 func _get_recognized_extensions() -> PackedStringArray:
+	# Do not advertise .gatepp as a generally recognized resource extension
+	# inside the editor. EditorFileSystem otherwise prioritizes this loader
+	# over the TextFile Extensions setting, even when untyped loads are rejected.
+	# Typed Script/GDScript requests are still handled by _recognize_path().
+	if Engine.is_editor_hint():
+		return PackedStringArray()
 	return PackedStringArray(["gatepp"])
 
 
