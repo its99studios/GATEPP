@@ -195,9 +195,8 @@ func _debug_parse_stack_level_expression(_level: int, _expression: String,
 	return ""
 
 
-func _get_global_class_name(_path: String, _base_type: String,
-		_is_tool: bool) -> Dictionary:
-	return {}
+func _get_global_class_name(_path: String) -> Dictionary:
+	return {\n\t\t"name": "",\n\t\t"base_type": "",\n\t\t"icon_path": "",\n\t\t"is_abstract": false,\n\t\t"is_tool": false,\n\t}
 
 
 func _handles_global_class_type(_type: String) -> bool:
@@ -244,11 +243,11 @@ func _profiling_set_save_native_calls(_enable: bool) -> void:
 	pass
 
 
-func _profiling_get_accumulated_data(_info_array: Array) -> int:
+func _profiling_get_accumulated_data(_info_array: int, _info_max: int) -> int:
 	return 0
 
 
-func _profiling_get_frame_data(_info_array: Array) -> int:
+func _profiling_get_frame_data(_info_array: int, _info_max: int) -> int:
 	return 0
 
 
