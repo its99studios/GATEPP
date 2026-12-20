@@ -10,8 +10,11 @@ extends RefCounted
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 
+const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
+
 var _language: ScriptLanguageExtension
 var _script_editor: ScriptEditor
+var _added_textfile_extension := false
 var _attached := false
 
 
@@ -25,6 +28,7 @@ func attach() -> Error:
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
+	_add_textfile_extension()
 	var error := Engine.register_script_language(_language)
 	if error != OK:
 		Registry.set_active(false)
@@ -49,6 +53,7 @@ func detach() -> void:
 	if _script_editor != null and _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.disconnect(_on_script_changed)
 	_script_editor = null
+	_remove_textfile_extension()
 
 	Registry.set_active(false)
 	if _language != null and is_instance_valid(_language):
@@ -57,18 +62,14 @@ func detach() -> void:
 	Registry.release()
 
 
-func _on_script_changed(script: Script) -> void:
-	if script == null:
+func open_text_source(source_path: String) -> void:
+	if not _attached:
 		return
+	_show_source.call_deferred(source_path)
 
-	var script_class: Script = script.get_script()
-	var script_class_path: String = script_class.resource_path if script_class != null else "<native>"
-	print(
-		"GATE++ editor diagnostic: script_changed path=%s resource_class=%s script_class=%s"
-		% [script.resource_path, script.get_class(), script_class_path]
-	)
 
-	if script.get_script() == SourceScript:
+func _on_script_changed(script: Script) -> void:
+	if script == null or script.get_script() == SourceScript:
 		return
 
 	var source_path := script.resource_path
@@ -102,8 +103,22 @@ func _open_source(source_path: String, runtime_script: Script) -> void:
 			return
 		break
 
-	if not found_runtime_script:
+	if found_runtime_script:
+		_show_source(source_path)
+
+
+func _show_source(source_path: String) -> void:
+	if not _attached or not FileAccess.file_exists(source_path):
 		return
+
+	var editors: ScriptEditor = EditorInterface.get_script_editor()
+	if editors == null:
+		return
+
+	for open_script in editors.get_open_scripts():
+		if open_script.resource_path == source_path and open_script.get_script() == SourceScript:
+			EditorInterface.edit_script(open_script)
+			return
 
 	var source_file := FileAccess.open(source_path, FileAccess.READ)
 	if source_file == null:
@@ -112,12 +127,42 @@ func _open_source(source_path: String, runtime_script: Script) -> void:
 	var source_text := source_file.get_as_text()
 	source_file.close()
 
-	# Close the executable GDScript tab before opening the editor-only source
-	# object. Both objects expose the same resource_path, but only the runtime
-	# GDScript is present in ResourceLoader's cache.
+	# The source ScriptExtension deliberately uses only a path cache string.
+	# It must not replace the executable GDScript in ResourceLoader's cache.
 	editors.close_file(source_path)
 
 	var source_script := SourceScript.new() as Script
 	source_script.set_path_cache(source_path)
 	source_script.source_code = source_text
 	EditorInterface.edit_script(source_script)
+
+
+func _add_textfile_extension() -> void:
+	var settings := EditorInterface.get_editor_settings()
+	if settings == null:
+		return
+
+	var extensions := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING))
+	var entries := extensions.split(",", false)
+	for entry in entries:
+		if entry.strip_edges().to_lower() == "gatepp":
+			return
+
+	entries.append("gatepp")
+	settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
+	_added_textfile_extension = true
+
+
+func _remove_textfile_extension() -> void:
+	if not _added_textfile_extension:
+		return
+
+	var settings := EditorInterface.get_editor_settings()
+	if settings != null:
+		var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
+		for index in range(entries.size() - 1, -1, -1):
+			if entries[index].strip_edges().to_lower() == "gatepp":
+				entries.remove_at(index)
+		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
+
+	_added_textfile_extension = false
