@@ -226,6 +226,31 @@ incomplete func bool after_death():
 
 `...` and `incomplete` allow the editor to know a function isn't complete. If an incomplete function is called, it will return `null` (or nothing if the return type is `void`).
 
+## Parameter Type Groping
+```GDScript
+# GATE/GDScript
+func damage(amount: int, bonus: int, damage_type: String) -> void:
+	pass
+
+# GATE++
+func damage(amount, bonus: int, damage_type: String) -> void:
+	pass
+```
+
+If 2 or more neighboring parameters have the same type, you only need to declare the type once in the function.
+
+## BigInt Support
+```GDScript
+# GATE/GDScript
+var population: int = 9007199254740993
+
+#GATE++
+var population: BigInt = 9007199254740993123456789n
+var additional: int = 100
+var total: BigInt = population + additional
+```
+Unlike `int`, `BigInt` can store integers above 2<sup>63</sup> - 1. `BigInt` can theoretically store any integer, given enough memory. `BigInt` and `int` can be summed together, but `BigInt` cannot convert back to `int`.
+
 # Tests
 
 Run the complete headless test suite from the repository root:
