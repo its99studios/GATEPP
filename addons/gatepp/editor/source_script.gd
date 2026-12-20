@@ -42,7 +42,11 @@ func _reload(_keep_state: bool) -> Error:
 
 
 func _editor_can_reload_from_file() -> bool:
-	return true
+	# This ScriptExtension is an editor-only view, not a ResourceFormatLoader
+	# resource. Letting Resource.reload_from_file() handle it makes Godot call
+	# ResourceLoader.load() for .gatepp with no matching untyped loader.
+	# External source changes are handled by the editor integration instead.
+	return false
 
 
 func _can_instantiate() -> bool:
