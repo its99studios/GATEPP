@@ -320,7 +320,7 @@ func _test_editor_source_cache_identity() -> bool:
 	var original_text := FileAccess.get_file_as_string(DIRECT_SOURCE)
 	SourceRegistry.set_active(true)
 	var language := SourceRegistry.language()
-	if language == null or language.get_name() != "GATE++":
+	if language == null or language._get_name() != "GATE++":
 		SourceRegistry.set_active(false)
 		SourceRegistry.release()
 		return _report("creates the registered GATE++ editor source language", false)
