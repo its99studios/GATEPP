@@ -125,11 +125,24 @@ func _overrides_external_editor() -> bool:
 
 
 func _complete_code(_code: String, _path: String, _owner: Object) -> Dictionary:
-	return {}
+	return {
+		"result": OK,
+		"force": false,
+		"call_hint": "",
+		"options": [],
+	}
 
 
 func _lookup_code(_code: String, _symbol: String, _path: String, _owner: Object) -> Dictionary:
-	return {}
+	return {
+		"result": ERR_UNAVAILABLE,
+		"type": 0,
+		"script": null,
+		"class_name": "",
+		"class_member": "",
+		"class_path": "",
+		"location": 0,
+	}
 
 
 func _add_global_constant(_name: StringName, _value: Variant) -> void:
