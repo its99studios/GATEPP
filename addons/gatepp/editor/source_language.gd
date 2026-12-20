@@ -152,6 +152,10 @@ func _thread_exit() -> void:
 	pass
 
 
+func _debug_get_current_stack_info() -> Array[Dictionary]:
+	return []
+
+
 func _debug_get_error() -> String:
 	return ""
 
