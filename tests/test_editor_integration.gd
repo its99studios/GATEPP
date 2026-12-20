@@ -2,6 +2,8 @@ extends SceneTree
 
 const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
+const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
 
@@ -51,6 +53,8 @@ func _run() -> void:
 	_print_resource_diagnostics("after scene attachment test")
 	failures += int(not _test_direct_gatepp_assignment())
 	_print_resource_diagnostics("after direct .gatepp assignment test")
+	failures += int(not _test_editor_source_cache_identity())
+	_print_resource_diagnostics("after editor source cache identity test")
 	failures += int(not _test_loader_registration_lifecycle())
 	_print_resource_diagnostics("after loader lifecycle test")
 
@@ -303,6 +307,35 @@ func _test_direct_gatepp_assignment() -> bool:
 		"assigns .gatepp directly, then saves and reloads the scene using the source path",
 		direct_assignment_works and scene_references_source and scene_round_trip_works
 	)
+
+func _test_editor_source_cache_identity() -> bool:
+	var runtime_script := ResourceLoader.load(
+		DIRECT_SOURCE,
+		"GDScript",
+		ResourceLoader.CACHE_MODE_REUSE
+	) as GDScript
+	if runtime_script == null:
+		return _report("loads the executable resource before testing editor source identity", false)
+
+	var original_text := FileAccess.get_file_as_string(DIRECT_SOURCE)
+	SourceRegistry.set_active(true)
+	var source_script := SourceScript.new() as Script
+	source_script.set_path_cache(DIRECT_SOURCE)
+	source_script.source_code = original_text
+
+	var cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var save_error := ResourceSaver.save(source_script, DIRECT_SOURCE)
+	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
+
+	source_script.free()
+	SourceRegistry.set_active(false)
+
+	return _report(
+		"keeps the editor-only source script separate from the executable resource cache",
+		cache_before_save and save_error == OK and cache_after_save and saved_source_matches
+	)
+
 
 func _test_loader_registration_lifecycle() -> bool:
 	# GDScript ResourceFormatLoader classes are registered automatically by
