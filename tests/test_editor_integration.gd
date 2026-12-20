@@ -4,6 +4,7 @@ const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
 
@@ -329,10 +330,17 @@ func _test_editor_source_cache_identity() -> bool:
 	source_script.set_path_cache(DIRECT_SOURCE)
 	source_script.source_code = original_text
 
+	# This test runs in a bare SceneTree rather than an EditorPlugin session.
+	# Register the saver explicitly so the test exercises its behavior without
+	# relying on the editor's automatic global-class saver registration.
+	var source_saver := SourceSaver.new()
+	ResourceSaver.add_resource_format_saver(source_saver, true)
+
 	var cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
 	var save_error := ResourceSaver.save(source_script, DIRECT_SOURCE)
 	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
 	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
+	ResourceSaver.remove_resource_format_saver(source_saver)
 
 	print("EDITOR SOURCE CACHE DIAGNOSTICS:")
 	print("  cache_before_save=", cache_before_save)
