@@ -1,7 +1,7 @@
 @tool
 extends EditorSyntaxHighlighter
 
-## Syntax colours for `.gate`, in the user's own editor theme.
+## Syntax colours for `.gatepp`, in the user's own editor theme.
 ##
 ## Two layers. A `CodeHighlighter` on a detached `CodeEdit` does the work GDScript's
 ## own colours do - keywords, numbers, symbols, functions, members. The
@@ -18,7 +18,7 @@ extends EditorSyntaxHighlighter
 ## tracked separately, by a scan that only looks closely at lines containing a triple
 ## quote. That leaves a keystroke at well under a millisecond on the same files.
 ##
-## On top of that, a pass of GATE's own forms, which no keyword list can express:
+## On top of that, a pass of GATE++ forms, which no keyword list can express:
 ## type-first declarations, `T?`, `T[]`, f-strings, annotations, the names a file
 ## declares and the generic parameters they open. Those rewrite spans of the first
 ## layer's answer, and a leading-underscore name is dimmed towards the comment
@@ -28,13 +28,12 @@ extends EditorSyntaxHighlighter
 ## Every colour comes from `text_editor/theme/highlighting/*`. Nothing is hard-coded,
 ## and `generation` is bumped when the settings change so live instances rebuild.
 
-## GATE++-specific keywords. The same set the Prism grammar on the website uses, plus the
-## three it does not need: `final`, `when` and `enumerate`.
+## GATE++-specific declaration modifiers and function modifiers.
 const GATEPP_KEYWORDS: Array[String] = [
 	"incomplete", "public", "private", "pub", "priv",
 ]
 
-## GATE's lowercase type shorthands, exactly the set in SYNTAX.md section 2.
+## Lowercase Godot type shorthands.
 const SHORTHANDS: String = ("int|float|bool|str|i32|i64|f32|f64"
 	+ "|vec2i|vec2|vec3i|vec3|vec4i|vec4|rect2i|rect2|quat|xform2d|xform3d"
 	+ "|color|aabb|plane|basis|proj|nodepath|rid|sname|any")
@@ -200,7 +199,7 @@ func _rebuild() -> void:
 	_re_fstring = RegEx.create_from_string("\\bf(?=[\"'])")
 	_re_shorthand = RegEx.create_from_string("\\b(?:%s)\\b(?:\\[\\])*\\??" % SHORTHANDS)
 	_re_capitalised = RegEx.create_from_string("\\b[A-Z][A-Za-z_0-9]*(?:\\[\\])*\\??")
-	_re_gate_keyword = RegEx.create_from_string("\\b(?:%s)\\b" % "|".join(GATE_KEYWORDS))
+	_re_gate_keyword = RegEx.create_from_string("\\b(?:%s)\\b" % "|".join(GATEPP_KEYWORDS))
 	_re_dim = RegEx.create_from_string("\\b_[A-Za-z_0-9]*")
 	_re_declares = RegEx.create_from_string(
 		"(?m)^[ \\t]*(?:%s)[ \\t]+([A-Za-z_][A-Za-z_0-9]*)[ \\t]*(?:<([^>\\n]*)>)?" % DECLARES)
