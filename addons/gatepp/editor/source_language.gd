@@ -200,7 +200,13 @@ func _debug_parse_stack_level_expression(_level: int, _expression: String,
 
 
 func _get_global_class_name(_path: String) -> Dictionary:
-	return {\n\t\t"name": "",\n\t\t"base_type": "",\n\t\t"icon_path": "",\n\t\t"is_abstract": false,\n\t\t"is_tool": false,\n\t}
+	return {
+		"name": "",
+		"base_type": "",
+		"icon_path": "",
+		"is_abstract": false,
+		"is_tool": false,
+	}
 
 
 func _handles_global_class_type(_type: String) -> bool:
