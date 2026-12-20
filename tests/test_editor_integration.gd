@@ -319,6 +319,12 @@ func _test_editor_source_cache_identity() -> bool:
 
 	var original_text := FileAccess.get_file_as_string(DIRECT_SOURCE)
 	SourceRegistry.set_active(true)
+	var language := SourceRegistry.language()
+	if language == null or language.get_name() != "GATE++":
+		SourceRegistry.set_active(false)
+		SourceRegistry.release()
+		return _report("creates the registered GATE++ editor source language", false)
+
 	var source_script := SourceScript.new() as Script
 	source_script.set_path_cache(DIRECT_SOURCE)
 	source_script.source_code = original_text
@@ -330,6 +336,7 @@ func _test_editor_source_cache_identity() -> bool:
 
 	source_script.free()
 	SourceRegistry.set_active(false)
+	SourceRegistry.release()
 
 	return _report(
 		"keeps the editor-only source script separate from the executable resource cache",
