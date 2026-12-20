@@ -1,0 +1,265 @@
+@tool
+extends ScriptLanguageExtension
+
+## Minimal editor language registration for GATE++ source files.
+##
+## This first adaptation establishes the editor-facing language/resource pair.
+## Syntax highlighting, validation, completion, and file-opening integration
+## will be added only after the editor can safely distinguish source resources
+## from executable GDScript resources.
+
+const SourceScript: GDScript = preload("res://addons/gatepp/editor/source_script.gd")
+
+const LANGUAGE_NAME: String = "GATE++"
+const LANGUAGE_TYPE: String = "GATEPPScript"
+const SOURCE_EXTENSION: String = "gatepp"
+
+
+func _init() -> void:
+	pass
+
+
+func _finish() -> void:
+	pass
+
+
+func _get_name() -> String:
+	return LANGUAGE_NAME
+
+
+func _get_type() -> String:
+	return LANGUAGE_TYPE
+
+
+func _get_extension() -> String:
+	return SOURCE_EXTENSION
+
+
+func _get_recognized_extensions() -> PackedStringArray:
+	return PackedStringArray([SOURCE_EXTENSION])
+
+
+func _create_script() -> Object:
+	return SourceScript.new()
+
+
+func _get_reserved_words() -> PackedStringArray:
+	return PackedStringArray()
+
+
+func _get_comment_delimiters() -> PackedStringArray:
+	return PackedStringArray(["#"])
+
+
+func _get_doc_comment_delimiters() -> PackedStringArray:
+	return PackedStringArray(["##"])
+
+
+func _get_string_delimiters() -> PackedStringArray:
+	return PackedStringArray(["\" \"", "' '"])
+
+
+func _is_control_flow_keyword(_keyword: String) -> bool:
+	return false
+
+
+func _validate_path(_path: String) -> String:
+	return ""
+
+
+func _validate(_script: String, _path: String, _validate_functions: bool,
+		_validate_errors: bool, _validate_warnings: bool,
+		_validate_safe_lines: bool) -> Dictionary:
+	return {
+		"valid": true,
+		"errors": [],
+		"warnings": [],
+		"functions": PackedStringArray(),
+		"safe_lines": PackedInt32Array(),
+	}
+
+
+func _auto_indent_code(code: String, _from_line: int, _to_line: int) -> String:
+	return code
+
+
+func _find_function(_function: String, _code: String) -> int:
+	return -1
+
+
+func _make_function(_class_name: String, _function_name: String,
+		_function_args: PackedStringArray) -> String:
+	return ""
+
+
+func _can_make_function() -> bool:
+	return false
+
+
+func _has_named_classes() -> bool:
+	return false
+
+
+func _supports_builtin_mode() -> bool:
+	return false
+
+
+func _supports_documentation() -> bool:
+	return false
+
+
+func _can_inherit_from_file() -> bool:
+	return true
+
+
+func _preferred_file_name_casing() -> int:
+	return 2
+
+
+func _open_in_external_editor(_script: Script, _line: int, _column: int) -> Error:
+	return ERR_UNAVAILABLE
+
+
+func _overrides_external_editor() -> bool:
+	return false
+
+
+func _complete_code(_code: String, _path: String, _owner: Object) -> Dictionary:
+	return {}
+
+
+func _lookup_code(_code: String, _symbol: String, _path: String, _owner: Object) -> Dictionary:
+	return {}
+
+
+func _add_global_constant(_name: StringName, _value: Variant) -> void:
+	pass
+
+
+func _add_named_global_constant(_name: StringName, _value: Variant) -> void:
+	pass
+
+
+func _remove_named_global_constant(_name: StringName) -> void:
+	pass
+
+
+func _thread_enter() -> void:
+	pass
+
+
+func _thread_exit() -> void:
+	pass
+
+
+func _debug_get_error() -> String:
+	return ""
+
+
+func _debug_get_stack_level_count() -> int:
+	return 0
+
+
+func _debug_get_stack_level_line(_level: int) -> int:
+	return 0
+
+
+func _debug_get_stack_level_function(_level: int) -> String:
+	return ""
+
+
+func _debug_get_stack_level_source(_level: int) -> String:
+	return ""
+
+
+func _debug_get_stack_level_locals(_level: int, _max_subitems: int,
+		_max_depth: int) -> Dictionary:
+	return {}
+
+
+func _debug_get_stack_level_members(_level: int, _max_subitems: int,
+		_max_depth: int) -> Dictionary:
+	return {}
+
+
+func _debug_get_stack_level_instance(_level: int) -> int:
+	return 0
+
+
+func _debug_get_globals(_max_subitems: int, _max_depth: int) -> Dictionary:
+	return {}
+
+
+func _debug_parse_stack_level_expression(_level: int, _expression: String,
+		_max_subitems: int, _max_depth: int) -> String:
+	return ""
+
+
+func _get_global_class_name(_path: String, _base_type: String,
+		_is_tool: bool) -> Dictionary:
+	return {}
+
+
+func _handles_global_class_type(_type: String) -> bool:
+	return false
+
+
+func _get_public_functions() -> Array[Dictionary]:
+	return []
+
+
+func _get_public_constants() -> Dictionary:
+	return {}
+
+
+func _get_public_annotations() -> Array[Dictionary]:
+	return []
+
+
+func _frame() -> void:
+	pass
+
+
+func _reload_all_scripts() -> void:
+	pass
+
+
+func _reload_scripts(_scripts: Array, _soft_reload: bool) -> void:
+	pass
+
+
+func _reload_tool_script(_script: Script, _soft_reload: bool) -> void:
+	pass
+
+
+func _profiling_start() -> void:
+	pass
+
+
+func _profiling_stop() -> void:
+	pass
+
+
+func _profiling_set_save_native_calls(_enable: bool) -> void:
+	pass
+
+
+func _profiling_get_accumulated_data(_info_array: Array) -> int:
+	return 0
+
+
+func _profiling_get_frame_data(_info_array: Array) -> int:
+	return 0
+
+
+func _get_built_in_templates(_object: StringName) -> Array[Dictionary]:
+	return []
+
+
+func _is_using_templates() -> bool:
+	return false
+
+
+func _make_template(_template: String, _class_name: String,
+		_base_class_name: String) -> Script:
+	return null
