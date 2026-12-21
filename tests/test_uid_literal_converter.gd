@@ -99,21 +99,25 @@ func _test_diagnostics() -> bool:
 func _remove_test_directory() -> void:
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(TEST_ROOT)):
 		return
-	var absolute := ProjectSettings.globalize_path(TEST_ROOT)
-	var dir := DirAccess.open(absolute)
+	_remove_directory_contents(ProjectSettings.globalize_path(TEST_ROOT))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+
+
+func _remove_directory_contents(directory: String) -> void:
+	var dir := DirAccess.open(directory)
 	if dir == null:
 		return
 	dir.list_dir_begin()
 	var entry := dir.get_next()
 	while not entry.is_empty():
-		var path := absolute.path_join(entry)
+		var path := directory.path_join(entry)
 		if dir.current_is_dir():
+			_remove_directory_contents(path)
 			DirAccess.remove_absolute(path)
 		else:
 			DirAccess.remove_absolute(path)
 		entry = dir.get_next()
 	dir.list_dir_end()
-	DirAccess.remove_absolute(absolute)
 
 
 func _report(description: String, passed: bool) -> bool:
