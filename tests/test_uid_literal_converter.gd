@@ -36,7 +36,7 @@ func _test_preload_and_load() -> bool:
 	return _report(
 		"converts UID literals to preload() and load()",
 		bool(result.get("success", false))
-		and String(result.get("output", "")) == "var currency = load(\"uid://67676767\")\\nvar icon = preload(\"uid://67676767\")"
+		and String(result.get("output", "")) == "var currency = load(\"uid://67676767\")\nvar icon = preload(\"uid://67676767\")"
 	)
 
 
@@ -46,7 +46,7 @@ func _test_expression_positions() -> bool:
 	return _report(
 		"converts UID literals inside calls, collections, and conditional expressions",
 		bool(result.get("success", false))
-		and String(result.get("output", "")) == "consume(load(\"uid://67676767\"), [preload(\"uid://abcdefgh\")])\\nvar selected = true if condition else load(\"uid://12345678\")\\nvar path = load(\"uid://abcdefgh\").resource_path"
+		and String(result.get("output", "")) == "consume(load(\"uid://67676767\"), [preload(\"uid://abcdefgh\")])\nvar selected = true if condition else load(\"uid://12345678\")\nvar path = load(\"uid://abcdefgh\").resource_path"
 	)
 
 
@@ -83,7 +83,7 @@ func _test_builder_integration() -> bool:
 	return _report(
 		"integrates UID literals into the build pipeline",
 		error == OK
-		and output == "var currency: PackedScene = load(\"uid://67676767\")\\nvar icon: Texture2D = preload(\"uid://67676767\")"
+		and output == "var currency: PackedScene = load(\"uid://67676767\")\nvar icon: Texture2D = preload(\"uid://67676767\")"
 	)
 
 
