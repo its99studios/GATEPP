@@ -1,12 +1,10 @@
 @tool
 extends ScriptLanguageExtension
 
-## Minimal editor language registration for GATE++ source files.
+## Editor language registration for GATE++ source files.
 ##
-## This first adaptation establishes the editor-facing language/resource pair.
-## Syntax highlighting, validation, completion, and file-opening integration
-## will be added only after the editor can safely distinguish source resources
-## from executable GDScript resources.
+## This language describes editable .gatepp source files. The separate runtime
+## loader resolves those paths to the executable GDScript generated through GATE.
 
 const SourceScript: GDScript = preload("res://addons/gatepp/editor/source_script.gd")
 
@@ -289,10 +287,12 @@ func _is_using_templates() -> bool:
 	return true
 
 
-func _make_template(_template: String, class_name_: String,
+func _make_template(template: String, class_name_: String,
 		base_class_name: String) -> Script:
+	var text := template if not template.strip_edges().is_empty() else _template_body()
+	text = text.replace("_BASE_", base_class_name).replace("_CLASS_", class_name_)
 	var made := SourceScript.new() as Script
-	made.source_code = _template_body().replace("_BASE_", base_class_name).replace("_CLASS_", class_name_)
+	made.source_code = text
 	return made
 
 
