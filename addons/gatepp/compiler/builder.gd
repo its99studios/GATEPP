@@ -15,6 +15,7 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
+const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
@@ -336,6 +337,19 @@ static func build_file(
 		return ERR_PARSE_ERROR
 
 	converted_source = String(autoinit_result["output"])
+	line_origins = _remap_line_origins(source, converted_source, line_origins)
+	source = converted_source
+
+	var export_stats_result: Dictionary = ExportStatsConverter.convert(source)
+	if not bool(export_stats_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(export_stats_result.get("message", "@export_stats conversion failed.")), int(export_stats_result.get("line", 0))]
+			)
+		return ERR_PARSE_ERROR
+
+	converted_source = String(export_stats_result["output"])
 	line_origins = _remap_line_origins(source, converted_source, line_origins)
 	source = converted_source
 
