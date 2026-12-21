@@ -54,6 +54,9 @@ func attach() -> Error:
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
 	_create_dialog = CreateDialog.new()
+	# Populate the language list now, before GATE's deferred theme refresh installs
+	# its icon and causes Godot to refresh every Script Create dialog.
+	_create_dialog.add_language()
 	_base_control = EditorInterface.get_base_control()
 	if _base_control != null and not _base_control.theme_changed.is_connected(_on_theme_changed):
 		_base_control.theme_changed.connect(_on_theme_changed)
