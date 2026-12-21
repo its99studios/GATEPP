@@ -108,6 +108,36 @@ func open_text_source(source_path: String) -> void:
 	_show_source.call_deferred(source_path)
 
 
+func open_source_at(source_path: String, line: int, column: int = 1) -> void:
+	if not _attached:
+		return
+	_show_source_at.call_deferred(source_path, line, column)
+
+
+func _show_source_at(source_path: String, line: int, column: int) -> void:
+	_show_source(source_path)
+	_open_source_position.call_deferred(source_path, line, column)
+
+
+func _open_source_position(source_path: String, line: int, column: int) -> void:
+	if not _attached:
+		return
+	for script in EditorInterface.get_script_editor().get_open_scripts():
+		if script.resource_path == source_path and script.get_script() == SourceScript:
+			EditorInterface.edit_script(script, maxi(line - 1, 0), true)
+			var editors := EditorInterface.get_script_editor().get_open_script_editors()
+			var scripts := EditorInterface.get_script_editor().get_open_scripts()
+			for index in mini(editors.size(), scripts.size()):
+				if scripts[index] == script:
+					var editor := editors[index].get_base_editor() as TextEdit
+					if editor != null:
+						editor.set_caret_line(maxi(line - 1, 0))
+						editor.set_caret_column(maxi(column - 1, 0))
+						editor.center_viewport_to_caret()
+					return
+			return
+
+
 func _on_script_changed(script: Script) -> void:
 	if script == null or script.get_script() == SourceScript:
 		return
