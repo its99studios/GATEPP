@@ -46,8 +46,8 @@ func _run() -> void:
 	))
 	failures += int(not _expect(
 		"comments between parameters",
-		"func example(\\n\\ta, # first parameter\\n\\tb: int\\n):\\n\\tpass",
-		"func example(\\n\\ta: int, # first parameter\\n\\tb: int\\n):\\n\\tpass"
+		"func example(\n\ta, # first parameter\n\tb: int\n):\n\tpass",
+		"func example(\n\ta: int, # first parameter\n\tb: int\n):\n\tpass"
 	))
 	failures += int(not _expect(
 		"already typed parameters",
