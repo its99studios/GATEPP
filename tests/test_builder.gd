@@ -161,11 +161,11 @@ func _test_bigint_arithmetic_build() -> bool:
 func _test_bigint_comparison_build() -> bool:
 	_write(
 		"bigint_comparison.gatepp",
-		"var a: BigInt = 100n\\nvar b: BigInt = 25n\\nvar less = a < b\\nvar greater = a >= b\\nvar equal = a == 100\\nvar unequal = a != 25\\nvar negative = -a\\nvar mixed = 2 + a\\nvar nested = a + b * 2"
+		"var a: BigInt = 100n\nvar b: BigInt = 25n\nvar less = a < b\nvar greater = a >= b\nvar equal = a == 100\nvar unequal = a != 25\nvar negative = -a\nvar mixed = 2 + a\nvar nested = a + b * 2"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("bigint_comparison.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/bigint_comparison.gate"))
-	var expected := 'var a: BigInt = BigInt.new("100")\\nvar b: BigInt = BigInt.new("25")\\nvar less = BigInt.compare(a, b) < 0\\nvar greater = BigInt.compare(a, b) >= 0\\nvar equal = BigInt.equals(a, 100)\\nvar unequal = not BigInt.equals(a, 25)\\nvar negative = BigInt.negate(a)\\nvar mixed = BigInt.add(2, a)\\nvar nested = BigInt.add(a, BigInt.multiply(b, 2))'
+	var expected := 'var a: BigInt = BigInt.new("100")\nvar b: BigInt = BigInt.new("25")\nvar less = BigInt.compare(a, b) < 0\nvar greater = BigInt.compare(a, b) >= 0\nvar equal = BigInt.equals(a, 100)\nvar unequal = not BigInt.equals(a, 25)\nvar negative = BigInt.negate(a)\nvar mixed = BigInt.add(2, a)\nvar nested = BigInt.add(a, BigInt.multiply(b, 2))'
 	return _report(
 		"BigInt comparisons equality unary and mixed expressions reach generated GATE source",
 		error == OK and output == expected
