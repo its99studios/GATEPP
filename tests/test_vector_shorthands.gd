@@ -37,7 +37,7 @@ func _test_inferred_vectors() -> bool:
 
 
 func _test_float_expression_inference() -> bool:
-	var source := "func get_speed() -> float:\n\\treturn 1.0\nvar a = v(1.0 + 2, 3)\nvar b = v(get_speed(), 4)"
+	var source := "func get_speed() -> float:\n\treturn 1.0\nvar a = v(1.0 + 2, 3)\nvar b = v(get_speed(), 4)"
 	var output := Converter.convert(source)
 	return _report(
 		"v() recognizes float expressions and float-returning functions",
@@ -63,7 +63,7 @@ func _test_ignores_strings_and_comments() -> bool:
 
 
 func _test_preserves_function_and_method_names() -> bool:
-	var source := "func f(x: int, y: int):\n\\treturn x + y\nvar result = object.f(1, 2)"
+	var source := "func f(x: int, y: int):\n\treturn x + y\nvar result = object.f(1, 2)"
 	var output := Converter.convert(source)
 	return _report("does not rewrite function declarations or method calls", output == source)
 
