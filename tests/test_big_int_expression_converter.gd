@@ -155,6 +155,18 @@ func _run() -> void:
 	failures += int(not _expect("ordinary int on left of BigInt arithmetic",
 		"var value: int = 2\nvar big: BigInt\nvar result = value + big",
 		"var value: int = 2\nvar big: BigInt\nvar result = BigInt.add(value, big)"))
+	failures += int(not _expect("inferred ordinary int on left of BigInt arithmetic",
+		"var ordinary = 2\nvar big: BigInt\nvar result = ordinary + big",
+		"var ordinary = 2\nvar big: BigInt\nvar result = BigInt.add(ordinary, big)"))
+	failures += int(not _expect("BigInt type propagates from inferred arithmetic initializer",
+		"var source: BigInt\nvar value = source + 1\nvar result = value + 2",
+		"var source: BigInt\nvar value = BigInt.add(source, 1)\nvar result = BigInt.add(value, 2)"))
+	failures += int(not _expect("inferred local int combines with BigInt parameter",
+		"func calculate(big: BigInt):\n\tvar ordinary = 2\n\treturn ordinary + big",
+		"func calculate(big: BigInt):\n\tvar ordinary = 2\n\treturn BigInt.add(ordinary, big)"))
+	failures += int(not _expect("inferred BigInt from typed member initializer",
+		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\n\tvar current = stats.health + 1\n\tfunc get_current():\n\t\treturn current + 1",
+		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\n\tvar current = BigInt.add(stats.health, 1)\n\tfunc get_current():\n\t\treturn BigInt.add(current, 1)"))
 	failures += int(not _expect("BigInt arithmetic precedence",
 		"var value: BigInt\nvar result = value + 2 * 3",
 		"var value: BigInt\nvar result = BigInt.add(value, 2 * 3)"))
