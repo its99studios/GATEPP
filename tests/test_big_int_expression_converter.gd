@@ -227,6 +227,9 @@ func _run() -> void:
 	failures += int(not _expect("assignment from typed collection element",
 		"var values: Array[BigInt]\nvar value\nvalue = values[0]\nvar result = value + 1",
 		"var values: Array[BigInt]\nvar value\nvalue = values[0]\nvar result = BigInt.add(value, 1)"))
+	failures += int(not _expect("assignment from nested typed member collection element",
+		"class Stats:\n\tvar values: Array[BigInt]\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.values[0]\nvar result = value + 1",
+		"class Stats:\n\tvar values: Array[BigInt]\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.values[0]\nvar result = BigInt.add(value, 1)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
