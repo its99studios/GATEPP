@@ -26,6 +26,7 @@ func _run() -> void:
 	failures += int(not _test_source_map_generated_helpers())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_typed_bigint_literal_build())
+	failures += int(not _test_bigint_arithmetic_build())
 	failures += int(not _test_rejects_bigint_int_literal_mismatch())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
@@ -137,6 +138,21 @@ func _test_typed_bigint_literal_build() -> bool:
 	var expected := 'var a: BigInt = BigInt.new("12345678901234567890")\nvar b: BigInt = BigInt.new("-123")'
 	return _report(
 		"builds explicitly typed BigInt literals under @explicit",
+		error == OK and output == expected
+	)
+
+
+
+func _test_bigint_arithmetic_build() -> bool:
+	_write(
+		"bigint_arithmetic.gatepp",
+		"var a: BigInt = 100n\\nvar b: BigInt = 25n\\nvar sum: BigInt = a + b\\nvar difference: BigInt = a - b\\nvar product: BigInt = a * b\\nvar quotient: BigInt = a / b\\nvar remainder: BigInt = a % b"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("bigint_arithmetic.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/bigint_arithmetic.gate"))
+	var expected := 'var a: BigInt = BigInt.new("100")\\nvar b: BigInt = BigInt.new("25")\\nvar sum: BigInt = BigInt.add(a, b)\\nvar difference: BigInt = BigInt.subtract(a, b)\\nvar product: BigInt = BigInt.multiply(a, b)\\nvar quotient: BigInt = BigInt.divide(a, b)\\nvar remainder: BigInt = BigInt.modulo(a, b)'
+	return _report(
+		"BigInt arithmetic lowering is integrated into the build pipeline",
 		error == OK and output == expected
 	)
 
