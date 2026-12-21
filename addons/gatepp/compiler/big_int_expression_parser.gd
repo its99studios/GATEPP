@@ -16,6 +16,7 @@ static func convert_line(line: String, type_info: Dictionary, line_index: int = 
 			scoped_info["root_members"] = type_info["line_root_members"][line_index]
 		if line_index < type_info.get("line_classes", []).size():
 			scoped_info["current_class"] = type_info["line_classes"][line_index]
+		scoped_info["current_line_index"] = line_index
 		type_info = scoped_info
 	var compound_output := _convert_compound_assignment(line, type_info)
 	if not compound_output.is_empty():
@@ -55,7 +56,7 @@ static func _convert_compound_assignment(line: String, type_info: Dictionary) ->
 	var tokens := _tokenize(left_text + " " + operator + " (" + right_text + ")")
 	if tokens.is_empty():
 		return ""
-	var parser := {"tokens": tokens, "index": 0}
+	var parser := {"tokens": tokens, "index": 0, "line_index": int(type_info.get("current_line_index", -1))}
 	var parsed := _parse_expression(parser, 0, type_info)
 	if not bool(parsed.get("success", false)) or int(parser["index"]) != tokens.size():
 		return ""
