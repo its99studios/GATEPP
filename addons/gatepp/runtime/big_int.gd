@@ -235,7 +235,7 @@ static func _multiply_abs(left: String, right: String) -> String:
 			var b := right.unicode_at(j) - 48
 			var total: int = digits[position] + a * b + carry
 			digits[position] = total % 10
-			carry = total / 10
+			carry = floori(float(total) / 10.0)
 		digits[i] += carry
 
 	var output := ""
