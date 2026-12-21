@@ -32,9 +32,9 @@ func _run() -> void:
 	failures += int(not _expect("inferred BigInt variable",
 		"var a = 10n\nvar b = a + 2",
 		"var a = 10n\nvar b = BigInt.add(a, 2)"))
-	failures += int(not _expect("member expressions are not partially rewritten",
+	failures += int(not _expect("member expressions can be arithmetic operands",
 		"var a: BigInt\nvar b = self.a + a",
-		"var a: BigInt\nvar b = self.a + a"))
+		"var a: BigInt\nvar b = BigInt.add(self.a, a)"))
 	failures += int(not _expect("unary negative BigInt literal is not treated as subtraction",
 		"func value():\n\treturn -123n",
 		"func value():\n\treturn -123n"))
