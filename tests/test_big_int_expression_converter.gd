@@ -62,6 +62,12 @@ func _run() -> void:
 	failures += int(not _expect("BigInt assignment from typed function",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = value + 2",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = BigInt.add(value, 2)"))
+	failures += int(not _expect("BigInt assignment from typed member",
+		"class Stats:\n\tvar health: BigInt\nvar stats: Stats\nvar value\nvalue = stats.health\nvar result = value + 1",
+		"class Stats:\n\tvar health: BigInt\nvar stats: Stats\nvar value\nvalue = stats.health\nvar result = BigInt.add(value, 1)"))
+	failures += int(not _expect("BigInt assignment from typed member function",
+		"class Stats:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\nvar stats: Stats\nvar value\nvalue = stats.get_health()\nvar result = value + 1",
+		"class Stats:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\nvar stats: Stats\nvar value\nvalue = stats.get_health()\nvar result = BigInt.add(value, 1)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
