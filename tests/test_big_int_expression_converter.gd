@@ -41,6 +41,27 @@ func _run() -> void:
 	failures += int(not _expect("strict equality remains untouched",
 		"var value: BigInt\nvar result = value === 2",
 		"var value: BigInt\nvar result = value === 2"))
+	failures += int(not _expect("BigInt function parameter",
+		"func add_value(value: BigInt):\n\treturn value + 2",
+		"func add_value(value: BigInt):\n\treturn BigInt.add(value, 2)"))
+	failures += int(not _expect("parameter type does not leak outside function",
+		"func add_value(value: BigInt):\n\treturn value + 2\nvar result = value + 2",
+		"func add_value(value: BigInt):\n\treturn BigInt.add(value, 2)\nvar result = value + 2"))
+	failures += int(not _expect("typed BigInt array element",
+		"var values: Array[BigInt]\nvar result = values[0] + 1",
+		"var values: Array[BigInt]\nvar result = BigInt.add(values[0], 1)"))
+	failures += int(not _expect("typed BigInt dictionary value",
+		"var values: Dictionary[String, BigInt]\nvar result = values[\"score\"] + 1",
+		"var values: Dictionary[String, BigInt]\nvar result = BigInt.add(values[\"score\"], 1)"))
+	failures += int(not _expect("BigInt assignment inference",
+		"var value\nvalue = 10n\nvar result = value + 2",
+		"var value\nvalue = 10n\nvar result = BigInt.add(value, 2)"))
+	failures += int(not _expect("BigInt assignment from typed variable",
+		"var source: BigInt\nvar target\ntarget = source\nvar result = target + 2",
+		"var source: BigInt\nvar target\ntarget = source\nvar result = BigInt.add(target, 2)"))
+	failures += int(not _expect("BigInt assignment from typed function",
+		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = value + 2",
+		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = BigInt.add(value, 2)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
