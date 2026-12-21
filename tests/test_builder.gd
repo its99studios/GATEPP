@@ -148,7 +148,7 @@ func _test_inferred_variable_build() -> bool:
 	_write("inferred_variable.gatepp", "let health = 100\nfunc update():\n\tlet speed = 150.0")
 	var error := Builder.build_file(TEST_ROOT.path_join("inferred_variable.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/inferred_variable.gate"))
-	var expected := "var health := 100\\nfunc update():\\n\\tvar speed := 150.0"
+	var expected := "var health := 100\nfunc update():\n\tvar speed := 150.0"
 	return _report("inferred variable declarations are integrated into the build pipeline", error == OK and output == expected)
 
 
