@@ -31,7 +31,7 @@ static func convert(source: String) -> Dictionary:
 			cursor += 1
 			continue
 
-		if character == "^" and source.substr(cursor + 1, 5) == "uid://":
+		if character == "^" and source.substr(cursor + 1, 6) == "uid://":
 			preload_next_uid = true
 			cursor += 1
 			continue
@@ -47,7 +47,7 @@ static func convert(source: String) -> Dictionary:
 			cursor += 1
 			continue
 
-		if source.substr(cursor, 5) != "uid://":
+		if source.substr(cursor, 6) != "uid://":
 			output += character
 			cursor += 1
 			continue
@@ -57,7 +57,7 @@ static func convert(source: String) -> Dictionary:
 			cursor += 1
 			continue
 
-		var token_end := cursor + 5
+		var token_end := cursor + 6
 		while token_end < source.length():
 			var next_character := source[token_end]
 			if next_character in [" ", "\t", "\r", "\n", ",", "(", ")", "[", "]", "{", "}", ".", ":", "/", "#", ";", "+", "*", "%", "<", ">", "=", "!", "&", "|", "^", "~", "?"]:
