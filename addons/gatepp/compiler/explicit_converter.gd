@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static var _var_regex: RegEx
+static var _let_regex: RegEx
 static var _typed_regex: RegEx
 static var _annotation_regex: RegEx
 
@@ -44,6 +45,8 @@ static func convert(source: String) -> Dictionary:
 static func _ensure_regexes() -> void:
 	if _var_regex == null:
 		_var_regex = RegEx.create_from_string("^\\s*var\\s+[A-Za-z_][A-Za-z0-9_]*")
+	if _let_regex == null:
+		_let_regex = RegEx.create_from_string("^\\s*let\\s+[A-Za-z_][A-Za-z0-9_]*")
 	if _typed_regex == null:
 		_typed_regex = RegEx.create_from_string(
 			"^\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\??(?:\\[[^\\]]+\\])?)?\\s+[A-Za-z_][A-Za-z0-9_]*\\s*(?:=|$)"
@@ -57,7 +60,7 @@ static func _is_variable_declaration(line: String) -> bool:
 	if code.is_empty():
 		return false
 
-	if _var_regex.search(code) != null:
+	if _var_regex.search(code) != null or _let_regex.search(code) != null:
 		return true
 
 	# GATE also permits type-first declarations such as: bool is_dead = false.
