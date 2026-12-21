@@ -177,7 +177,7 @@ static func _from_parts(sign: int, digits: String) -> Variant:
 
 static func _strip_zeroes(value: String) -> String:
 	var index := 0
-	while index < value.length() and value[index] == "0":
+	while index < value.length() and value.unicode_at(index) == 48:
 		index += 1
 	if index == value.length():
 		return "0"
