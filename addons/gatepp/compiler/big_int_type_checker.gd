@@ -66,7 +66,7 @@ static func _strip_comment(value: String) -> String:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\\\"", "'"]:
+		if character in ["\"", "'"]:
 			quote = character
 		elif character == "#":
 			return value.substr(0, index)
