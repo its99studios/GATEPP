@@ -108,8 +108,8 @@ func _run() -> void:
 		"var value: BigInt\nmatch value + 1:",
 		"var value: BigInt\nmatch BigInt.add(value, 1):"))
 	failures += int(not _expect("BigInt expression in for-loop iterable",
-		"var value: BigInt\nfor item in range(value + 1):\n\tpass",
-		"var value: BigInt\nfor item in range(BigInt.add(value, 1)):\n\tpass"))
+		"func get_items(value: BigInt):\n\treturn []\nvar value: BigInt\nfor item in get_items(value + 1):\n\tpass",
+		"func get_items(value: BigInt):\n\treturn []\nvar value: BigInt\nfor item in get_items(BigInt.add(value, 1)):\n\tpass"))
 	failures += int(not _expect("BigInt comparisons inside boolean and expression",
 		"var a: BigInt\nvar b: BigInt\nif a > 1 and b < 2:\n\tpass",
 		"var a: BigInt\nvar b: BigInt\nif BigInt.compare(a, 1) > 0 and BigInt.compare(b, 2) < 0:\n\tpass"))
