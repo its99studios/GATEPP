@@ -127,7 +127,10 @@ static func _find_expression_range(line: String) -> Dictionary:
 			while end > start and line[end - 1] in [" ", "\t"]:
 				end -= 1
 			return {"start": start, "end": end}
-	return {}
+	# Expression statements (for example, print(value + 1)) have no
+	# assignment or control-flow keyword to identify their inner expression.
+	# Parse the complete code portion; non-expression lines safely fail parsing.
+	return {"start": leading, "end": effective_end}
 
 
 static func _find_top_level_comma(expression: String) -> int:
