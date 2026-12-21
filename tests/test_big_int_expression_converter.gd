@@ -75,6 +75,12 @@ func _run() -> void:
 	failures += int(not _expect("ordinary int comparisons remain unchanged",
 		"var a: int = 10\nvar b = a < 20",
 		"var a: int = 10\nvar b = a < 20"))
+	failures += int(not _expect("negative BigInt literal on comparison left",
+		"var a: BigInt\nvar b = -123n < a",
+		"var a: BigInt\nvar b = BigInt.compare(-123n, a) < 0"))
+	failures += int(not _expect("negative BigInt literal on comparison right",
+		"var a: BigInt\nvar b = a >= -123n",
+		"var a: BigInt\nvar b = BigInt.compare(a, -123n) >= 0"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
