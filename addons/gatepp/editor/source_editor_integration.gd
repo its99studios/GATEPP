@@ -122,19 +122,17 @@ func _show_source_at(source_path: String, line: int, column: int) -> void:
 func _open_source_position(source_path: String, line: int, column: int) -> void:
 	if not _attached:
 		return
-	for script in EditorInterface.get_script_editor().get_open_scripts():
+	var editors: ScriptEditor = EditorInterface.get_script_editor()
+	if editors == null:
+		return
+	for script in editors.get_open_scripts():
 		if script.resource_path == source_path and script.get_script() == SourceScript:
-			EditorInterface.edit_script(script, maxi(line - 1, 0), true)
-			var editors := EditorInterface.get_script_editor().get_open_script_editors()
-			var scripts := EditorInterface.get_script_editor().get_open_scripts()
-			for index in mini(editors.size(), scripts.size()):
-				if scripts[index] == script:
-					var editor := editors[index].get_base_editor() as TextEdit
-					if editor != null:
-						editor.set_caret_line(maxi(line - 1, 0))
-						editor.set_caret_column(maxi(column - 1, 0))
-						editor.center_viewport_to_caret()
-					return
+			EditorInterface.edit_script(
+				script,
+				maxi(line - 1, 0),
+				maxi(column - 1, 0),
+				true
+			)
 			return
 
 
