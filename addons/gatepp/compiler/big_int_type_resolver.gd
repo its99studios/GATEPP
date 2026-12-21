@@ -392,14 +392,15 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	var matched := call_match.search(value)
 	if matched != null:
 		var function_info: Dictionary = type_info["functions"].get(matched.get_string(1), {})
+		if function_info.is_empty() and not current_class.is_empty():
+			function_info = type_info["classes"].get(current_class, {}).get("functions", {}).get(matched.get_string(1), {})
 		return String(function_info.get("return_type", ""))
 
 	var member_call := RegEx.new()
-	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*|self)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*|self)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
 	matched = member_call.search(value)
 	if matched != null:
-		var receiver_name := matched.get_string(1)
-		var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
+		var receiver_type := _resolve_member_path_type(matched.get_string(1), variables, type_info, current_class)
 		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
 		var method_info: Dictionary = class_info.get("functions", {}).get(matched.get_string(2), {})
 		return String(method_info.get("return_type", ""))
@@ -410,23 +411,25 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	if matched != null:
 		return collection_element_type(String(variables.get(matched.get_string(1), "")))
 
-	# Resolve a member chain one declared member at a time; never infer from its final name alone.
-	var path_parts := value.split(".")
-	if path_parts.size() >= 2:
-		var receiver_name := String(path_parts[0])
-		var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
-		if receiver_type.is_empty():
-			return ""
-		var member_type := ""
-		for part_index in range(1, path_parts.size()):
-			var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
-			member_type = String(class_info.get("members", {}).get(path_parts[part_index], ""))
-			if member_type.is_empty():
-				return ""
-			receiver_type = member_type
-		return member_type
+	return _resolve_member_path_type(value, variables, type_info, current_class)
 
-	return ""
+
+static func _resolve_member_path_type(path: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
+	var path_parts := path.split(".")
+	if path_parts.size() < 2:
+		return ""
+	var receiver_name := String(path_parts[0])
+	var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
+	if receiver_type.is_empty():
+		return ""
+	var member_type := ""
+	for part_index in range(1, path_parts.size()):
+		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
+		member_type = String(class_info.get("members", {}).get(path_parts[part_index], ""))
+		if member_type.is_empty():
+			return ""
+		receiver_type = member_type
+	return member_type
 
 static func collection_element_type(type_name: String) -> String:
 	var open_bracket := type_name.find("[")
