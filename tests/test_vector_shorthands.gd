@@ -8,6 +8,7 @@ func _initialize() -> void:
 	failures += int(not _test_float_vectors())
 	failures += int(not _test_integer_vectors())
 	failures += int(not _test_inferred_vectors())
+	failures += int(not _test_float_expression_inference())
 	failures += int(not _test_declared_variable_types())
 	failures += int(not _test_nested_expressions())
 	failures += int(not _test_ignores_strings_and_comments())
@@ -33,6 +34,15 @@ func _test_integer_vectors() -> bool:
 func _test_inferred_vectors() -> bool:
 	var output := Converter.convert("v(1, 2)\nv(1, 2.0, 3)\nv(1, 2, 3, 4.0)")
 	return _report("v() selects float vectors when any argument is a float", output == "Vector2i(1, 2)\nVector3(1, 2.0, 3)\nVector4(1, 2, 3, 4.0)")
+
+
+func _test_float_expression_inference() -> bool:
+	var source := "func get_speed() -> float:\\n\\treturn 1.0\\nvar a = v(1.0 + 2, 3)\\nvar b = v(get_speed(), 4)"
+	var output := Converter.convert(source)
+	return _report(
+		"v() recognizes float expressions and float-returning functions",
+		output.ends_with("var a = Vector2(1.0 + 2, 3)\\nvar b = Vector2(get_speed(), 4)")
+	)
 
 
 func _test_declared_variable_types() -> bool:
