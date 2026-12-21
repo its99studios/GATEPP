@@ -25,6 +25,7 @@ const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_li
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
+const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 
 
@@ -38,6 +39,13 @@ static func of_text(
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
+
+	var uid_result: Dictionary = UIDLiteralConverter.convert(source)
+	if not _succeeded(uid_result):
+		return _one_diagnostic(uid_result, source_path, origins, "uid-literal")
+	var uid_output := String(uid_result.get("output", source))
+	origins = Builder._remap_line_origins(source, uid_output, origins)
+	source = uid_output
 
 	var bigint_type_result: Dictionary = BigIntTypeChecker.check(source)
 	if not _succeeded(bigint_type_result):
