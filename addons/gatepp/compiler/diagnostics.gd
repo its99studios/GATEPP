@@ -18,6 +18,7 @@ const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_mo
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
+const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
@@ -38,6 +39,7 @@ static func of_text(
 	if not _succeeded(bigint_type_result):
 		return _one_diagnostic(bigint_type_result, source_path, origins, "bigint-type")
 
+	source = BigIntExpressionConverter.convert(source)
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	origins = Builder._remap_line_origins(source, bigint_output, origins)
 	source = bigint_output
