@@ -2,6 +2,7 @@ extends SceneTree
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateCompiler := preload("res://addons/gate/compiler/compiler.gd")
+const GateProject := preload("res://addons/gate/compiler/project.gd")
 const BigIntClass := preload("res://addons/gatepp/runtime/big_int.gd")
 
 const TEST_ROOT := "user://gatepp_bigint_integration"
@@ -52,7 +53,8 @@ func _run() -> void:
 		return
 
 	var compiler := GateCompiler.new()
-	var compile_result = compiler.compile(gate_source, gate_path)
+	var registry = GateProject.new().index("res://")
+	var compile_result = compiler.compile(gate_source, gate_path, registry)
 	if not compile_result.ok:
 		_report("GATE compiles generated BigInt source", false, compile_result.error_text())
 		_remove_test_directory()
