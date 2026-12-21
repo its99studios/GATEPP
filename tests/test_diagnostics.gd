@@ -99,6 +99,18 @@ func _test_bigint_type_diagnostics() -> bool:
 		"var amount: BigInt = 1n\namount += 2",
 		"res://player.gatepp"
 	)
+	var bigint_reassigned_to_int := Diagnostics.of_text(
+		"var amount: BigInt = 1n\namount = 2",
+		"res://player.gatepp"
+	)
+	var int_reassigned_to_bigint := Diagnostics.of_text(
+		"var amount: int = 1\namount = 2n",
+		"res://player.gatepp"
+	)
+	var valid_bigint_reassignment := Diagnostics.of_text(
+		"var amount: BigInt = 1n\namount = amount + 2",
+		"res://player.gatepp"
+	)
 	var valid_bigint_expression := Diagnostics.of_text(
 		"var source: BigInt\nvar amount: BigInt = source + 1",
 		"res://player.gatepp"
@@ -127,6 +139,11 @@ func _test_bigint_type_diagnostics() -> bool:
 		and bigint_compound_with_float.size() == 1
 		and String(bigint_compound_with_float[0].code) == "GATEPP_BIGINT_TYPE"
 		and valid_bigint_compound.is_empty()
+		and bigint_reassigned_to_int.size() == 1
+		and String(bigint_reassigned_to_int[0].code) == "GATEPP_BIGINT_TYPE"
+		and int_reassigned_to_bigint.size() == 1
+		and String(int_reassigned_to_bigint[0].code) == "GATEPP_BIGINT_TYPE"
+		and valid_bigint_reassignment.is_empty()
 	)
 
 
