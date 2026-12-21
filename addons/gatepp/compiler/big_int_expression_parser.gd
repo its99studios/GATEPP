@@ -179,7 +179,11 @@ static func _tokenize(expression: String) -> Array:
 			index += 1
 			while index < expression.length() and (expression[index].is_valid_identifier() or expression[index].is_valid_int() or expression[index] == "_"):
 				index += 1
-			tokens.append({"kind": "atom", "text": expression.substr(start, index - start)})
+			var identifier := expression.substr(start, index - start)
+			if identifier in ["and", "or", "not", "is", "in"]:
+				tokens.append({"kind": "operator", "text": identifier})
+			else:
+				tokens.append({"kind": "atom", "text": identifier})
 			continue
 		if character.is_valid_int():
 			var start := index
@@ -247,16 +251,16 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 		return {"success": false}
 	var token: Dictionary = parser["tokens"][int(parser["index"])]
 	var token_text := String(token["text"])
-	if String(token["kind"]) == "operator" and token_text in ["+", "-"]:
+	if String(token["kind"]) == "operator" and token_text in ["+", "-", "not"]:
 		parser["index"] = int(parser["index"]) + 1
 		var operand_result := _parse_expression(parser, 4, type_info)
 		if not bool(operand_result.get("success", false)):
 			return operand_result
 		var operand: Dictionary = operand_result["node"]
 		return {"success": true, "node": {"kind": "unary", "operator": token_text, "operand": operand,
-			"resolved_type": String(operand.get("resolved_type", "")),
+			"resolved_type": "bool" if token_text == "not" else String(operand.get("resolved_type", "")),
 			"has_bigint": bool(operand.get("has_bigint", false)),
-			"bigint_operator": String(operand.get("resolved_type", "")) == "BigInt"}}
+			"bigint_operator": token_text != "not" and String(operand.get("resolved_type", "")) == "BigInt"}}
 	var node: Dictionary
 	if String(token["kind"]) == "punctuation" and token_text == "(":
 		parser["index"] = int(parser["index"]) + 1
@@ -391,8 +395,11 @@ static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String
 static func _precedence(operator: String) -> int:
 	match operator:
 		"==", "!=", "<", ">", "<=", ">=": return 1
-		"+", "-": return 2
-		"*", "/", "%": return 3
+		"or": return 0
+		"and": return 1
+		"==", "!=", "<", ">", "<=", ">=", "is", "in": return 2
+		"+", "-": return 3
+		"*", "/", "%": return 4
 	return -1
 
 
@@ -410,6 +417,8 @@ static func _render(node: Dictionary) -> String:
 		"unary":
 			var operand: Dictionary = node["operand"]
 			var operator := String(node["operator"])
+			if operator == "not":
+				return "not " + _render(operand)
 			if not bool(node.get("bigint_operator", false)):
 				return operator + _render(operand)
 			if String(operand.get("kind", "")) == "atom" and String(operand.get("text", "")).ends_with("n"):
