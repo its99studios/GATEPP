@@ -22,10 +22,16 @@ static func _bigint_variables(source: String) -> Dictionary:
 	declaration.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*BigInt\\b")
 	var inferred_declaration := RegEx.new()
 	inferred_declaration.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*[+-]?[0-9][0-9_]*n\\b")
+	var bigint_function := RegEx.new()
+	bigint_function.compile("^\\s*func\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*->\\s*BigInt\\b")
 	for line in source.split("\n", true):
-		var match_result := declaration.search(String(line))
+		var line_text := String(line)
+		var match_result := declaration.search(line_text)
 		if match_result == null:
-			match_result = inferred_declaration.search(String(line))
+			match_result = inferred_declaration.search(line_text)
 		if match_result != null:
 			names[match_result.get_string(1)] = true
+		var function_result := bigint_function.search(line_text)
+		if function_result != null:
+			names[function_result.get_string(1)] = true
 	return names
