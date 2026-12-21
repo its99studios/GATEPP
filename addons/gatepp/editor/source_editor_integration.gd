@@ -97,6 +97,11 @@ func detach() -> void:
 		theme.clear_icon(ICON_KEY, ICON_TYPE)
 
 
+func open_new(directory: String) -> void:
+	if _attached and _create_dialog != null:
+		_create_dialog.open_new(directory)
+
+
 func open_text_source(source_path: String) -> void:
 	if not _attached:
 		return
@@ -222,9 +227,9 @@ func _refresh() -> void:
 	var theme := EditorInterface.get_editor_theme()
 	if theme == null:
 		return
-	var texture := load("res://gatepp_logo.png") as Texture2D
+	var texture := _make_editor_icon()
 	if texture == null:
-		push_warning("GATE++: Could not load the editor language icon.")
+		push_warning("GATE++: Could not create the editor language icon.")
 		return
 	theme.set_icon(ICON_KEY, ICON_TYPE, texture)
 	if _create_dialog != null:
@@ -235,3 +240,15 @@ func _on_theme_changed() -> void:
 	var theme := EditorInterface.get_editor_theme()
 	if _attached and (theme == null or not theme.has_icon(ICON_KEY, ICON_TYPE)):
 		_queue_refresh()
+
+
+func _make_editor_icon() -> Texture2D:
+	var source := load("res://gatepp_logo.png") as Texture2D
+	if source == null:
+		return null
+	var image := source.get_image()
+	if image == null or image.is_empty():
+		return null
+	var size := maxi(1, roundi(16.0 * EditorInterface.get_editor_scale()))
+	image.resize(size, size, Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(image)
