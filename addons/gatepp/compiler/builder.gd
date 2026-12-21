@@ -347,7 +347,7 @@ static func build_file(
 	var parameter_converted := String(parameter_result.get("output", incomplete_converted))
 	line_origins = _remap_line_origins(incomplete_converted, parameter_converted, line_origins)
 	var function_converted := FunctionConverter.convert(parameter_converted)
-	line_origins = _remap_line_origins(incomplete_converted, function_converted, line_origins)
+	line_origins = _remap_line_origins(parameter_converted, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	line_origins = _remap_line_origins(function_converted, output, line_origins)
