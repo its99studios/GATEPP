@@ -29,6 +29,24 @@ func _run() -> void:
 	failures += int(not _expect("typed member function return",
 		"class Player:\n\tfunc get_value() -> BigInt:\n\t\treturn 10n\nvar player: Player\nvar result = player.get_value() + 2",
 		"class Player:\n\tfunc get_value() -> BigInt:\n\t\treturn 10n\nvar player: Player\nvar result = BigInt.add(player.get_value(), 2)"))
+	failures += int(not _expect("typed local variable stays local",
+		"func calculate():\n\tvar value: BigInt\n\treturn value + 1\nvar result = value + 1",
+		"func calculate():\n\tvar value: BigInt\n\treturn BigInt.add(value, 1)\nvar result = value + 1"))
+	failures += int(not _expect("function parameter shadows global variable",
+		"var value: int\nfunc calculate(value: BigInt):\n\treturn value + 1\nvar result = value + 1",
+		"var value: int\nfunc calculate(value: BigInt):\n\treturn BigInt.add(value, 1)\nvar result = value + 1"))
+	failures += int(not _expect("typed self member inside class method",
+		"class Player:\n\tvar health: BigInt\n\tfunc damage():\n\t\treturn self.health - 1",
+		"class Player:\n\tvar health: BigInt\n\tfunc damage():\n\t\treturn BigInt.subtract(self.health, 1)"))
+	failures += int(not _expect("self member function return",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn self.get_health() - 1",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn BigInt.subtract(self.get_health(), 1)"))
+	failures += int(not _expect("typed local array parameter",
+		"func calculate(values: Array[BigInt]):\n\treturn values[0] + 1",
+		"func calculate(values: Array[BigInt]):\n\treturn BigInt.add(values[0], 1)"))
+	failures += int(not _expect("reassignment to non-BigInt removes inferred type",
+		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1",
+		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1"))
 	failures += int(not _expect("unknown member name is not guessed",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1"))
