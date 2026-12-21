@@ -62,7 +62,7 @@ static func resolve(source: String) -> Dictionary:
 				var type_first_match := type_first_variable.search(line)
 				if type_first_match != null:
 					var candidate_type := type_first_match.get_string(1)
-					if candidate_type in ["int", "float", "bool", "String", "BigInt"] or result["classes"].has(candidate_type):
+					if candidate_type in ["int", "float", "bool", "String", "Variant", "Array", "Dictionary"] or candidate_type[0].to_upper() == candidate_type[0]:
 						member_name = type_first_match.get_string(2)
 						member_type = candidate_type
 
