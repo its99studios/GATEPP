@@ -18,6 +18,7 @@ func _run() -> void:
 	failures += int(not _test_reject_inferred_bigint_literal())
 	failures += int(not _test_reject_inferred_bigint_literal_operator())
 	failures += int(not _test_reject_untyped_local())
+	failures += int(not _test_reject_let())
 	failures += int(not _test_annotation_removed())
 	failures += int(not _test_unannotated_file_unchanged())
 
@@ -84,6 +85,11 @@ func _test_reject_inferred_bigint_literal_operator() -> bool:
 func _test_reject_untyped_local() -> bool:
 	var result := _convert("@explicit\nfunc test():\n\tvar count = 0")
 	return _report("rejects untyped local variables", not bool(result.success))
+
+
+func _test_reject_let() -> bool:
+	var result := _convert("@explicit\nlet health = 100")
+	return _report("rejects let declarations under @explicit", not bool(result.success) and int(result.line) == 2)
 
 
 func _test_annotation_removed() -> bool:
