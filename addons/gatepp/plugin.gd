@@ -25,6 +25,7 @@ var _poll_elapsed := 0.0
 var _lsp_server: Node
 var _source_editor_integration: RefCounted
 var _error_panel: Control
+var _diagnostics_initialized := false
 
 
 func _enter_tree() -> void:
@@ -184,13 +185,17 @@ func _build_project() -> void:
 	_removed_paths.append_array(removed)
 	_forget_removed.call_deferred()
 
-	if _error_panel != null:
+	# GATE++ conversion can succeed while the downstream GATE compiler
+	# rejects the generated .gate file. Analyze source documents independently
+	# of Builder's failed list so those downstream errors reach this panel too.
+	var refresh_diagnostics := not _diagnostics_initialized \
+		or not built.is_empty() or not failed.is_empty()
+	if _error_panel != null and refresh_diagnostics:
 		var diagnostics: Array[Dictionary] = []
-		for source_path in failed:
-			if String(source_path).get_extension().to_lower() != "gatepp":
-				continue
+		for source_path in Builder.find_gatepp_files("res://"):
 			diagnostics.append_array(Diagnostics.of_document(String(source_path)))
 		_error_panel.set_diagnostics(diagnostics)
+		_diagnostics_initialized = true
 
 	if not failed.is_empty():
 		push_error(
