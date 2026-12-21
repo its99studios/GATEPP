@@ -27,6 +27,7 @@ func _run() -> void:
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_typed_bigint_literal_build())
 	failures += int(not _test_bigint_arithmetic_build())
+	failures += int(not _test_bigint_comparison_build())
 	failures += int(not _test_rejects_bigint_int_literal_mismatch())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
@@ -153,6 +154,20 @@ func _test_bigint_arithmetic_build() -> bool:
 	var expected := 'var a: BigInt = BigInt.new("100")\nvar b: BigInt = BigInt.new("25")\nvar sum: BigInt = BigInt.add(a, b)\nvar difference: BigInt = BigInt.subtract(a, b)\nvar product: BigInt = BigInt.multiply(a, b)\nvar quotient: BigInt = BigInt.divide(a, b)\nvar remainder: BigInt = BigInt.modulo(a, b)'
 	return _report(
 		"BigInt arithmetic lowering is integrated into the build pipeline",
+		error == OK and output == expected
+	)
+
+
+func _test_bigint_comparison_build() -> bool:
+	_write(
+		"bigint_comparison.gatepp",
+		"var a: BigInt = 100n\\nvar b: BigInt = 25n\\nvar less = a < b\\nvar greater = a >= b\\nvar equal = a == 100\\nvar unequal = a != 25\\nvar negative = -a\\nvar mixed = 2 + a\\nvar nested = a + b * 2"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("bigint_comparison.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/bigint_comparison.gate"))
+	var expected := 'var a: BigInt = BigInt.new("100")\\nvar b: BigInt = BigInt.new("25")\\nvar less = BigInt.compare(a, b) < 0\\nvar greater = BigInt.compare(a, b) >= 0\\nvar equal = BigInt.equals(a, 100)\\nvar unequal = not BigInt.equals(a, 25)\\nvar negative = BigInt.negate(a)\\nvar mixed = BigInt.add(2, a)\\nvar nested = BigInt.add(a, BigInt.multiply(b, 2))'
+	return _report(
+		"BigInt comparisons equality unary and mixed expressions reach generated GATE source",
 		error == OK and output == expected
 	)
 
