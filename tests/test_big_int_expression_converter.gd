@@ -48,6 +48,33 @@ func _run() -> void:
 		"var a: BigInt\nvar b = a + a * a",
 		"var a: BigInt\nvar b = a + a * a"))
 
+	failures += int(not _expect("BigInt less than",
+		"var a: BigInt\nvar b = a < 2",
+		"var a: BigInt\nvar b = BigInt.compare(a, 2) < 0"))
+	failures += int(not _expect("BigInt greater than",
+		"var a: BigInt\nvar b = 2 > a",
+		"var a: BigInt\nvar b = BigInt.compare(2, a) > 0"))
+	failures += int(not _expect("BigInt less than or equal",
+		"var a: BigInt\nvar b = a <= 2n",
+		"var a: BigInt\nvar b = BigInt.compare(a, 2n) <= 0"))
+	failures += int(not _expect("BigInt greater than or equal",
+		"var a: BigInt\nvar b = 2n >= a",
+		"var a: BigInt\nvar b = BigInt.compare(2n, a) >= 0"))
+	failures += int(not _expect("BigInt value equality",
+		"var a: BigInt\nvar b = a == 2",
+		"var a: BigInt\nvar b = BigInt.equals(a, 2)"))
+	failures += int(not _expect("BigInt value inequality",
+		"var a: BigInt\nvar b = a != 2",
+		"var a: BigInt\nvar b = not BigInt.equals(a, 2)"))
+	failures += int(not _expect("strict BigInt equality remains identity-based",
+		"var a: BigInt\nvar b = a === 2",
+		"var a: BigInt\nvar b = a === 2"))
+	failures += int(not _expect("strict BigInt inequality remains identity-based",
+		"var a: BigInt\nvar b = a !== 2",
+		"var a: BigInt\nvar b = a !== 2"))
+	failures += int(not _expect("ordinary int comparisons remain unchanged",
+		"var a: int = 10\nvar b = a < 20",
+		"var a: int = 10\nvar b = a < 20"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
