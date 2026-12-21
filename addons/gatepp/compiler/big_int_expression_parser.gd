@@ -306,6 +306,8 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 	elif String(token["kind"]) == "atom":
 		parser["index"] = int(parser["index"]) + 1
 		var resolved_type := String(type_info.get("variables", {}).get(token_text, ""))
+		if resolved_type.is_empty() and not String(type_info.get("current_class", "")).is_empty():
+			resolved_type = String(type_info.get("classes", {}).get(String(type_info["current_class"]), {}).get("members", {}).get(token_text, ""))
 		var numeric_text := token_text.replace("_", "")
 		if token_text.ends_with("n"):
 			resolved_type = "BigInt"
