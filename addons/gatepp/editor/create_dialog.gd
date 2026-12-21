@@ -2,9 +2,6 @@
 extends RefCounted
 
 ## Adds GATE++ to Godot's Script Create dialog.
-##
-## The language is registered before this class adds its menu entry, keeping the
-## menu position aligned with Godot's registered script-language list.
 
 const GATE_LABEL: String = "GATE"
 const LABEL: String = "GATE++"
@@ -24,6 +21,15 @@ static func dialogs() -> Array:
 		return out
 	find_all(base.get_window(), "ScriptCreateDialog", out)
 	return out
+
+
+static func is_attach_dialog(dialog: Node) -> bool:
+	var node: Node = dialog
+	while node != null:
+		if node.is_class("SceneTreeDock"):
+			return true
+		node = node.get_parent()
+	return false
 
 
 static func language_menu(dialog: Node) -> OptionButton:
@@ -49,9 +55,7 @@ func add_language() -> void:
 		var menu := language_menu(dialog)
 		if menu == null:
 			continue
-		# GATE registers immediately before GATE++. Keep both menu entries in the
-		# same order as Engine's script-language registry, even if GATE's own
-		# deferred editor refresh has not run yet.
+		# Keep the custom language entries aligned with the registered language list.
 		if index_of(menu, GATE_LABEL) < 0:
 			menu.add_item(GATE_LABEL)
 		if index_of(menu, LABEL) < 0:
@@ -78,3 +82,21 @@ func apply_icon(texture: Texture2D) -> void:
 		var at := index_of(menu, LABEL)
 		if at >= 0:
 			menu.set_item_icon(at, texture)
+
+
+func open_new(directory: String) -> void:
+	for dialog in dialogs():
+		if is_attach_dialog(dialog):
+			continue
+		var menu := language_menu(dialog)
+		if menu == null:
+			continue
+		var at := index_of(menu, LABEL)
+		if at < 0:
+			continue
+		menu.select(at)
+		menu.item_selected.emit(at)
+		dialog.call("config", "Node", directory.path_join("new_script.gatepp"), false, false)
+		(dialog as Window).popup_centered()
+		return
+	push_warning("GATE++: No Script Create dialog was available.")
