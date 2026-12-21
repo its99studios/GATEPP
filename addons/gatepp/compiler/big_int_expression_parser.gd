@@ -47,8 +47,8 @@ static func _find_expression_range(line: String) -> Dictionary:
 
 	for keyword in ["return ", "if ", "elif ", "while "]:
 		if trimmed_line.begins_with(keyword):
-			var start := leading + keyword.length()
-			var end := effective_end
+			var start: int = leading + keyword.length()
+			var end: int = effective_end
 			while end > start and line[end - 1] in [" ", "\t", ":"]:
 				end -= 1
 			return {"start": start, "end": end}
