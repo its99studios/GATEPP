@@ -4,6 +4,7 @@ extends EditorPlugin
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
+const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
@@ -13,6 +14,7 @@ const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.g
 
 var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
+var _new_script_context_menu: EditorContextMenuPlugin
 var _error_annotation_export_plugin: EditorExportPlugin
 var _compiling := false
 var _rescan_pending := false
@@ -33,6 +35,13 @@ func _enter_tree() -> void:
 	_install_error_annotations_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
+
+	_new_script_context_menu = NewScriptContextMenu.new()
+	_new_script_context_menu.integration = _source_editor_integration
+	add_context_menu_plugin(
+		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE,
+		_new_script_context_menu
+	)
 
 	_uid_context_menu = UIDContextMenu.new()
 	add_context_menu_plugin(
@@ -63,6 +72,10 @@ func _exit_tree() -> void:
 	if _error_annotation_export_plugin != null:
 		remove_export_plugin(_error_annotation_export_plugin)
 		_error_annotation_export_plugin = null
+
+	if _new_script_context_menu != null:
+		remove_context_menu_plugin(_new_script_context_menu)
+		_new_script_context_menu = null
 
 	if _uid_context_menu != null:
 		remove_context_menu_plugin(_uid_context_menu)
