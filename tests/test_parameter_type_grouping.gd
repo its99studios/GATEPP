@@ -54,6 +54,11 @@ func _run() -> void:
 		"func example(a: int, b: String):\n\tpass",
 		"func example(a: int, b: String):\n\tpass"
 	))
+	failures += int(not _expect(
+		"ordinary mixed typed and untyped parameters",
+		"func example(a: int, b):\\n\\tpass",
+		"func example(a: int, b):\\n\\tpass"
+	))
 	failures += int(not _expect_error(
 		"untyped trailing parameter",
 		"func example(a, b: int, c):\n\tpass"
