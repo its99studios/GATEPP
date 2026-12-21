@@ -408,9 +408,10 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		var digits := value.substr(0, value.length() - 1).replace("_", "")
 		if digits.is_valid_int():
 			return "BigInt"
-	if value.is_valid_int():
+	var numeric_value := value.replace("_", "")
+	if numeric_value.is_valid_int():
 		return "int"
-	if value.is_valid_float():
+	if numeric_value.is_valid_float():
 		return "float"
 	if value in ["true", "false"]:
 		return "bool"
