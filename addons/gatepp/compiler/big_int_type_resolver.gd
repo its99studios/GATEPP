@@ -49,20 +49,6 @@ static func resolve(source: String) -> Dictionary:
 
 		if function_indent >= 0 and indentation <= function_indent:
 			function_indent = -1
-		var is_branch_continuation := trimmed.begins_with("else") or trimmed.begins_with("elif ")
-		while not flow_frames.is_empty():
-			var frame: Dictionary = flow_frames[flow_frames.size() - 1]
-			var frame_indent := int(frame["indent"])
-			if indentation < frame_indent or (indentation == frame_indent and not is_branch_continuation):
-				_clear_flow_frame(frame, local_inferred, global_inferred)
-				flow_frames.pop_back()
-			else:
-				break
-		if is_branch_continuation and not flow_frames.is_empty():
-			var active_frame: Dictionary = flow_frames[flow_frames.size() - 1]
-			if int(active_frame["indent"]) == indentation:
-				_clear_flow_frame(active_frame, local_inferred, global_inferred)
-
 		if not current_class.is_empty() and indentation <= class_indent:
 			current_class = ""
 			class_indent = -1
@@ -158,6 +144,21 @@ static func resolve(source: String) -> Dictionary:
 			local_declared.clear()
 			local_inferred.clear()
 			flow_frames.clear()
+
+		var is_branch_continuation := trimmed.begins_with("else") or trimmed.begins_with("elif ")
+		while not flow_frames.is_empty():
+			var frame: Dictionary = flow_frames[flow_frames.size() - 1]
+			var frame_indent := int(frame["indent"])
+			if indentation < frame_indent or (indentation == frame_indent and not is_branch_continuation):
+				_clear_flow_frame(frame, local_inferred, global_inferred)
+				flow_frames.pop_back()
+			else:
+				break
+		if is_branch_continuation and not flow_frames.is_empty():
+			var active_frame: Dictionary = flow_frames[flow_frames.size() - 1]
+			if int(active_frame["indent"]) == indentation:
+				_clear_flow_frame(active_frame, local_inferred, global_inferred)
+
 		if not current_class.is_empty() and indentation <= class_indent:
 			current_class = ""
 			class_indent = -1
