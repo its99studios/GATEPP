@@ -32,7 +32,7 @@ static func resolve(source: String) -> Dictionary:
 	var indentation_pattern := RegEx.new()
 	indentation_pattern.compile("^[ \\t]*")
 	var assignment_pattern := RegEx.new()
-	assignment_pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?:[+*/%-]?=)\\s*(.*?)\\s*(?:#.*)?$")
+	assignment_pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*?)\\s*(?:#.*)?$")
 
 	# First pass: collect declarations independent of their use order.
 	for line_variant in lines:
@@ -178,6 +178,24 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	if matched != null:
 		var function_info: Dictionary = type_info["functions"].get(matched.get_string(1), {})
 		return String(function_info.get("return_type", ""))
+
+	var member_call := RegEx.new()
+	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	matched = member_call.search(value)
+	if matched != null:
+		var receiver_type := String(variables.get(matched.get_string(1), ""))
+		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
+		var method_info: Dictionary = class_info.get("functions", {}).get(matched.get_string(2), {})
+		return String(method_info.get("return_type", ""))
+
+	var member_path := RegEx.new()
+	member_path.compile("^([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)$")
+	matched = member_path.search(value)
+	if matched != null:
+		var receiver_type := String(variables.get(matched.get_string(1), ""))
+		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
+		return String(class_info.get("members", {}).get(matched.get_string(2), ""))
+
 	return ""
 
 
