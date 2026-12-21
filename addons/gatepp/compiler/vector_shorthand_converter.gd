@@ -168,7 +168,8 @@ static func _without_strings_and_comments(source: String) -> String:
 	var quote := ""
 	var escaped := false
 	var in_comment := false
-	for character in source:
+	for index in range(source.length()):
+		var character := source[index]
 		if in_comment:
 			if character == "\n":
 				in_comment = false
