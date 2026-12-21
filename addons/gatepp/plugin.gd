@@ -39,6 +39,7 @@ func _enter_tree() -> void:
 	_error_panel = ErrorPanel.new()
 	_error_panel.diagnostic_selected.connect(_on_diagnostic_selected)
 	add_control_to_bottom_panel(_error_panel, "GATE++ Errors")
+	make_bottom_panel_item_visible(_error_panel)
 	_install_error_annotations_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
