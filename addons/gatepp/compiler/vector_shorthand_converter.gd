@@ -44,7 +44,7 @@ static func convert(source: String) -> String:
 		if character in ["f", "i", "v"]:
 			var before := source.substr(0, cursor)
 			var after := source.substr(cursor + 1)
-			if (before.is_empty() or not _is_identifier_character(before[-1])) and after.strip_edges().begins_with("("):
+			if (before.is_empty() or (not _is_identifier_character(before[-1]) and before[-1] != ".")) and not _is_function_declaration(before) and after.strip_edges().begins_with("("):
 				shorthand = character
 
 		if shorthand.is_empty():
@@ -85,6 +85,11 @@ static func convert(source: String) -> String:
 		cursor = closing + 1
 
 	return output
+
+
+static func _is_function_declaration(prefix: String) -> bool:
+	var trimmed := prefix.strip_edges()
+	return trimmed.ends_with("func") or trimmed.ends_with("static func")
 
 
 static func _collect_declared_types(source: String) -> Dictionary:
