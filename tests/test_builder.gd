@@ -27,6 +27,7 @@ func _run() -> void:
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_parameter_type_grouping_build())
 	failures += int(not _test_inferred_variable_build())
+	failures += int(not _test_vector_shorthand_build())
 	failures += int(not _test_typed_bigint_literal_build())
 	failures += int(not _test_bigint_arithmetic_build())
 	failures += int(not _test_bigint_comparison_build())
@@ -150,6 +151,20 @@ func _test_inferred_variable_build() -> bool:
 	var output := _read(TEST_ROOT.path_join("gatepp_build/inferred_variable.gate"))
 	var expected := "var health := 100\nfunc update():\n\tvar speed := 150.0"
 	return _report("inferred variable declarations are integrated into the build pipeline", error == OK and output == expected)
+
+
+func _test_vector_shorthand_build() -> bool:
+	_write(
+		"vector_shorthands.gatepp",
+		"var x: float = 3.0\nvar y: int = 2\nvar a = v(x, y)\nvar b = v(y, y)\nvar c = f(1, 2, 3)\nvar d = i(1, 2, 3, 4)"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("vector_shorthands.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/vector_shorthands.gate"))
+	var expected := "var x: float = 3.0\nvar y: int = 2\nvar a = Vector2(x, y)\nvar b = Vector2i(y, y)\nvar c = Vector3(1, 2, 3)\nvar d = Vector4i(1, 2, 3, 4)"
+	return _report(
+		"vector shorthands are integrated into the build pipeline",
+		error == OK and output == expected
+	)
 
 
 func _test_typed_bigint_literal_build() -> bool:
