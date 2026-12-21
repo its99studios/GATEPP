@@ -16,22 +16,22 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
 
 	var source := (
-		"func calculate() -> String:\\n"
-		+ "\\tvar a: BigInt = 100n\\n"
-		+ "\\tvar b: BigInt = 25n\\n"
-		+ "\\tvar result = a + b * 2\\n"
-		+ "\\treturn result.as_string()\\n"
-		+ "func compare() -> bool:\\n"
-		+ "\\tvar a: BigInt = 100n\\n"
-		+ "\\tvar b: BigInt = 25n\\n"
-		+ "\\treturn a > b and a != 0\\n"
-		+ "func mixed_order() -> String:\\n"
-		+ "\\tvar ordinary: int = 2\\n"
-		+ "\\tvar big: BigInt = 100n\\n"
-		+ "\\treturn (ordinary + big).as_string()\\n"
-		+ "func negative() -> String:\\n"
-		+ "\\tvar value: BigInt = 123n\\n"
-		+ "\\treturn (-value).as_string()\\n"
+		"func calculate() -> String:\n"
+		+ "\tvar a: BigInt = 100n\n"
+		+ "\tvar b: BigInt = 25n\n"
+		+ "\tvar result = a + b * 2\n"
+		+ "\treturn result.as_string()\n"
+		+ "func compare() -> bool:\n"
+		+ "\tvar a: BigInt = 100n\n"
+		+ "\tvar b: BigInt = 25n\n"
+		+ "\treturn a > b and a != 0\n"
+		+ "func mixed_order() -> String:\n"
+		+ "\tvar ordinary: int = 2\n"
+		+ "\tvar big: BigInt = 100n\n"
+		+ "\treturn (ordinary + big).as_string()\n"
+		+ "func negative() -> String:\n"
+		+ "\tvar value: BigInt = 123n\n"
+		+ "\treturn (-value).as_string()\n"
 	)
 	var source_path := TEST_ROOT.path_join("integration.gatepp")
 	_write(source_path, source)
@@ -60,7 +60,7 @@ func _run() -> void:
 		return
 
 	var script := GDScript.new()
-	script.source_code = "extends RefCounted\\n" + compile_result.source
+	script.source_code = "extends RefCounted\n" + compile_result.source
 	var reload_error := script.reload()
 	if reload_error != OK:
 		_report("generated BigInt GDScript loads", false)
@@ -140,4 +140,4 @@ func _report(test_name: String, passed: bool, detail: String = "") -> void:
 	if passed:
 		print("PASS: ", test_name)
 	else:
-		push_error("FAIL: %s%s" % [test_name, "\\n" + detail if not detail.is_empty() else ""])
+		push_error("FAIL: %s%s" % [test_name, "\n" + detail if not detail.is_empty() else ""])
