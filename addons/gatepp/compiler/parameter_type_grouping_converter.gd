@@ -38,15 +38,16 @@ static func convert(source: String) -> Dictionary:
 			if segment.strip_edges().is_empty():
 				continue
 
-			var colon := _find_top_level_character(segment, ":")
-			var equals := _find_top_level_character(segment, "=")
-			var name_end := _parameter_name_end(segment)
+			var analysis_segment := _without_comments(segment)
+			var colon := _find_top_level_character(analysis_segment, ":")
+			var equals := _find_top_level_character(analysis_segment, "=")
+			var name_end := _parameter_name_end(analysis_segment)
 			if name_end < 0:
 				continue
 
 			if colon >= 0:
 				var type_end := equals if equals >= 0 and equals > colon else segment.length()
-				var type_name := _without_comments(segment.substr(colon + 1, type_end - colon - 1)).strip_edges()
+				var type_name := analysis_segment.substr(colon + 1, type_end - colon - 1).strip_edges()
 				if type_name.is_empty():
 					return _error(_line_of(source, absolute_open + 1 + start + colon),
 						"Parameter type grouping requires a type after ':'.")
