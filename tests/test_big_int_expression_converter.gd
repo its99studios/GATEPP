@@ -20,6 +20,15 @@ func _run() -> void:
 	failures += int(not _expect("BigInt-returning function",
 		"func get_value() -> BigInt:\n\treturn 10n\nvar result = get_value() + 2",
 		"func get_value() -> BigInt:\n\treturn 10n\nvar result = BigInt.add(get_value(), 2)"))
+	failures += int(not _expect("return-type-first BigInt function",
+		"func BigInt get_value():\n\treturn 10n\nvar result = get_value() + 2",
+		"func BigInt get_value():\n\treturn 10n\nvar result = BigInt.add(get_value(), 2)"))
+	failures += int(not _expect("BigInt parameter with a default value",
+		"func add_value(value: BigInt = 1n):\n\treturn value + 2",
+		"func add_value(value: BigInt = 1n):\n\treturn BigInt.add(value, 2)"))
+	failures += int(not _expect("typed member declared type-first",
+		"class Player:\n\tBigInt health\nvar player: Player\nvar result = player.health + 1",
+		"class Player:\n\tBigInt health\nvar player: Player\nvar result = BigInt.add(player.health, 1)"))
 	failures += int(not _expect("typed self member",
 		"var health: BigInt\nvar result = self.health + 1",
 		"var health: BigInt\nvar result = BigInt.add(self.health, 1)"))
