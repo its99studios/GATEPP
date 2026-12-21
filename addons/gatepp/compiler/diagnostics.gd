@@ -15,6 +15,7 @@ const FunctionConverter := preload("res://addons/gatepp/compiler/function_conver
 const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
 const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
+const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
@@ -51,6 +52,7 @@ static func of_text(
 	var converted := String(result.get("output", ""))
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
+	source = InferredVariableConverter.convert(source)
 
 	result = MultiValueDictionaryConverter.convert(source)
 	if not _succeeded(result):
