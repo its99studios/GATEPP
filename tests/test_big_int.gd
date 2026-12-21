@@ -49,6 +49,15 @@ func _run() -> void:
 		BigIntClass.new("-0000").to_string(),
 		"0"))
 
+	failures += int(not _expect("mixed BigInt and int equality",
+		str(BigIntClass.equals("12345678901234567890", 12345678901234567890)),
+		"true"))
+	failures += int(not _expect("mixed BigInt and int comparison",
+		str(BigIntClass.compare("100000000000000000000", 99999999999999999999) > 0),
+		"true"))
+	failures += int(not _expect("negative BigInt ordering",
+		str(BigIntClass.compare("-100000000000000000000", "-99999999999999999999") < 0),
+		"true"))
 	if failures == 0:
 		print("GATE++ BigInt: all tests passed.")
 		quit(0)
