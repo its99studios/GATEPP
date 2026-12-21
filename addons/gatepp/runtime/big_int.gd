@@ -12,7 +12,7 @@ var _digits: String = "0"
 
 
 func _init(value: Variant = 0) -> void:
-	if value is BigInt:
+	if value is Object and value.get_script() == get_script():
 		_sign = value._sign
 		_digits = value._digits
 		return
