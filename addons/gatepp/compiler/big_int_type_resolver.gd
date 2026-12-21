@@ -422,7 +422,7 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(variables[value])
 
 	var bigint_call := RegEx.new()
-	bigint_call.compile("^BigInt\\\\.(add|subtract|multiply|divide|modulo|negate|positive)\\\\s*\\\\(.*\\\\)$")
+	bigint_call.compile("^BigInt\\\\.(new|from_string|add|subtract|multiply|divide|modulo|negate|positive)\\\\s*\\\\(.*\\\\)$")
 	if bigint_call.search(value) != null:
 		return "BigInt"
 	var bigint_comparison := RegEx.new()
