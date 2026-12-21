@@ -39,9 +39,15 @@ static func resolve(source: String) -> Dictionary:
 		var line := String(line_variant)
 		if line.strip_edges().is_empty() or line.strip_edges().begins_with("#"):
 			continue
+		var first_indent_match := indentation_pattern.search(line)
+		var first_indent := first_indent_match.get_string().length() if first_indent_match != null else 0
+		if not current_class.is_empty() and first_indent <= class_indent:
+			current_class = ""
+			class_indent = -1
 		var class_match := class_pattern.search(line)
 		if class_match != null:
 			current_class = class_match.get_string(1)
+			class_indent = first_indent
 			result["classes"][current_class] = {"members": {}, "functions": {}}
 			continue
 		var typed_match := typed_variable.search(line)
@@ -158,8 +164,10 @@ static func _parse_parameters(parameter_text: String) -> Dictionary:
 
 static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary) -> String:
 	var value := expression.strip_edges()
-	if value.is_valid_int() and value.ends_with("n"):
-		return "BigInt"
+	if value.ends_with("n"):
+		var digits := value.substr(0, value.length() - 1).replace("_", "")
+		if digits.is_valid_int():
+			return "BigInt"
 	if value in ["null", "true", "false"]:
 		return ""
 	if variables.has(value):
