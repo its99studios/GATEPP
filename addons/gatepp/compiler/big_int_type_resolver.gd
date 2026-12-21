@@ -468,6 +468,11 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return ""
 	if variables.has(value):
 		return String(variables[value])
+	if not current_class.is_empty():
+		var active_class_info: Dictionary = type_info["classes"].get(current_class, {})
+		var active_member_type := String(active_class_info.get("members", {}).get(value, ""))
+		if not active_member_type.is_empty():
+			return active_member_type
 
 	var bigint_call := RegEx.new()
 	bigint_call.compile("^BigInt\\\\.(new|from_string|add|subtract|multiply|divide|modulo|negate|positive)\\\\s*\\\\(.*\\\\)$")
