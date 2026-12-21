@@ -54,7 +54,7 @@ static func convert(source: String) -> Dictionary:
 		var token_end := cursor + 5
 		while token_end < source.length():
 			var next_character := source[token_end]
-			if next_character in [" ", "\t", "\r", "\n", ",", ")", "]", "}", "#", ";", "+", "*", "%", "<", ">", "=", "!", "&", "|", "^", "~", "?"]:
+			if next_character in [" ", "\t", "\r", "\n", ",", "(", ")", "[", "]", "{", "}", ".", ":", "/", "#", ";", "+", "*", "%", "<", ">", "=", "!", "&", "|", "^", "~", "?"]:
 				break
 			token_end += 1
 
