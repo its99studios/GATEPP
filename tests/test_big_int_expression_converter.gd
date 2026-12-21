@@ -1,0 +1,53 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var source := "var a: BigInt = 10n\nvar b: BigInt = 3n\nvar c = a + b"
+	var expected := "var a: BigInt = 10n\nvar b: BigInt = 3n\nvar c = BigInt.add(a, b)"
+	var failures := int(not _expect("BigInt addition", source, expected))
+	failures += int(not _expect("BigInt subtraction",
+		"var a: BigInt\nvar b = a - 2n",
+		"var a: BigInt\nvar b = BigInt.subtract(a, 2n)"))
+	failures += int(not _expect("BigInt multiplication",
+		"var a: BigInt\nvar b = a * 2",
+		"var a: BigInt\nvar b = BigInt.multiply(a, 2)"))
+	failures += int(not _expect("BigInt division",
+		"var a: BigInt\nvar b = a / 2",
+		"var a: BigInt\nvar b = BigInt.divide(a, 2)"))
+	failures += int(not _expect("BigInt modulo",
+		"var a: BigInt\nvar b = a % 2",
+		"var a: BigInt\nvar b = BigInt.modulo(a, 2)"))
+	failures += int(not _expect("BigInt literal on the left",
+		"var a: BigInt = 1n + 2",
+		"var a: BigInt = BigInt.add(1n, 2)"))
+	failures += int(not _expect("ordinary integer arithmetic remains unchanged",
+		"var a: int = 10\nvar b = a + 2",
+		"var a: int = 10\nvar b = a + 2"))
+	failures += int(not _expect("strings and comments remain unchanged",
+		"var a: BigInt\nvar text = \"a + 2\" # a + 3",
+		"var a: BigInt\nvar text = \"a + 2\" # a + 3"))
+	failures += int(not _expect("ambiguous chained arithmetic remains unchanged",
+		"var a: BigInt\nvar b = a + a * a",
+		"var a: BigInt\nvar b = a + a * a"))
+
+	if failures == 0:
+		print("GATE++ BigInt expressions: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ BigInt expressions: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _expect(test_name: String, source: String, expected: String) -> bool:
+	var actual := Converter.convert(source)
+	if actual == expected:
+		print("PASS: ", test_name)
+		return true
+	push_error("FAIL: %s\nExpected:\n%s\nActual:\n%s" % [test_name, expected, actual])
+	return false
