@@ -83,6 +83,10 @@ func _test_bigint_type_diagnostics() -> bool:
 		"var source: BigInt\nvar amount: int = source + 1",
 		"res://player.gatepp"
 	)
+	var bigint_from_boolean_expression := Diagnostics.of_text(
+		"var source: BigInt\nvar amount: BigInt = source > 1",
+		"res://player.gatepp"
+	)
 	var valid_bigint_expression := Diagnostics.of_text(
 		"var source: BigInt\nvar amount: BigInt = source + 1",
 		"res://player.gatepp"
@@ -104,6 +108,8 @@ func _test_bigint_type_diagnostics() -> bool:
 		and int_from_bigint_expression.size() == 1
 		and String(int_from_bigint_expression[0].code) == "GATEPP_BIGINT_TYPE"
 		and valid_bigint_expression.is_empty()
+		and bigint_from_boolean_expression.size() == 1
+		and String(bigint_from_boolean_expression[0].code) == "GATEPP_BIGINT_TYPE"
 	)
 
 
