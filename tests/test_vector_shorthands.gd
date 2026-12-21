@@ -11,6 +11,7 @@ func _initialize() -> void:
 	failures += int(not _test_declared_variable_types())
 	failures += int(not _test_nested_expressions())
 	failures += int(not _test_ignores_strings_and_comments())
+	failures += int(not _test_preserves_function_and_method_names())
 	if failures == 0:
 		print("GATE++ vector shorthands: all tests passed.")
 		quit(0)
@@ -49,6 +50,12 @@ func _test_ignores_strings_and_comments() -> bool:
 	var source := "var text = \"f(1, 2) v(3.0, 4)\" # i(1, 2)\nvar point = f(1, 2)"
 	var output := Converter.convert(source)
 	return _report("ignores strings and comments", output == "var text = \"f(1, 2) v(3.0, 4)\" # i(1, 2)\nvar point = Vector2(1, 2)")
+
+
+func _test_preserves_function_and_method_names() -> bool:
+	var source := "func f(x: int, y: int):\\n\\treturn x + y\\nvar result = object.f(1, 2)"
+	var output := Converter.convert(source)
+	return _report("does not rewrite function declarations or method calls", output == source)
 
 
 func _report(description: String, passed: bool) -> bool:
