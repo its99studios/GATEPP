@@ -25,6 +25,7 @@ func _run() -> void:
 	failures += int(not _test_source_map_multi_contributors())
 	failures += int(not _test_source_map_generated_helpers())
 	failures += int(not _test_return_type_first_build())
+	failures += int(not _test_typed_bigint_literal_build())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
 	failures += int(not _test_nested_output())
@@ -121,6 +122,22 @@ func _test_return_type_first_build() -> bool:
 		error == OK and output == "func calculate(value: int) -> int:\n\treturn value\n"
 	)
 
+
+
+
+
+func _test_typed_bigint_literal_build() -> bool:
+	_write(
+		"typed_bigint.gatepp",
+		"@explicit\nvar a: BigInt = 12345678901234567890n\nvar b: BigInt = -123n"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("typed_bigint.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/typed_bigint.gate"))
+	var expected := 'var a: BigInt = BigInt.new("12345678901234567890")\nvar b: BigInt = BigInt.new("-123")'
+	return _report(
+		"builds explicitly typed BigInt literals under @explicit",
+		error == OK and output == expected
+	)
 
 
 func _test_access_modifier_build() -> bool:
