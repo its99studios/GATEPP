@@ -34,6 +34,8 @@ static func resolve(source: String) -> Dictionary:
 	type_first_variable_pattern.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?([A-Za-z_][A-Za-z0-9_]*(?:\\[[^]]+\\])?)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:=|$)")
 	var assignment_pattern := RegEx.new()
 	assignment_pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*?)\\s*(?:#.*)?$")
+	var inferred_declaration_pattern := RegEx.new()
+	inferred_declaration_pattern.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*(.+)$")
 
 	# Pass 1: collect only script-level and class-level declarations.
 	var current_class := ""
@@ -223,13 +225,31 @@ static func resolve(source: String) -> Dictionary:
 		result["line_root_members"].append(visible_members.duplicate())
 		result["line_classes"].append(current_class)
 
-		# Local declarations become visible from their declaration onward.
+		# Explicit and BigInt-literal declarations become visible from their declaration onward.
 		if function_indent >= 0:
 			var local_type := _declared_variable_type(line, typed_variable_pattern, inferred_bigint_pattern, type_first_variable_pattern)
 			if not local_type.is_empty():
 				var local_name := _declared_variable_name(line, typed_variable_pattern, inferred_bigint_pattern, type_first_variable_pattern)
 				if not local_name.is_empty():
 					local_declared[local_name] = local_type
+
+		# Infer simple and compound initializer expressions after all declarations and signatures are known.
+		var inferred_declaration_match := inferred_declaration_pattern.search(line)
+		if inferred_declaration_match != null:
+			var inferred_name := inferred_declaration_match.get_string(1)
+			var inferred_expression := _strip_line_comment(inferred_declaration_match.get_string(2)).strip_edges()
+			var inferred_type := _infer_expression_type(inferred_expression, visible_variables, result, current_class)
+			if inferred_type in ["BigInt", "int", "float", "bool", "String"]:
+				if function_indent >= 0:
+					if not local_declared.has(inferred_name):
+						local_inferred[inferred_name] = inferred_type
+				elif not current_class.is_empty():
+					var inferred_class_info: Dictionary = result["classes"][current_class]
+					inferred_class_info["members"][inferred_name] = inferred_type
+					result["classes"][current_class] = inferred_class_info
+				elif not result["variables"].has(inferred_name):
+					global_inferred[inferred_name] = inferred_type
+					result["root_members"][inferred_name] = inferred_type
 
 		var assignment_match := assignment_pattern.search(line)
 		if assignment_match != null:
@@ -259,6 +279,26 @@ static func resolve(source: String) -> Dictionary:
 						modified.append(target)
 
 	return result
+
+
+static func _strip_line_comment(value: String) -> String:
+	var quote := ""
+	var escaped := false
+	for index in value.length():
+		var character := value[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character in ["\\\"", "'"]:
+			quote = character
+		elif character == "#":
+			return value.substr(0, index)
+	return value
 
 
 static func _clear_flow_frame(frame: Dictionary, local_inferred: Dictionary, global_inferred: Dictionary) -> void:
