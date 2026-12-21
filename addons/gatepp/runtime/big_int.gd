@@ -159,9 +159,9 @@ func _parse_decimal(value: String) -> void:
 
 
 static func _new(value: Variant = 0) -> Variant:
-	# Resolve this script as a resource instead of relying on its class_name
-	# being registered in the global script-class cache.
-	return load("res://addons/gatepp/runtime/big_int.gd").new(value)
+	# Keep self-instantiation outside this script. Loading and instantiating the
+	# currently executing script from one of its own static methods can recurse.
+	return load("res://addons/gatepp/runtime/big_int_factory.gd").create(value)
 
 
 static func _coerce(value: Variant) -> Variant:
@@ -177,8 +177,10 @@ static func _from_parts(sign: int, digits: String) -> Variant:
 
 static func _strip_zeroes(value: String) -> String:
 	var index := 0
-	while index < value.length() - 1 and value[index] == "0":
+	while index < value.length() and value[index] == "0":
 		index += 1
+	if index == value.length():
+		return "0"
 	return value.substr(index)
 
 
