@@ -108,6 +108,8 @@ static func _read_left_atom(line: String, operator_index: int) -> Dictionary:
 	var text := line.substr(start, end - start)
 	if text[0].is_valid_int() and not text.ends_with("n"):
 		return {"success": false}
+	if start > 0 and line[start - 1] == ".":
+		return {"success": false}
 	return {"success": true, "start": start, "end": end, "text": text}
 
 
@@ -122,6 +124,8 @@ static func _read_right_atom(line: String, operand_start: int) -> Dictionary:
 		return {"success": false}
 	var text := line.substr(start, end - start)
 	if text[0].is_valid_int() and not text.ends_with("n"):
+		return {"success": false}
+	if end < line.length() and line[end] in [".", "[", "("]:
 		return {"success": false}
 	return {"success": true, "start": start, "end": end, "text": text}
 
