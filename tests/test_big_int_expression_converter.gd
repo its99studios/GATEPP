@@ -104,6 +104,15 @@ func _run() -> void:
 	failures += int(not _expect("BigInt assignment from typed member function",
 		"class Stats:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\nvar stats: Stats\nvar value\nvalue = stats.get_health()\nvar result = value + 1",
 		"class Stats:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\nvar stats: Stats\nvar value\nvalue = stats.get_health()\nvar result = BigInt.add(value, 1)"))
+	failures += int(not _expect("assignment from self member function",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = self.get_health()\n\t\treturn value - 1",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = self.get_health()\n\t\treturn BigInt.subtract(value, 1)"))
+	failures += int(not _expect("assignment from nested typed member chain",
+		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.health\nvar result = value + 1",
+		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.health\nvar result = BigInt.add(value, 1)"))
+	failures += int(not _expect("assignment from typed collection element",
+		"var values: Array[BigInt]\nvar value\nvalue = values[0]\nvar result = value + 1",
+		"var values: Array[BigInt]\nvar value\nvalue = values[0]\nvar result = BigInt.add(value, 1)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
