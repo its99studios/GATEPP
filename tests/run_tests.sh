@@ -42,6 +42,7 @@ run_test() {
 
 run_test "test_function_converter.gd"
 run_test "test_incomplete_function_converter.gd"
+run_test "test_parameter_type_grouping.gd"
 run_test "test_incomplete_function_build.gd"
 run_test "test_explicit_converter.gd"
 run_test "test_access_modifier_converter.gd"
