@@ -279,7 +279,7 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 			elif type_info.get("classes", {}).has(receiver_type):
 				member_type = String(type_info["classes"][receiver_type].get("members", {}).get(member_name, ""))
 			node = {"kind": "member", "base": node, "name": member_name, "resolved_type": member_type,
-				"has_bigint": member_type == "BigInt"}
+				"has_bigint": member_type == "BigInt" or bool(node.get("has_bigint", false))}
 			continue
 		if punctuation == "[":
 			parser["index"] = int(parser["index"]) + 1
@@ -293,7 +293,7 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 			var collection_type := String(node.get("resolved_type", ""))
 			var element_type := GATEPPBigIntTypeResolver.collection_element_type(collection_type)
 			node = {"kind": "index", "base": node, "index": index_node, "resolved_type": element_type,
-				"has_bigint": element_type == "BigInt"}
+				"has_bigint": element_type == "BigInt" or bool(node.get("has_bigint", false)) or bool(index_node.get("has_bigint", false))}
 			continue
 		if punctuation == "(":
 			parser["index"] = int(parser["index"]) + 1
@@ -316,8 +316,13 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 				return {"success": false}
 			parser["index"] = int(parser["index"]) + 1
 			var return_type := _call_return_type(node, type_info)
+			var call_has_bigint := return_type == "BigInt" or bool(node.get("has_bigint", false))
+			for argument in arguments:
+				if bool(argument.get("has_bigint", false)):
+					call_has_bigint = true
+					break
 			node = {"kind": "call", "callee": node, "arguments": arguments, "resolved_type": return_type,
-				"has_bigint": return_type == "BigInt"}
+				"has_bigint": call_has_bigint}
 			continue
 		break
 	return {"success": true, "node": node}
