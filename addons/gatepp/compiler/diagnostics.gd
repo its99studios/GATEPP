@@ -17,6 +17,7 @@ const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_conver
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 
@@ -31,6 +32,10 @@ static func of_text(
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
+
+	var bigint_output := BigIntLiteralConverter.convert(source)
+	origins = Builder._remap_line_origins(source, bigint_output, origins)
+	source = bigint_output
 
 	var result: Dictionary = ExplicitConverter.convert(source)
 	if not _succeeded(result):
