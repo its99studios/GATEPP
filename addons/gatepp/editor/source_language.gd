@@ -299,7 +299,7 @@ func _make_template(template: String, class_name_: String,
 	var text := template if not template.strip_edges().is_empty() else _template_body()
 	text = text.replace("_BASE_", base_class_name).replace("_CLASS_", class_name_)
 	if _auto_explicit_enabled() and not _has_explicit_annotation(text):
-		text = "@explicit\\n\\n" + text
+		text = "@explicit\n\n" + text
 	var made := SourceScript.new() as Script
 	made.source_code = text
 	return made
@@ -317,7 +317,7 @@ func _auto_explicit_enabled() -> bool:
 
 
 func _has_explicit_annotation(source: String) -> bool:
-	for line in source.split("\\n"):
+	for line in source.split("\n"):
 		var trimmed := line.strip_edges()
 		if trimmed.is_empty() or trimmed.begins_with("#"):
 			continue
