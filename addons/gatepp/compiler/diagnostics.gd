@@ -13,6 +13,7 @@ const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
+const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
@@ -70,6 +71,13 @@ static func of_text(
 	source = converted
 
 	converted = IncompleteFunctionConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	result = ParameterTypeGroupingConverter.convert(source)
+	if not _succeeded(result):
+		return _one_diagnostic(result, source_path, origins, "parameter-type-grouping")
+	converted = String(result.get("output", source))
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
 
