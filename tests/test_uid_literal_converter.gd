@@ -31,7 +31,7 @@ func _run() -> void:
 
 func _test_preload_and_load() -> bool:
 	var result := Converter.convert(
-		"var currency = uid://67676767\nvar icon = uid://67676767f"
+		"var currency = uid://67676767\nvar icon = ^uid://67676767"
 	)
 	return _report(
 		"converts UID literals to preload() and load()",
@@ -41,7 +41,7 @@ func _test_preload_and_load() -> bool:
 
 
 func _test_expression_positions() -> bool:
-	var source := "consume(uid://67676767, [uid://abcdefghf])\nvar selected = true if condition else uid://12345678\nvar path = uid://abcdefgh.resource_path"
+	var source := "consume(uid://67676767, [^uid://abcdefgh])\nvar selected = true if condition else uid://12345678\nvar path = uid://abcdefgh.resource_path"
 	var result := Converter.convert(source)
 	return _report(
 		"converts UID literals inside calls, collections, and conditional expressions",
@@ -51,7 +51,7 @@ func _test_expression_positions() -> bool:
 
 
 func _test_ignores_strings_and_comments() -> bool:
-	var source := "var text = \"uid://not_a_uid uid://123f\" # uid://invalid!\nvar path = uid://67676767"
+	var source := "var text = \"uid://not_a_uid uid://123f\" # uid://invalid!\nvar path = ^uid://67676767"
 	var result := Converter.convert(source)
 	return _report(
 		"does not rewrite strings or comments",
@@ -75,7 +75,7 @@ func _test_builder_integration() -> bool:
 	var file := FileAccess.open(source_path, FileAccess.WRITE)
 	if file == null:
 		return _report("integrates UID literals into the build pipeline", false)
-	file.store_string("var currency: PackedScene = uid://67676767\nvar icon: Texture2D = uid://67676767f")
+	file.store_string("var currency: PackedScene = uid://67676767\nvar icon: Texture2D = ^uid://67676767")
 	file.close()
 	var error := Builder.build_file(source_path, TEST_ROOT)
 	var output_path := TEST_ROOT.path_join("gatepp_build/uid_literals.gate")
