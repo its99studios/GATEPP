@@ -367,11 +367,24 @@ static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String
 		return String(function_info.get("return_type", ""))
 	if String(node.get("kind", "")) == "member":
 		var receiver: Dictionary = node.get("base", {})
+		var receiver_name := String(receiver.get("text", ""))
+		var method_name := String(node.get("name", ""))
+		if String(receiver.get("kind", "")) == "atom" and receiver_name == "BigInt":
+			if method_name in ["new", "from_string", "add", "subtract", "multiply", "divide", "modulo", "negate", "positive"]:
+				return "BigInt"
+			if method_name == "compare":
+				return "int"
+			if method_name in ["equals", "is_zero"]:
+				return "bool"
+			if method_name == "to_int":
+				return "int"
+			if method_name == "as_string":
+				return "String"
 		var receiver_type := String(receiver.get("resolved_type", ""))
-		if String(receiver.get("kind", "")) == "atom" and String(receiver.get("text", "")) == "self":
+		if String(receiver.get("kind", "")) == "atom" and receiver_name == "self":
 			receiver_type = String(type_info.get("current_class", ""))
 		if type_info.get("classes", {}).has(receiver_type):
-			var function_info: Dictionary = type_info["classes"][receiver_type].get("functions", {}).get(String(node.get("name", "")), {})
+			var function_info: Dictionary = type_info["classes"][receiver_type].get("functions", {}).get(method_name, {})
 			return String(function_info.get("return_type", ""))
 	return ""
 
