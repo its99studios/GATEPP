@@ -415,6 +415,8 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 
 
 static func _resolve_member_path_type(path: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
+	if path == "self":
+		return current_class
 	var path_parts := path.split(".")
 	if path_parts.size() < 2:
 		return ""
