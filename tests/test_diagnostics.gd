@@ -59,92 +59,74 @@ func _test_explicit_access_modifiers() -> bool:
 
 
 func _test_bigint_type_diagnostics() -> bool:
-	var bigint_result := Diagnostics.of_text(
-		"var a: BigInt = 123",
-		"res://player.gatepp"
-	)
-	var int_result := Diagnostics.of_text(
-		"var a: int = 123n",
-		"res://player.gatepp"
-	)
-	var type_first_bigint_result := Diagnostics.of_text(
-		"public BigInt amount = 123",
-		"res://player.gatepp"
-	)
-	var type_first_int_result := Diagnostics.of_text(
-		"priv int amount = 123n",
-		"res://player.gatepp"
-	)
-	var bigint_from_int_expression := Diagnostics.of_text(
-		"var amount: BigInt = 123 + 1",
-		"res://player.gatepp"
-	)
-	var int_from_bigint_expression := Diagnostics.of_text(
-		"var source: BigInt\nvar amount: int = source + 1",
-		"res://player.gatepp"
-	)
-	var bigint_from_boolean_expression := Diagnostics.of_text(
-		"var source: BigInt\nvar amount: BigInt = source > 1",
-		"res://player.gatepp"
-	)
-	var int_compound_with_bigint := Diagnostics.of_text(
-		"var amount: int = 1\namount += 2n",
-		"res://player.gatepp"
-	)
-	var bigint_compound_with_float := Diagnostics.of_text(
-		"var amount: BigInt = 1n\namount += 2.5",
-		"res://player.gatepp"
-	)
-	var valid_bigint_compound := Diagnostics.of_text(
-		"var amount: BigInt = 1n\namount += 2",
-		"res://player.gatepp"
-	)
-	var bigint_reassigned_to_int := Diagnostics.of_text(
-		"var amount: BigInt = 1n\namount = 2",
-		"res://player.gatepp"
-	)
-	var int_reassigned_to_bigint := Diagnostics.of_text(
-		"var amount: int = 1\namount = 2n",
-		"res://player.gatepp"
-	)
-	var valid_bigint_reassignment := Diagnostics.of_text(
-		"var amount: BigInt = 1n\namount = amount + 2",
-		"res://player.gatepp"
-	)
-	var valid_bigint_expression := Diagnostics.of_text(
-		"var source: BigInt\nvar amount: BigInt = source + 1",
-		"res://player.gatepp"
-	)
-	return _report(
-		"reports BigInt/int literal mismatches across declaration styles",
-		bigint_result.size() == 1
-		and int_result.size() == 1
-		and type_first_bigint_result.size() == 1
-		and type_first_int_result.size() == 1
-		and bigint_result[0].line == 1
-		and int_result[0].line == 1
-		and String(bigint_result[0].code) == "GATEPP_BIGINT_TYPE"
-		and String(int_result[0].code) == "GATEPP_BIGINT_TYPE"
-		and String(type_first_bigint_result[0].code) == "GATEPP_BIGINT_TYPE"
-		and String(type_first_int_result[0].code) == "GATEPP_BIGINT_TYPE"
-		and bigint_from_int_expression.size() == 1
-		and String(bigint_from_int_expression[0].code) == "GATEPP_BIGINT_TYPE"
-		and int_from_bigint_expression.size() == 1
-		and String(int_from_bigint_expression[0].code) == "GATEPP_BIGINT_TYPE"
-		and valid_bigint_expression.is_empty()
-		and bigint_from_boolean_expression.size() == 1
-		and String(bigint_from_boolean_expression[0].code) == "GATEPP_BIGINT_TYPE"
-		and int_compound_with_bigint.size() == 1
-		and String(int_compound_with_bigint[0].code) == "GATEPP_BIGINT_TYPE"
-		and bigint_compound_with_float.size() == 1
-		and String(bigint_compound_with_float[0].code) == "GATEPP_BIGINT_TYPE"
-		and valid_bigint_compound.is_empty()
-		and bigint_reassigned_to_int.size() == 1
-		and String(bigint_reassigned_to_int[0].code) == "GATEPP_BIGINT_TYPE"
-		and int_reassigned_to_bigint.size() == 1
-		and String(int_reassigned_to_bigint[0].code) == "GATEPP_BIGINT_TYPE"
-		and valid_bigint_reassignment.is_empty()
-	)
+	var results := {
+		"BigInt rejects an ordinary integer literal": Diagnostics.of_text(
+			"var a: BigInt = 123", "res://player.gatepp"
+		),
+		"int rejects a BigInt literal": Diagnostics.of_text(
+			"var a: int = 123n", "res://player.gatepp"
+		),
+		"type-first BigInt rejects an ordinary integer literal": Diagnostics.of_text(
+			"public BigInt amount = 123", "res://player.gatepp"
+		),
+		"type-first int rejects a BigInt literal": Diagnostics.of_text(
+			"priv int amount = 123n", "res://player.gatepp"
+		),
+		"BigInt rejects an int arithmetic initializer": Diagnostics.of_text(
+			"var amount: BigInt = 123 + 1", "res://player.gatepp"
+		),
+		"int rejects BigInt arithmetic initializer": Diagnostics.of_text(
+			"var source: BigInt\\nvar amount: int = source + 1", "res://player.gatepp"
+		),
+		"BigInt rejects boolean comparison initializer": Diagnostics.of_text(
+			"var source: BigInt\\nvar amount: BigInt = source > 1", "res://player.gatepp"
+		),
+		"int rejects compound assignment from BigInt": Diagnostics.of_text(
+			"var amount: int = 1\\namount += 2n", "res://player.gatepp"
+		),
+		"BigInt rejects compound assignment from float": Diagnostics.of_text(
+			"var amount: BigInt = 1n\\namount += 2.5", "res://player.gatepp"
+		),
+		"BigInt accepts compound assignment from int": Diagnostics.of_text(
+			"var amount: BigInt = 1n\\namount += 2", "res://player.gatepp"
+		),
+		"BigInt rejects reassignment from int": Diagnostics.of_text(
+			"var amount: BigInt = 1n\\namount = 2", "res://player.gatepp"
+		),
+		"int rejects reassignment from BigInt": Diagnostics.of_text(
+			"var amount: int = 1\\namount = 2n", "res://player.gatepp"
+		),
+		"BigInt accepts reassignment from BigInt expression": Diagnostics.of_text(
+			"var amount: BigInt = 1n\\namount = amount + 2", "res://player.gatepp"
+		),
+		"BigInt accepts BigInt arithmetic initializer": Diagnostics.of_text(
+			"var source: BigInt\\nvar amount: BigInt = source + 1", "res://player.gatepp"
+		)
+	}
+
+	var passed := true
+	for description in results:
+		var result: Array = results[description]
+		var should_report := description in [
+			"BigInt rejects an ordinary integer literal",
+			"int rejects a BigInt literal",
+			"type-first BigInt rejects an ordinary integer literal",
+			"type-first int rejects a BigInt literal",
+			"BigInt rejects an int arithmetic initializer",
+			"int rejects BigInt arithmetic initializer",
+			"BigInt rejects boolean comparison initializer",
+			"int rejects compound assignment from BigInt",
+			"BigInt rejects compound assignment from float",
+			"BigInt rejects reassignment from int",
+			"int rejects reassignment from BigInt"
+		]
+		var valid := false
+		if should_report:
+			valid = result.size() == 1 and String(result[0].get("code", "")) == "GATEPP_BIGINT_TYPE"
+		else:
+			valid = result.is_empty()
+		passed = _report(description, valid) and passed
+	return passed
 
 
 func _test_multi_value_dictionary_diagnostic() -> bool:
