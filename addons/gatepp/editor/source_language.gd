@@ -276,7 +276,7 @@ func _get_built_in_templates(object: StringName) -> Array[Dictionary]:
 	return [{
 		"inherit": String(object),
 		"name": "Default",
-		"description": "An empty GATE++ script. GATE compiles it through .gate to .gd.",
+		"description": "An empty GATE++ script.",
 		"content": _template_body(),
 		"id": 0,
 		"origin": 0,
