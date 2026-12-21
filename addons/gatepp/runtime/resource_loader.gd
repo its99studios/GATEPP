@@ -11,12 +11,6 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
 
 func _get_recognized_extensions() -> PackedStringArray:
-	# Do not advertise .gatepp as a generally recognized resource extension
-	# inside the editor. EditorFileSystem otherwise prioritizes this loader
-	# over the TextFile Extensions setting, even when untyped loads are rejected.
-	# Typed Script/GDScript requests are still handled by _recognize_path().
-	if Engine.is_editor_hint():
-		return PackedStringArray()
 	return PackedStringArray(["gatepp"])
 
 
@@ -25,7 +19,9 @@ func _get_resource_uid(_path: String) -> int:
 
 
 func _handles_type(type: StringName) -> bool:
-	return Registry.is_active() and type in [&"Script", &"GDScript", &"Resource"]
+	return Registry.is_active() and type in [
+		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
+	]
 
 
 func _recognize_path(path: String, type: StringName) -> bool:
@@ -36,16 +32,20 @@ func _recognize_path(path: String, type: StringName) -> bool:
 	# TextFile route. Typed Script/GDScript requests still use the compiled
 	# resource loader, preserving Inspector assignment and preload().
 	if Engine.is_editor_hint():
-		return type in [&"Script", &"GDScript", &"Resource"]
+		return type in [&"Script", &"GDScript", &"GATEPPScript", &"Resource"]
 
 	return type.is_empty() or type in [&"Script", &"GDScript", &"Resource"]
 
 
 func _get_resource_type(path: String) -> String:
-	if Engine.is_editor_hint():
-		return ""
 	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
 		return ""
+
+	# In the editor, identify the editable source with its own script-language
+	# type so Godot can resolve the GATEPPScript theme icon. Runtime loads still
+	# resolve to the generated GDScript beside the source.
+	if Engine.is_editor_hint():
+		return "GATEPPScript"
 
 	# GATE produces the runnable .gd beside the generated .gate. Until that
 	# exists, leave the source unrecognized rather than making Godot report a
