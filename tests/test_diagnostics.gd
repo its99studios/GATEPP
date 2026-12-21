@@ -75,6 +75,18 @@ func _test_bigint_type_diagnostics() -> bool:
 		"priv int amount = 123n",
 		"res://player.gatepp"
 	)
+	var bigint_from_int_expression := Diagnostics.of_text(
+		"var amount: BigInt = 123 + 1",
+		"res://player.gatepp"
+	)
+	var int_from_bigint_expression := Diagnostics.of_text(
+		"var source: BigInt\\nvar amount: int = source + 1",
+		"res://player.gatepp"
+	)
+	var valid_bigint_expression := Diagnostics.of_text(
+		"var source: BigInt\\nvar amount: BigInt = source + 1",
+		"res://player.gatepp"
+	)
 	return _report(
 		"reports BigInt/int literal mismatches across declaration styles",
 		bigint_result.size() == 1
@@ -87,6 +99,11 @@ func _test_bigint_type_diagnostics() -> bool:
 		and String(int_result[0].code) == "GATEPP_BIGINT_TYPE"
 		and String(type_first_bigint_result[0].code) == "GATEPP_BIGINT_TYPE"
 		and String(type_first_int_result[0].code) == "GATEPP_BIGINT_TYPE"
+		and bigint_from_int_expression.size() == 1
+		and String(bigint_from_int_expression[0].code) == "GATEPP_BIGINT_TYPE"
+		and int_from_bigint_expression.size() == 1
+		and String(int_from_bigint_expression[0].code) == "GATEPP_BIGINT_TYPE"
+		and valid_bigint_expression.is_empty()
 	)
 
 
