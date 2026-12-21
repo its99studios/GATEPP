@@ -12,7 +12,6 @@ static func convert_line(line: String, type_info: Dictionary, line_index: int = 
 	if line_index >= 0 and line_index < type_info.get("line_variables", []).size():
 		var scoped_info := type_info.duplicate()
 		scoped_info["variables"] = type_info["line_variables"][line_index]
-		scoped_info["current_line_index"] = line_index
 		if line_index < type_info.get("line_root_members", []).size():
 			scoped_info["root_members"] = type_info["line_root_members"][line_index]
 		if line_index < type_info.get("line_classes", []).size():
