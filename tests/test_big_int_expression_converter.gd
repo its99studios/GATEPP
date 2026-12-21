@@ -82,23 +82,23 @@ func _run() -> void:
 		"var a: BigInt\nvar b = a >= -123n",
 		"var a: BigInt\nvar b = BigInt.compare(a, -123n) >= 0"))
 	failures += int(not _expect("operator precedence",
-		"var a: BigInt\\nvar b: BigInt\\nvar c: BigInt\\nvar result = a + b * c",
-		"var a: BigInt\\nvar b: BigInt\\nvar c: BigInt\\nvar result = BigInt.add(a, BigInt.multiply(b, c))"))
+		"var a: BigInt\nvar b: BigInt\nvar c: BigInt\nvar result = a + b * c",
+		"var a: BigInt\nvar b: BigInt\nvar c: BigInt\nvar result = BigInt.add(a, BigInt.multiply(b, c))"))
 	failures += int(not _expect("parenthesized precedence",
-		"var a: BigInt\\nvar b: BigInt\\nvar c: BigInt\\nvar result = (a + b) * c",
-		"var a: BigInt\\nvar b: BigInt\\nvar c: BigInt\\nvar result = BigInt.multiply((BigInt.add(a, b)), c)"))
+		"var a: BigInt\nvar b: BigInt\nvar c: BigInt\nvar result = (a + b) * c",
+		"var a: BigInt\nvar b: BigInt\nvar c: BigInt\nvar result = BigInt.multiply((BigInt.add(a, b)), c)"))
 	failures += int(not _expect("unary BigInt variable negation",
-		"var a: BigInt\\nvar result = -a",
-		"var a: BigInt\\nvar result = BigInt.negate(a)"))
+		"var a: BigInt\nvar result = -a",
+		"var a: BigInt\nvar result = BigInt.negate(a)"))
 	failures += int(not _expect("unary BigInt positive",
-		"var a: BigInt\\nvar result = +a",
-		"var a: BigInt\\nvar result = BigInt.positive(a)"))
+		"var a: BigInt\nvar result = +a",
+		"var a: BigInt\nvar result = BigInt.positive(a)"))
 	failures += int(not _expect("unary expression with BigInt",
-		"var a: BigInt\\nvar b: BigInt\\nvar result = -(a + b)",
-		"var a: BigInt\\nvar b: BigInt\\nvar result = BigInt.negate((BigInt.add(a, b)))"))
+		"var a: BigInt\nvar b: BigInt\nvar result = -(a + b)",
+		"var a: BigInt\nvar b: BigInt\nvar result = BigInt.negate((BigInt.add(a, b)))"))
 	failures += int(not _expect("ordinary int precedence remains unchanged",
-		"var a: int\\nvar b: int\\nvar c: int\\nvar result = a + b * c",
-		"var a: int\\nvar b: int\\nvar c: int\\nvar result = a + b * c"))
+		"var a: int\nvar b: int\nvar c: int\nvar result = a + b * c",
+		"var a: int\nvar b: int\nvar c: int\nvar result = a + b * c"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
