@@ -354,10 +354,10 @@ var currency: PackedScene = preload("uid://67676767")
 var icon: Texture2D = load("uid://67676767")
 
 # GATE++
-var currency: PackedScene = uid://67676767
-var icon: Texture2D = uid://67676767f
+var currency: PackedScene = ^uid://67676767
+var icon: Texture2D = uid://67676767
 ```
-preload(`UID`) and load(`UID`) can be shortened to `UID` and `UID`f while providing the same functionality.
+preload(`UID`) and load(`UID`) can be shortened to ^`UID` and `UID` while providing the same functionality.
 
 # Tests
 
