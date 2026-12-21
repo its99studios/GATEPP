@@ -25,6 +25,7 @@ func _run() -> void:
 	failures += int(not _test_source_map_multi_contributors())
 	failures += int(not _test_source_map_generated_helpers())
 	failures += int(not _test_return_type_first_build())
+	failures += int(not _test_parameter_type_grouping_build())
 	failures += int(not _test_typed_bigint_literal_build())
 	failures += int(not _test_bigint_arithmetic_build())
 	failures += int(not _test_bigint_comparison_build())
@@ -127,6 +128,19 @@ func _test_return_type_first_build() -> bool:
 
 
 
+
+func _test_parameter_type_grouping_build() -> bool:
+	_write(
+		"parameter_grouping.gatepp",
+		"func damage(amount, bonus: int) {\n\tpass\n}\n\nfunc move(speed, acceleration: float) {\n\tpass\n}"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("parameter_grouping.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/parameter_grouping.gate"))
+	var expected := "func damage(amount: int, bonus: int):\n\tpass\n\nfunc move(speed: float, acceleration: float):\n\tpass\n"
+	return _report(
+		"parameter type grouping is integrated into the build pipeline",
+		error == OK and output == expected
+	)
 
 
 func _test_typed_bigint_literal_build() -> bool:
