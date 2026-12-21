@@ -75,7 +75,7 @@ static func convert(source: String) -> Dictionary:
 		return _failure(annotation_index + 1, "@export_stats() requires at least one stat.")
 
 	for index in range(lines.size()):
-		if index == annotation_index or index > annotation_end:
+		if index >= annotation_index and index <= annotation_end:
 			continue
 		var code := _without_comment(lines[index]).strip_edges()
 		if code.begins_with("func get_stats(") or code.begins_with("static func get_stats("):
