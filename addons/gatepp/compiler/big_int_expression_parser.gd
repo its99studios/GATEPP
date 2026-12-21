@@ -17,6 +17,9 @@ static func convert_line(line: String, type_info: Dictionary, line_index: int = 
 		if line_index < type_info.get("line_classes", []).size():
 			scoped_info["current_class"] = type_info["line_classes"][line_index]
 		type_info = scoped_info
+	var compound_output := _convert_compound_assignment(line, type_info)
+	if not compound_output.is_empty():
+		return compound_output
 	var expression_range := _find_expression_range(line)
 	if expression_range.is_empty():
 		return line
@@ -36,6 +39,35 @@ static func convert_line(line: String, type_info: Dictionary, line_index: int = 
 	return line.substr(0, start) + _render(root) + line.substr(end)
 
 
+static func _convert_compound_assignment(line: String, type_info: Dictionary) -> String:
+	var comment_index := _find_comment_start(line)
+	var code_end := comment_index if comment_index >= 0 else line.length()
+	var code := line.substr(0, code_end)
+	var pattern := RegEx.new()
+	pattern.compile("^([ \\t]*)([A-Za-z_][A-Za-z0-9_]*(?:(?:\\.[A-Za-z_][A-Za-z0-9_]*)|(?:\\[[^]]+\\]))*)[ \\t]*([+*/%-])=[ \\t]*(.+?)\\s*$")
+	var matched := pattern.search(code)
+	if matched == null:
+		return ""
+	var indentation := matched.get_string(1)
+	var left_text := matched.get_string(2)
+	var operator := matched.get_string(3)
+	var right_text := matched.get_string(4)
+	var tokens := _tokenize(left_text + " " + operator + " (" + right_text + ")")
+	if tokens.is_empty():
+		return ""
+	var parser := {"tokens": tokens, "index": 0}
+	var parsed := _parse_expression(parser, 0, type_info)
+	if not bool(parsed.get("success", false)) or int(parser["index"]) != tokens.size():
+		return ""
+	var root: Dictionary = parsed["node"]
+	var left: Dictionary = root.get("left", {})
+	if not bool(left.get("has_bigint", false)):
+		return ""
+	var comment := line.substr(comment_index) if comment_index >= 0 else ""
+	var suffix := " " + comment if not comment.is_empty() else ""
+	return indentation + left_text + " = " + _render(root) + suffix
+
+
 static func _find_expression_range(line: String) -> Dictionary:
 	var comment_index := _find_comment_start(line)
 	var effective_end := comment_index if comment_index >= 0 else line.length()
@@ -44,7 +76,7 @@ static func _find_expression_range(line: String) -> Dictionary:
 		return {}
 	var leading := line.length() - line.lstrip(" \t").length()
 	var trimmed_line := line.substr(leading, effective_end - leading)
-	for keyword in ["return ", "if ", "elif ", "while "]:
+	for keyword in ["return ", "if ", "elif ", "while ", "assert ", "match "]:
 		if trimmed_line.begins_with(keyword):
 			var start: int = leading + keyword.length()
 			var end: int = effective_end
