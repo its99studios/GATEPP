@@ -15,10 +15,12 @@ static func resolve(source: String) -> Dictionary:
 	var current_class := ""
 	var class_indent := -1
 
-	var variable_pattern := RegEx.new()
-	variable_pattern.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)\\b")
-	var inferred_bigint_pattern := RegEx.new()
-	inferred_bigint_pattern.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*[+-]?[0-9][0-9_]*n\\b")
+	var typed_variable := RegEx.new()
+	typed_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)\\b")
+	var inferred_bigint := RegEx.new()
+	inferred_bigint.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*[+-]?[0-9][0-9_]*n\\b")
+	var type_first_variable := RegEx.new()
+	type_first_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:=|$)")
 	var function_pattern := RegEx.new()
 	function_pattern.compile("^\\s*func\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*->\\s*([A-Za-z_][A-Za-z0-9_]*)\\b")
 	var class_pattern := RegEx.new()
@@ -45,26 +47,37 @@ static func resolve(source: String) -> Dictionary:
 			result["classes"][current_class] = {"members": {}, "functions": {}}
 			continue
 
-		var variable_match := variable_pattern.search(line)
-		var inferred_match := inferred_bigint_pattern.search(line)
-		var function_match := function_pattern.search(line)
+		var member_name := ""
+		var member_type := ""
+		var typed_match := typed_variable.search(line)
+		if typed_match != null:
+			member_name = typed_match.get_string(1)
+			member_type = typed_match.get_string(2)
+		else:
+			var inferred_match := inferred_bigint.search(line)
+			if inferred_match != null:
+				member_name = inferred_match.get_string(1)
+				member_type = "BigInt"
+			else:
+				var type_first_match := type_first_variable.search(line)
+				if type_first_match != null:
+					var candidate_type := type_first_match.get_string(1)
+					if candidate_type in ["int", "float", "bool", "String", "BigInt"] or result["classes"].has(candidate_type):
+						member_name = type_first_match.get_string(2)
+						member_type = candidate_type
 
+		var function_match := function_pattern.search(line)
 		if not current_class.is_empty():
 			var class_info: Dictionary = result["classes"][current_class]
-			if variable_match != null:
-				class_info["members"][variable_match.get_string(1)] = variable_match.get_string(2)
-			if inferred_match != null:
-				class_info["members"][inferred_match.get_string(1)] = "BigInt"
+			if not member_name.is_empty():
+				class_info["members"][member_name] = member_type
 			if function_match != null:
 				class_info["functions"][function_match.get_string(1)] = function_match.get_string(2)
 			result["classes"][current_class] = class_info
 		else:
-			if variable_match != null:
-				result["variables"][variable_match.get_string(1)] = variable_match.get_string(2)
-				result["root_members"][variable_match.get_string(1)] = variable_match.get_string(2)
-			elif inferred_match != null:
-				result["variables"][inferred_match.get_string(1)] = "BigInt"
-				result["root_members"][inferred_match.get_string(1)] = "BigInt"
+			if not member_name.is_empty():
+				result["variables"][member_name] = member_type
+				result["root_members"][member_name] = member_type
 			if function_match != null:
 				result["functions"][function_match.get_string(1)] = function_match.get_string(2)
 
