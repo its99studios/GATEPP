@@ -335,11 +335,14 @@ func _test_bigint_end_to_end() -> bool:
 		+ "\tvar strict_unequal: bool = a !== ordinary\n"
 		+ "\tvar bigint_equal: bool = a == b\n"
 		+ "\tvar bigint_strict_equal: bool = a === b\n"
+		+ "\tvar same_reference: BigInt = a\n"
+		+ "\tvar same_ref_strict_equal: bool = a === same_reference\n"
+		+ "\tvar same_ref_strict_unequal: bool = a !== same_reference\n"
 		+ "\tvar less_than: bool = a < 101\n"
 		+ "\tvar less_equal: bool = a <= 100\n"
 		+ "\tvar greater_than: bool = a > 99\n"
 		+ "\tvar greater_equal: bool = a >= 100\n"
-		+ "\treturn str(equal_value) + \",\" + str(unequal_value) + \",\" + str(strict_equal) + \",\" + str(strict_unequal) + \",\" + str(bigint_equal) + \",\" + str(bigint_strict_equal) + \",\" + str(less_than) + \",\" + str(less_equal) + \",\" + str(greater_than) + \",\" + str(greater_equal)\n"
+		+ "\treturn str(equal_value) + \",\" + str(unequal_value) + \",\" + str(strict_equal) + \",\" + str(strict_unequal) + \",\" + str(bigint_equal) + \",\" + str(bigint_strict_equal) + \",\" + str(same_ref_strict_equal) + \",\" + str(same_ref_strict_unequal) + \",\" + str(less_than) + \",\" + str(less_equal) + \",\" + str(greater_than) + \",\" + str(greater_equal)\n"
 	)
 	var gatepp_error := Builder.build_file(source_path, "res://", false)
 	if gatepp_error != OK:
@@ -370,7 +373,7 @@ func _test_bigint_end_to_end() -> bool:
 		"compiles and executes BigInt arithmetic, comparisons, and equality through GATE and Godot",
 		script != null
 		and actual == "125,75,2500,4,0"
-		and comparisons == "true,false,false,true,true,false,true,true,true,true"
+		and comparisons == "true,false,false,true,true,false,true,false,true,true,true,true"
 	)
 
 
