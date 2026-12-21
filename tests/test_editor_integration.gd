@@ -359,10 +359,11 @@ func _test_bigint_end_to_end() -> bool:
 		ResourceLoader.CACHE_MODE_IGNORE
 	) as GDScript
 	var actual := ""
+	var comparisons := ""
 	if script != null:
 		var instance: RefCounted = script.new()
 		actual = instance.calculate()
-		var comparisons: String = instance.compare_values()
+		comparisons = instance.compare_values()
 		instance = null
 	_remove_bigint_fixture(source_path, script_path)
 	return _report(
