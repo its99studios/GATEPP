@@ -68,6 +68,15 @@ func _run() -> void:
 	failures += int(not _expect("BigInt in assert expression",
 		"var value: BigInt\nassert value > 0",
 		"var value: BigInt\nassert BigInt.compare(value, 0) > 0"))
+	failures += int(not _expect("BigInt expression inside function call argument",
+		"var value: BigInt\nprint(value + 1)",
+		"var value: BigInt\nprint(BigInt.add(value, 1))"))
+	failures += int(not _expect("BigInt expression inside nested function calls",
+		"var value: BigInt\nprint(str(value * 2))",
+		"var value: BigInt\nprint(str(BigInt.multiply(value, 2)))"))
+	failures += int(not _expect("BigInt expression inside an array index",
+		"var value: BigInt\nvar values: Array[int]\nvar result = values[value + 1]",
+		"var value: BigInt\nvar values: Array[int]\nvar result = values[BigInt.add(value, 1)]"))
 	failures += int(not _expect("BigInt in match expression",
 		"var value: BigInt\nmatch value + 1:",
 		"var value: BigInt\nmatch BigInt.add(value, 1):"))
