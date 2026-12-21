@@ -24,59 +24,59 @@ func _init(value: Variant = 0) -> void:
 	_parse_decimal(str(value))
 
 
-static func from_string(value: String) -> BigInt:
-	return BigInt.new(value)
+static func from_string(value: String) -> Variant:
+	return _new(value)
 
 
-static func add(left: Variant, right: Variant) -> BigInt:
+static func add(left: Variant, right: Variant) -> Variant:
 	var a := _coerce(left)
 	var b := _coerce(right)
 	if a._sign == 0:
-		return BigInt.new(b)
+		return _new(b)
 	if b._sign == 0:
-		return BigInt.new(a)
+		return _new(a)
 
 	if a._sign == b._sign:
 		return _from_parts(a._sign, _add_abs(a._digits, b._digits))
 
 	var comparison := _compare_abs(a._digits, b._digits)
 	if comparison == 0:
-		return BigInt.new()
+		return _new()
 	if comparison > 0:
 		return _from_parts(a._sign, _subtract_abs(a._digits, b._digits))
 	return _from_parts(b._sign, _subtract_abs(b._digits, a._digits))
 
 
-static func subtract(left: Variant, right: Variant) -> BigInt:
+static func subtract(left: Variant, right: Variant) -> Variant:
 	var b := _coerce(right)
 	b._sign = -b._sign
 	return add(left, b)
 
 
-static func multiply(left: Variant, right: Variant) -> BigInt:
+static func multiply(left: Variant, right: Variant) -> Variant:
 	var a := _coerce(left)
 	var b := _coerce(right)
 	if a._sign == 0 or b._sign == 0:
-		return BigInt.new()
+		return _new()
 	return _from_parts(a._sign * b._sign, _multiply_abs(a._digits, b._digits))
 
 
-static func divide(left: Variant, right: Variant) -> BigInt:
+static func divide(left: Variant, right: Variant) -> Variant:
 	var a := _coerce(left)
 	var b := _coerce(right)
 	assert(b._sign != 0, "BigInt division by zero.")
 	if a._sign == 0:
-		return BigInt.new()
+		return _new()
 	var quotient := _divide_abs(a._digits, b._digits).get("quotient", "0")
 	return _from_parts(a._sign * b._sign, String(quotient))
 
 
-static func modulo(left: Variant, right: Variant) -> BigInt:
+static func modulo(left: Variant, right: Variant) -> Variant:
 	var a := _coerce(left)
 	var b := _coerce(right)
 	assert(b._sign != 0, "BigInt modulo by zero.")
 	if a._sign == 0:
-		return BigInt.new()
+		return _new()
 	var division := _divide_abs(a._digits, b._digits)
 	return _from_parts(a._sign, String(division.get("remainder", "0")))
 
@@ -95,14 +95,14 @@ static func equals(left: Variant, right: Variant) -> bool:
 	return compare(left, right) == 0
 
 
-static func negate(value: Variant) -> BigInt:
-	var result := BigInt.new(_coerce(value))
+static func negate(value: Variant) -> Variant:
+	var result := _new(_coerce(value))
 	result._sign = -result._sign
 	return result
 
 
-static func positive(value: Variant) -> BigInt:
-	return BigInt.new(_coerce(value))
+static func positive(value: Variant) -> Variant:
+	return _new(_coerce(value))
 
 
 func is_zero() -> bool:
@@ -158,12 +158,18 @@ func _parse_decimal(value: String) -> void:
 	_sign = 0 if _digits == "0" else sign
 
 
-static func _coerce(value: Variant) -> BigInt:
-	return BigInt.new(value)
+static func _new(value: Variant = 0) -> Variant:
+	# Resolve this script as a resource instead of relying on its class_name
+	# being registered in the global script-class cache.
+	return load("res://addons/gatepp/runtime/big_int.gd").new(value)
 
 
-static func _from_parts(sign: int, digits: String) -> BigInt:
-	var result := BigInt.new()
+static func _coerce(value: Variant) -> Variant:
+	return _new(value)
+
+
+static func _from_parts(sign: int, digits: String) -> Variant:
+	var result := _new()
 	result._digits = _strip_zeroes(digits)
 	result._sign = 0 if result._digits == "0" else (1 if sign > 0 else -1)
 	return result
