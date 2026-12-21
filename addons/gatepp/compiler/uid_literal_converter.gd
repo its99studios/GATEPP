@@ -9,6 +9,7 @@ static func convert(source: String) -> Dictionary:
 	var quote := ""
 	var escaped := false
 	var in_comment := false
+	var preload_next_uid := false
 
 	while cursor < source.length():
 		var character := source[cursor]
@@ -27,6 +28,11 @@ static func convert(source: String) -> Dictionary:
 				escaped = true
 			elif character == quote:
 				quote = ""
+			cursor += 1
+			continue
+
+		if character == "^" and source.substr(cursor + 1, 5) == "uid://":
+			preload_next_uid = true
 			cursor += 1
 			continue
 
@@ -59,8 +65,7 @@ static func convert(source: String) -> Dictionary:
 			token_end += 1
 
 		var token := source.substr(cursor, token_end - cursor)
-		var fast := token.ends_with("f")
-		var uid := token.trim_suffix("f") if fast else token
+		var uid := token
 		if not _is_valid_uid(uid):
 			return {
 				"success": false,
@@ -69,7 +74,8 @@ static func convert(source: String) -> Dictionary:
 				"message": "Invalid resource UID literal: %s" % token
 			}
 
-		var function_name := "load" if fast else "preload"
+		var function_name := "preload" if preload_next_uid else "load"
+		preload_next_uid = false
 		output += '%s("%s")' % [function_name, uid]
 		cursor = token_end
 
