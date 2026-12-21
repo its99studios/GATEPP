@@ -186,7 +186,13 @@ static func _tokenize(expression: String) -> Array:
 			index += 1
 			while index < expression.length() and (expression[index].is_valid_int() or expression[index] == "_"):
 				index += 1
-			if index < expression.length() and expression[index] == "n":
+			var is_float := false
+			if index + 1 < expression.length() and expression[index] == "." and expression[index + 1].is_valid_int():
+				is_float = true
+				index += 1
+				while index < expression.length() and (expression[index].is_valid_int() or expression[index] == "_"):
+					index += 1
+			if not is_float and index < expression.length() and expression[index] == "n":
 				index += 1
 			tokens.append({"kind": "atom", "text": expression.substr(start, index - start)})
 			continue
@@ -225,7 +231,13 @@ static func _parse_expression(parser: Dictionary, minimum_precedence: int, type_
 		if not bool(right_result.get("success", false)):
 			return right_result
 		var right: Dictionary = right_result["node"]
+		var left_type := String(left.get("resolved_type", ""))
+		var right_type := String(right.get("resolved_type", ""))
+		var bigint_operator := left_type in ["BigInt", "int"] and right_type in ["BigInt", "int"] and (left_type == "BigInt" or right_type == "BigInt")
+		var result_type := "bool" if operator in ["==", "!=", "<", ">", "<=", ">="] else ("BigInt" if bigint_operator else ("int" if left_type == "int" and right_type == "int" else ""))
 		left = {"kind": "binary", "operator": operator, "left": left, "right": right,
+			"resolved_type": result_type,
+			"bigint_operator": bigint_operator,
 			"has_bigint": bool(left.get("has_bigint", false)) or bool(right.get("has_bigint", false))}
 	return {"success": true, "node": left}
 
@@ -242,7 +254,9 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 			return operand_result
 		var operand: Dictionary = operand_result["node"]
 		return {"success": true, "node": {"kind": "unary", "operator": token_text, "operand": operand,
-			"has_bigint": bool(operand.get("has_bigint", false))}}
+			"resolved_type": String(operand.get("resolved_type", "")),
+			"has_bigint": bool(operand.get("has_bigint", false)),
+			"bigint_operator": String(operand.get("resolved_type", "")) == "BigInt"}}
 	var node: Dictionary
 	if String(token["kind"]) == "punctuation" and token_text == "(":
 		parser["index"] = int(parser["index"]) + 1
@@ -257,7 +271,15 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 			"has_bigint": bool(inner.get("has_bigint", false))}
 	elif String(token["kind"]) == "atom":
 		parser["index"] = int(parser["index"]) + 1
-		var resolved_type := "BigInt" if token_text.ends_with("n") else String(type_info.get("variables", {}).get(token_text, ""))
+		var resolved_type := String(type_info.get("variables", {}).get(token_text, ""))
+		if token_text.ends_with("n"):
+			resolved_type = "BigInt"
+		elif token_text.is_valid_int():
+			resolved_type = "int"
+		elif token_text.is_valid_float():
+			resolved_type = "float"
+		elif token_text.begins_with("\\\"") or token_text.begins_with("'"):
+			resolved_type = "String"
 		node = {"kind": "atom", "text": token_text, "resolved_type": resolved_type, "has_bigint": resolved_type == "BigInt"}
 	else:
 		return {"success": false}
@@ -376,7 +398,7 @@ static func _render(node: Dictionary) -> String:
 		"unary":
 			var operand: Dictionary = node["operand"]
 			var operator := String(node["operator"])
-			if not bool(node.get("has_bigint", false)):
+			if not bool(node.get("bigint_operator", false)):
 				return operator + _render(operand)
 			if String(operand.get("kind", "")) == "atom" and String(operand.get("text", "")).ends_with("n"):
 				return operator + _render(operand)
@@ -384,7 +406,7 @@ static func _render(node: Dictionary) -> String:
 		"binary":
 			var left_text := _render(node["left"])
 			var right_text := _render(node["right"])
-			if not bool(node.get("has_bigint", false)):
+			if not bool(node.get("bigint_operator", false)):
 				return "%s %s %s" % [left_text, node["operator"], right_text]
 			match String(node["operator"]):
 				"+": return "BigInt.add(%s, %s)" % [left_text, right_text]
