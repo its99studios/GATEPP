@@ -201,7 +201,7 @@ static func resolve(source: String) -> Dictionary:
 		if assignment_match != null:
 			var target := assignment_match.get_string(1)
 			var rhs := assignment_match.get_string(2).strip_edges()
-			var inferred_type := _infer_expression_type(rhs, visible_variables, result)
+			var inferred_type := _infer_expression_type(rhs, visible_variables, result, current_class)
 			if function_indent >= 0:
 				if not local_declared.has(target):
 					if inferred_type == "BigInt":
@@ -325,7 +325,7 @@ static func _find_top_level_character(value: String, target: String) -> int:
 	return -1
 
 
-static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary) -> String:
+static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
 	var value := expression.strip_edges()
 	if value.ends_with("n"):
 		var digits := value.substr(0, value.length() - 1).replace("_", "")
@@ -344,24 +344,38 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(function_info.get("return_type", ""))
 
 	var member_call := RegEx.new()
-	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*|self)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
 	matched = member_call.search(value)
 	if matched != null:
-		var receiver_type := String(variables.get(matched.get_string(1), ""))
+		var receiver_name := matched.get_string(1)
+		var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
 		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
 		var method_info: Dictionary = class_info.get("functions", {}).get(matched.get_string(2), {})
 		return String(method_info.get("return_type", ""))
 
-	var member_path := RegEx.new()
-	member_path.compile("^([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)$")
-	matched = member_path.search(value)
+	var index_match := RegEx.new()
+	index_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*\\[.*\\]$")
+	matched = index_match.search(value)
 	if matched != null:
-		var receiver_type := String(variables.get(matched.get_string(1), ""))
-		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
-		return String(class_info.get("members", {}).get(matched.get_string(2), ""))
+		return collection_element_type(String(variables.get(matched.get_string(1), "")))
+
+	# Resolve a member chain one declared member at a time; never infer from its final name alone.
+	var path_parts := value.split(".")
+	if path_parts.size() >= 2:
+		var receiver_name := String(path_parts[0])
+		var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
+		if receiver_type.is_empty():
+			return ""
+		var member_type := ""
+		for part_index in range(1, path_parts.size()):
+			var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
+			member_type = String(class_info.get("members", {}).get(path_parts[part_index], ""))
+			if member_type.is_empty():
+				return ""
+			receiver_type = member_type
+		return member_type
 
 	return ""
-
 
 static func collection_element_type(type_name: String) -> String:
 	var open_bracket := type_name.find("[")
