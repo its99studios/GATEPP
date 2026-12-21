@@ -376,6 +376,10 @@ static func _find_top_level_character(value: String, target: String) -> int:
 	return -1
 
 
+static func infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
+	return _infer_expression_type(expression, variables, type_info, current_class)
+
+
 static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
 	var value := expression.strip_edges()
 	if value.is_empty():
