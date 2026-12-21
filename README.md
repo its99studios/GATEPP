@@ -75,7 +75,11 @@ tick void farming_cycle(_delta: float):	# Runs on every tick of "farming_cycle"
 		give_tick_signal()	# Emits signal for "farming_cycle"
 
 tick process(_delta: float) -> void:	# Same as func _process(_delta: float) -> void:
-	pass
+	# Pause and unpause tick cycles
+	if in_menu:
+		pause_cycle(@"farming_cycle")
+	else:
+		unpause_cycle(@"farming_cycle")
 tick physics_process(_delta: float) -> void:	# Same as func _physics_process(_delta: float) -> void:
 	pass
 
