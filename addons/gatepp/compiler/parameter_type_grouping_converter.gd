@@ -51,13 +51,14 @@ static func convert(source: String) -> Dictionary:
 				if type_name.is_empty():
 					return _error(_line_of(source, absolute_open + 1 + start + colon),
 						"Parameter type grouping requires a type after ':'.")
-				for previous in pending:
-					edits.append({
-						"position": absolute_open + 1 + int(previous.start) + int(previous.name_end),
-						"text": ": " + type_name
-					})
+				if not pending.is_empty():
+					for previous in pending:
+						edits.append({
+							"position": absolute_open + 1 + int(previous.start) + int(previous.name_end),
+							"text": ": " + type_name
+						})
+					completed_group = true
 				pending.clear()
-				completed_group = true
 			else:
 				pending.append({
 					"start": start,
