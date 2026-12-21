@@ -56,6 +56,9 @@ func _run() -> void:
 	failures += int(not _expect("BigInt assignment inference",
 		"var value\nvalue = 10n\nvar result = value + 2",
 		"var value\nvalue = 10n\nvar result = BigInt.add(value, 2)"))
+	failures += int(not _expect("function-local assignment type does not leak",
+		"func calculate():\n\tvar value\n\tvalue = 10n\n\treturn value + 1\nvar result = value + 1",
+		"func calculate():\n\tvar value\n\tvalue = 10n\n\treturn BigInt.add(value, 1)\nvar result = value + 1"))
 	failures += int(not _expect("BigInt assignment from typed variable",
 		"var source: BigInt\nvar target\ntarget = source\nvar result = target + 2",
 		"var source: BigInt\nvar target\ntarget = source\nvar result = BigInt.add(target, 2)"))
