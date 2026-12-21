@@ -83,6 +83,10 @@ static func _find_expression_range(line: String) -> Dictionary:
 			var end: int = effective_end
 			while end > start and line[end - 1] in [" ", "\t", ":"]:
 				end -= 1
+			if keyword == "assert ":
+				var comma_index := _find_top_level_comma(line.substr(start, end - start))
+				if comma_index >= 0:
+					end = start + comma_index
 			return {"start": start, "end": end}
 	if trimmed_line.begins_with("for "):
 		var in_index := trimmed_line.find(" in ")
@@ -124,6 +128,31 @@ static func _find_expression_range(line: String) -> Dictionary:
 				end -= 1
 			return {"start": start, "end": end}
 	return {}
+
+
+static func _find_top_level_comma(expression: String) -> int:
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	for index in expression.length():
+		var character := expression[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character in ["\\\"", "'"]:
+			quote = character
+		elif character in ["(", "[", "{"]:
+			depth += 1
+		elif character in [")", "]", "}"]:
+			depth -= 1
+		elif character == "," and depth == 0:
+			return index
+	return -1
 
 
 static func _find_comment_start(line: String) -> int:
