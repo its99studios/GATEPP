@@ -10,10 +10,7 @@ static func convert(source: String) -> String:
 	var bigint_names := _bigint_variables(source)
 	var lines := source.split("\n", true)
 	for line_index in range(lines.size()):
-		var line := String(lines[line_index])
-		var result := _convert_line(line, bigint_names)
-		if bool(result.get("changed", false)):
-			lines[line_index] = String(result["output"])
+		lines[line_index] = BigIntExpressionParser.convert_line(String(lines[line_index]), bigint_names)
 	return "\n".join(lines)
 
 
