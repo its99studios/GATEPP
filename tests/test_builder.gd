@@ -155,9 +155,12 @@ func _test_rejects_bigint_int_literal_mismatch() -> bool:
 		TEST_ROOT,
 		false
 	)
+	var passed := bigint_error == ERR_PARSE_ERROR and int_error == ERR_PARSE_ERROR
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_bigint.gatepp")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_int.gatepp")))
 	return _report(
 		"rejects ordinary integer literals for BigInt and BigInt literals for int",
-		bigint_error == ERR_PARSE_ERROR and int_error == ERR_PARSE_ERROR
+		passed
 	)
 
 
