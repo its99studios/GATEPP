@@ -80,6 +80,12 @@ func _run() -> void:
 	failures += int(not _expect("BigInt in match expression",
 		"var value: BigInt\nmatch value + 1:",
 		"var value: BigInt\nmatch BigInt.add(value, 1):"))
+	failures += int(not _expect("BigInt expression in for-loop iterable",
+		"var value: BigInt\nfor item in range(value + 1):\n\tpass",
+		"var value: BigInt\nfor item in range(BigInt.add(value, 1)):\n\tpass"))
+	failures += int(not _expect("match branch assignment does not leak",
+		"func calculate(value: int):\n\tvar result\n\tmatch value:\n\t\t1:\n\t\t\tresult = 10n\n\t\t_:\n\t\t\tresult = 10\n\treturn result + 1",
+		"func calculate(value: int):\n\tvar result\n\tmatch value:\n\t\t1:\n\t\t\tresult = 10n\n\t\t_:\n\t\t\tresult = 10\n\treturn result + 1"))
 	failures += int(not _expect("unknown member name is not guessed",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1"))
