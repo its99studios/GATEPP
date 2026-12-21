@@ -6,6 +6,7 @@ extends RefCounted
 ## The language is registered before this class adds its menu entry, keeping the
 ## menu position aligned with Godot's registered script-language list.
 
+const GATE_LABEL: String = "GATE"
 const LABEL: String = "GATE++"
 
 
@@ -46,9 +47,15 @@ static func index_of(menu: OptionButton, text: String) -> int:
 func add_language() -> void:
 	for dialog in dialogs():
 		var menu := language_menu(dialog)
-		if menu == null or index_of(menu, LABEL) >= 0:
+		if menu == null:
 			continue
-		menu.add_item(LABEL)
+		# GATE registers immediately before GATE++. Keep both menu entries in the
+		# same order as Engine's script-language registry, even if GATE's own
+		# deferred editor refresh has not run yet.
+		if index_of(menu, GATE_LABEL) < 0:
+			menu.add_item(GATE_LABEL)
+		if index_of(menu, LABEL) < 0:
+			menu.add_item(LABEL)
 
 
 func remove_language() -> void:
