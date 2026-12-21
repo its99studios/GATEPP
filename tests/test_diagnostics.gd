@@ -46,7 +46,7 @@ func _test_explicit_diagnostic() -> bool:
 
 
 func _test_inferred_variable_explicit_diagnostic() -> bool:
-	var result := Diagnostics.of_text("@explicit\\nlet health = 100", "res://player.gatepp")
+	var result := Diagnostics.of_text("@explicit\nlet health = 100", "res://player.gatepp")
 	return _report("reports let declarations forbidden under @explicit", result.size() == 1 and int(result[0].line) == 2 and String(result[0].code) == "GATEPP_EXPLICIT")
 
 
