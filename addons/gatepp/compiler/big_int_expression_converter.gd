@@ -93,11 +93,27 @@ static func _is_binary_operator(line: String, index: int) -> bool:
 	var after := index + 1
 	if before < 0 or after >= line.length():
 		return false
+	while before >= 0 and line[before] in [" ", "\\t"]:
+		before -= 1
+	if before < 0:
+		return false
 	if line[before] in ["+", "-", "*", "/", "%", "=", "!", "<", ">", "(", "[", "{", ",", ":"]:
 		return false
 	if line[after] in ["=", "+", "-", "*", "/", "%"]:
 		return false
+	if _preceded_by_unary_keyword(line, before):
+		return false
 	return true
+
+
+static func _preceded_by_unary_keyword(line: String, before: int) -> bool:
+	if not _is_identifier_character(line[before]):
+		return false
+	var start := before
+	while start > 0 and _is_identifier_character(line[start - 1]):
+		start -= 1
+	var word := line.substr(start, before - start + 1)
+	return word in ["return", "yield", "in", "is", "and", "or", "not"]
 
 
 static func _read_left_atom(line: String, operator_index: int) -> Dictionary:
