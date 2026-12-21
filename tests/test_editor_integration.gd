@@ -354,7 +354,7 @@ func _test_bigint_end_to_end() -> bool:
 	if int(gate_result.get("failed", 1)) > 0 or not FileAccess.file_exists(script_path):
 		_print_gate_build_failure("BigInt end-to-end fixture", gate_result, gate_builder.errors)
 		_remove_bigint_fixture(source_path, script_path)
-		return _report("compiles BigInt arithmetic through GATE", false)
+		return _report("compiles BigInt operations through GATE", false)
 
 	var script := ResourceLoader.load(
 		script_path,
