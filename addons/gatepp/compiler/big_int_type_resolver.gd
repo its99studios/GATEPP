@@ -504,8 +504,11 @@ static func _find_binary_operator(expression: String) -> Dictionary:
 			index += 1
 			continue
 		if candidate in ["+", "-"]:
-			var previous := expression[index - 1] if index > 0 else ""
-			if index == 0 or previous in ["(", "[", ",", "+", "-", "*", "/", "%", "<", ">", "="]:
+			var previous_index := index - 1
+			while previous_index >= 0 and expression[previous_index] in [" ", "\\t"]:
+				previous_index -= 1
+			var previous := expression[previous_index] if previous_index >= 0 else ""
+			if previous_index < 0 or previous in ["(", "[", ",", "+", "-", "*", "/", "%", "<", ">", "="]:
 				index += candidate.length()
 				continue
 		var precedence := 1 if candidate in ["==", "!=", "<", ">", "<=", ">="] else (2 if candidate in ["+", "-"] else 3)
