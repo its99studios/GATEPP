@@ -10,6 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var failures := 0
 	failures += int(not _test_explicit_diagnostic())
+	failures += int(not _test_explicit_access_modifiers())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
 	failures += int(not _test_multi_source_location())
@@ -36,6 +37,21 @@ func _test_explicit_diagnostic() -> bool:
 		and result[0].path == "res://player.gatepp"
 		and int(result[0].line) == 2
 		and int(result[0].column) == 1
+		and String(result[0].code) == "GATEPP_EXPLICIT"
+	)
+
+
+
+func _test_explicit_access_modifiers() -> bool:
+	var result := Diagnostics.of_text(
+		"@explicit\npublic int health = 100\nprivate var _target: Node2D? = null\npub int score = 0\npriv var _state = 0",
+		"res://player.gatepp"
+	)
+	return _report(
+		"checks inferred declarations after public/private and pub/priv modifiers",
+		result.size() == 1
+		and result[0].path == "res://player.gatepp"
+		and int(result[0].line) == 5
 		and String(result[0].code) == "GATEPP_EXPLICIT"
 	)
 
