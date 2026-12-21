@@ -144,7 +144,7 @@ static func _find_top_level_comma(expression: String) -> int:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\\\"", "'"]:
+		if character in ["\"", "'"]:
 			quote = character
 		elif character in ["(", "[", "{"]:
 			depth += 1
