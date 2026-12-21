@@ -274,14 +274,27 @@ func _profiling_get_frame_data(_info_array: int, _info_max: int) -> int:
 	return 0
 
 
-func _get_built_in_templates(_object: StringName) -> Array[Dictionary]:
-	return []
+func _get_built_in_templates(object: StringName) -> Array[Dictionary]:
+	return [{
+		"inherit": String(object),
+		"name": "Default",
+		"description": "An empty GATE++ script. GATE compiles it through .gate to .gd.",
+		"content": _template_body(),
+		"id": 0,
+		"origin": 0,
+	}]
 
 
 func _is_using_templates() -> bool:
-	return false
+	return true
 
 
-func _make_template(_template: String, _class_name: String,
-		_base_class_name: String) -> Script:
-	return null
+func _make_template(_template: String, class_name_: String,
+		base_class_name: String) -> Script:
+	var made := SourceScript.new() as Script
+	made.source_code = _template_body().replace("_BASE_", base_class_name).replace("_CLASS_", class_name_)
+	return made
+
+
+func _template_body() -> String:
+	return "extends _BASE_\n\n\nfunc _ready() -> void:\n\tpass\n"
