@@ -128,6 +128,18 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(port_setting, false)
 
+	# GATE++ editor preferences belong to the editor, not the project.
+	var editor_settings := EditorInterface.get_editor_settings()
+	if editor_settings != null:
+		const auto_explicit_setting := "gatepp/auto_explicit"
+		const default_auto_explicit := false
+		if not editor_settings.has_setting(auto_explicit_setting):
+			editor_settings.set_setting(auto_explicit_setting, default_auto_explicit)
+		editor_settings.add_property_info({
+			"name": auto_explicit_setting,
+			"type": TYPE_BOOL
+		})
+
 
 func _process(delta: float) -> void:
 	_poll_elapsed += delta
