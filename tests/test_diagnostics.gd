@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_bigint_type_diagnostics())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
+	failures += int(not _test_parameter_grouping_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
 	failures += int(not _test_gate_compiler_diagnostic())
@@ -152,6 +153,20 @@ func _test_autoinit_diagnostic() -> bool:
 		result.size() == 1
 		and int(result[0].line) == 2
 		and String(result[0].code) == "GATEPP_AUTOINIT"
+	)
+
+
+func _test_parameter_grouping_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"func example(a, b: int, c):\n\tpass",
+		"res://player.gatepp"
+	)
+	return _report(
+		"reports incomplete parameter type groups",
+		result.size() == 1
+		and result[0].path == "res://player.gatepp"
+		and int(result[0].line) == 1
+		and String(result[0].code) == "GATEPP_PARAMETER_TYPE_GROUPING"
 	)
 
 
