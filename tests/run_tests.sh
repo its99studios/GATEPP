@@ -14,7 +14,30 @@ run_test() {
 	local test_script="$1"
 	shift
 	printf '\n=== Running %s ===\n' "$test_script"
-	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script" -- "$@"
+	local log_file
+	log_file="$(mktemp)"
+	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script" -- "$@" >"$log_file" 2>&1 &
+	local godot_pid=$!
+
+	# Godot can flood the terminal after a GDScript stack failure. Watch its
+	# output and terminate the test process on the first overflow/underflow.
+	while kill -0 "$godot_pid" 2>/dev/null; do
+		if grep -Eq 'Stack overflow|Stack underflow' "$log_file"; then
+			kill -TERM "$godot_pid" 2>/dev/null || true
+			wait "$godot_pid" 2>/dev/null || true
+			cat "$log_file"
+			rm -f "$log_file"
+			printf '\nGATE++ tests: stopped %s after the first stack error.\n' "$test_script" >&2
+			return 1
+		fi
+		sleep 0.05
+	done
+
+	local status=0
+	wait "$godot_pid" || status=$?
+	cat "$log_file"
+	rm -f "$log_file"
+	return "$status"
 }
 
 run_test "test_function_converter.gd"
