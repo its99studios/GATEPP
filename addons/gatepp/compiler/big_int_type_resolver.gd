@@ -338,11 +338,11 @@ static func _split_top_level(value: String, separator: String) -> Array[String]:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\\\"", "'"]:
+		if character in ["\"", "'"]:
 			quote = character
-		elif character in ["(", "[", "{"]:
+		if character in ["\"", "'"]:
 			depth += 1
-		elif character in [")", "]", "}"]:
+		if character in ["\"", "'"]:
 			depth -= 1
 		elif character == separator and depth == 0:
 			parts.append(value.substr(start, index - start).strip_edges())
@@ -365,11 +365,11 @@ static func _find_top_level_character(value: String, target: String) -> int:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\\\"", "'"]:
+		if character in ["\"", "'"]:
 			quote = character
-		elif character in ["(", "[", "{"]:
+		if character in ["\"", "'"]:
 			depth += 1
-		elif character in [")", "]", "}"]:
+		if character in ["\"", "'"]:
 			depth -= 1
 		elif character == target and depth == 0:
 			return index
