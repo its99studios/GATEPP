@@ -50,6 +50,9 @@ func _run() -> void:
 	failures += int(not _expect("self member function return",
 		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn self.get_health() - 1",
 		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn BigInt.subtract(self.get_health(), 1)"))
+	failures += int(not _expect("unqualified class method return in expression",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn get_health() - 1",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 10n\n\tfunc damage():\n\t\treturn BigInt.subtract(get_health(), 1)"))
 	failures += int(not _expect("typed local array parameter",
 		"func calculate(values: Array[BigInt]):\n\treturn values[0] + 1",
 		"func calculate(values: Array[BigInt]):\n\treturn BigInt.add(values[0], 1)"))
