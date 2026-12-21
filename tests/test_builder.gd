@@ -145,7 +145,7 @@ func _test_parameter_type_grouping_build() -> bool:
 
 
 func _test_inferred_variable_build() -> bool:
-	_write("inferred_variable.gatepp", "let health = 100\\nfunc update():\\n\\tlet speed = 150.0")
+	_write("inferred_variable.gatepp", "let health = 100\nfunc update():\n\tlet speed = 150.0")
 	var error := Builder.build_file(TEST_ROOT.path_join("inferred_variable.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/inferred_variable.gate"))
 	var expected := "var health := 100\\nfunc update():\\n\\tvar speed := 150.0"
