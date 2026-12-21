@@ -27,7 +27,7 @@ func _run() -> void:
 	failures += int(not _expect_conversion(
 		"negative BigInt expression",
 		"var value = -123n",
-		'var value = -BigInt.new("123")'
+		'var value = BigInt.new("-123")'
 	))
 	failures += int(not _expect_conversion(
 		"ordinary integers remain integers",
