@@ -119,7 +119,7 @@ static func _collect_declared_types(source: String) -> Dictionary:
 	inferred_declaration.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([^\\n#]+)")
 	for item in inferred_declaration.search_all(code):
 		var expression := item.get_string(2).strip_edges()
-		if _literal_is_float(expression):
+		if _expression_is_float(expression, types):
 			types[item.get_string(1)] = "float"
 		elif types.has(expression):
 			types[item.get_string(1)] = types[expression]
