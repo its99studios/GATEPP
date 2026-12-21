@@ -198,7 +198,7 @@ func _build_project() -> void:
 	_removed_paths.append_array(removed)
 	_forget_removed.call_deferred()
 
-	_sync_tick_cycle_registry(failed)
+	_sync_tick_cycle_registry(built, failed)
 
 	if not failed.is_empty():
 		push_error(
@@ -225,7 +225,7 @@ func _build_project() -> void:
 			_file_system.scan.call_deferred()
 
 
-func _sync_tick_cycle_registry(failed: PackedStringArray) -> void:
+func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray) -> void:
 	var configured_limit := int(
 		ProjectSettings.get_setting(
 			"gatepp/max_tick_cycles",
@@ -241,11 +241,22 @@ func _sync_tick_cycle_registry(failed: PackedStringArray) -> void:
 		else:
 			_last_tick_cycle_limit_error = -1
 
+	var source_files := Builder.find_gatepp_files("res://")
+	var registered_files := _tick_cycle_registry.get_registered_files()
+	var file_set_changed := registered_files.size() != source_files.size()
+	if not file_set_changed:
+		for source_path in source_files:
+			if not registered_files.has(source_path):
+				file_set_changed = true
+				break
+
+	if _tick_cycle_registry_initialized and built.is_empty() and not file_set_changed:
+		return
+
 	# A failed build must not replace declarations from the last successful build.
 	if not failed.is_empty():
 		return
 
-	var source_files := Builder.find_gatepp_files("res://")
 	var current_files := {}
 	for source_path in source_files:
 		var source_file := FileAccess.open(source_path, FileAccess.READ)
@@ -268,32 +279,9 @@ func _sync_tick_cycle_registry(failed: PackedStringArray) -> void:
 			return
 
 		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
-		current_files[source_path] = Array(names)
+		current_files[source_path] = names.to_array()
 
-	var registered_files := _tick_cycle_registry.get_registered_files()
-	var file_set_changed := registered_files.size() != source_files.size()
-	if not file_set_changed:
-		for source_path in source_files:
-			if not registered_files.has(source_path):
-				file_set_changed = true
-				break
-
-	var declarations_changed := false
-	if not file_set_changed:
-		for source_path in source_files:
-			var parsed_names: Array = current_files[source_path]
-			var registered_names := _tick_cycle_registry.get_cycle_names(source_path)
-			if parsed_names.size() != registered_names.size():
-				declarations_changed = true
-				break
-			for index in range(parsed_names.size()):
-				if String(parsed_names[index]) != String(registered_names[index]):
-					declarations_changed = true
-					break
-			if declarations_changed:
-				break
-
-	if not _tick_cycle_registry_initialized or file_set_changed or declarations_changed:
+	if not _tick_cycle_registry_initialized or file_set_changed or not built.is_empty():
 		var rebuild_result: Dictionary = _tick_cycle_registry.rebuild(current_files)
 		if not bool(rebuild_result.get("success", false)):
 			push_error("GATE++: %s" % String(rebuild_result.get("message", "Could not rebuild the tick cycle registry.")))
