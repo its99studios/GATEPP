@@ -19,6 +19,7 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
+const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
@@ -66,6 +67,13 @@ static func of_text(
 	result = AutoinitConverter.convert(source)
 	if not _succeeded(result):
 		return _one_diagnostic(result, source_path, origins, "autoinit")
+	converted = String(result.get("output", ""))
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	result = ExportStatsConverter.convert(source)
+	if not _succeeded(result):
+		return _one_diagnostic(result, source_path, origins, "export-stats")
 	converted = String(result.get("output", ""))
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
