@@ -26,6 +26,7 @@ func _run() -> void:
 	failures += int(not _test_source_map_generated_helpers())
 	failures += int(not _test_return_type_first_build())
 	failures += int(not _test_typed_bigint_literal_build())
+	failures += int(not _test_rejects_bigint_int_literal_mismatch())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
 	failures += int(not _test_nested_output())
@@ -137,6 +138,26 @@ func _test_typed_bigint_literal_build() -> bool:
 	return _report(
 		"builds explicitly typed BigInt literals under @explicit",
 		error == OK and output == expected
+	)
+
+
+
+func _test_rejects_bigint_int_literal_mismatch() -> bool:
+	_write("invalid_bigint.gatepp", "var a: BigInt = 123")
+	var bigint_error := Builder.build_file(
+		TEST_ROOT.path_join("invalid_bigint.gatepp"),
+		TEST_ROOT,
+		false
+	)
+	_write("invalid_int.gatepp", "var a: int = 123n")
+	var int_error := Builder.build_file(
+		TEST_ROOT.path_join("invalid_int.gatepp"),
+		TEST_ROOT,
+		false
+	)
+	return _report(
+		"rejects ordinary integer literals for BigInt and BigInt literals for int",
+		bigint_error == ERR_PARSE_ERROR and int_error == ERR_PARSE_ERROR
 	)
 
 
