@@ -201,11 +201,11 @@ func _run() -> void:
 		"var source: BigInt\nvar target\ntarget = (source + 2) * 3\nvar result = target + 1",
 		"var source: BigInt\nvar target\ntarget = BigInt.multiply((BigInt.add(source, 2)), 3)\nvar result = BigInt.add(target, 1)"))
 	failures += int(not _expect("comparison assignment does not infer BigInt",
-		"var source: BigInt\nvar target\ntarget = BigInt.compare(source, 2) > 0\nvar result = target + 1",
-		"var source: BigInt\nvar target\ntarget = source > 2\nvar result = target + 1"))
+		"var source: BigInt\nvar target\ntarget = source > 2\nvar result = target + 1",
+		"var source: BigInt\nvar target\ntarget = BigInt.compare(source, 2) > 0\nvar result = target + 1"))
 	failures += int(not _expect("boolean expression assignment does not infer BigInt",
-		"var source: BigInt\nvar target\ntarget = BigInt.compare(BigInt.add(source, 1), 2) > 0 and true\nvar result = target + 1",
-		"var source: BigInt\nvar target\ntarget = source + 1 > 2 and true\nvar result = target + 1"))
+		"var source: BigInt\nvar target\ntarget = source + 1 > 2 and true\nvar result = target + 1",
+		"var source: BigInt\nvar target\ntarget = BigInt.compare(BigInt.add(source, 1), 2) > 0 and true\nvar result = target + 1"))
 	failures += int(not _expect("BigInt assignment from typed function",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = value + 2",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = BigInt.add(value, 2)"))
