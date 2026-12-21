@@ -286,6 +286,40 @@ v(1, 2, 3, 4)    # Vector4i
 
 `f()` gives a vector, `i()` gives an integer vector, and `v()` infers if the vector is a float or integer based on the parameters. `f()`, `i()`, and `v()` set the vector dimension to the number of parameters.
 
+## Export Stats Annotation
+```GDScript
+# GATE/GDScript
+@export var max_health: int = 6
+@export var damage: int = 1
+@export var move_speed: float = 150.0
+@export var walk_range: int = 300
+
+# GATE++
+@export_stats(
+    max_health: int = 6,
+    damage: int = 1,
+    float move_speed = 150.0
+    int walk_range = 300
+)
+
+print(get_stats()) # [6, 1, 150.0, 300]
+print(get_stat(2)) # 150.0
+```
+
+The `@export_stats()` annotation declares exported variables as "stats", whose values can be outputted using `get_stats()` and `get_stat(index)`.
+
+## UID Literals
+```GDScript
+# GATE/GDScript
+var currency: PackedScene = preload("uid://67676767")
+var icon: Texture2D = load("uid://67676767")
+
+# GATE++
+var currency: PackedScene = uid://67676767
+var icon: Texture2D = uid://67676767f
+```
+preload(`UID`) and load(`UID`) can be shortened to `UID` and `UID`f while providing the same functionality.
+
 # Tests
 
 Run the complete headless test suite from the repository root:
