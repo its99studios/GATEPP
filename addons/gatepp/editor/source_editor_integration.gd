@@ -10,12 +10,18 @@ extends RefCounted
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 const Highlighter := preload("res://addons/gatepp/editor/highlighter.gd")
+const CreateDialog := preload("res://addons/gatepp/editor/create_dialog.gd")
 
 const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
+const ICON_KEY: StringName = &"GATEPPScript"
+const ICON_TYPE: StringName = &"EditorIcons"
 
 var _language: ScriptLanguageExtension
 var _script_editor: ScriptEditor
 var _highlighter: EditorSyntaxHighlighter
+var _create_dialog: RefCounted
+var _base_control: Control
+var _refresh_pending := false
 var _added_textfile_extension := false
 var _attached := false
 
@@ -47,7 +53,13 @@ func attach() -> Error:
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
+	_create_dialog = CreateDialog.new()
+	_base_control = EditorInterface.get_base_control()
+	if _base_control != null and not _base_control.theme_changed.is_connected(_on_theme_changed):
+		_base_control.theme_changed.connect(_on_theme_changed)
+
 	_attached = true
+	_queue_refresh()
 	return OK
 
 
@@ -64,11 +76,22 @@ func detach() -> void:
 	_script_editor = null
 	_remove_textfile_extension()
 
+	if _base_control != null and _base_control.theme_changed.is_connected(_on_theme_changed):
+		_base_control.theme_changed.disconnect(_on_theme_changed)
+	_base_control = null
+	if _create_dialog != null:
+		_create_dialog.remove_language()
+		_create_dialog = null
+
 	Registry.set_active(false)
 	if _language != null and is_instance_valid(_language):
 		Engine.unregister_script_language(_language)
 	_language = null
 	Registry.release()
+
+	var theme := EditorInterface.get_editor_theme()
+	if theme != null and theme.has_icon(ICON_KEY, ICON_TYPE):
+		theme.clear_icon(ICON_KEY, ICON_TYPE)
 
 
 func open_text_source(source_path: String) -> void:
@@ -175,3 +198,37 @@ func _remove_textfile_extension() -> void:
 		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
 	_added_textfile_extension = false
+
+
+
+func _queue_refresh() -> void:
+	if _refresh_pending:
+		return
+	_refresh_pending = true
+	_refresh.call_deferred()
+
+
+func _refresh() -> void:
+	_refresh_pending = false
+	if not _attached:
+		return
+	# Add the menu item before changing the theme: Godot's Script Create dialog
+	# expects one menu entry per registered script language when refreshing icons.
+	if _create_dialog != null:
+		_create_dialog.add_language()
+	var theme := EditorInterface.get_editor_theme()
+	if theme == null:
+		return
+	var texture := load("res://gatepp_logo.png") as Texture2D
+	if texture == null:
+		push_warning("GATE++: Could not load the editor language icon.")
+		return
+	theme.set_icon(ICON_KEY, ICON_TYPE, texture)
+	if _create_dialog != null:
+		_create_dialog.apply_icon(texture)
+
+
+func _on_theme_changed() -> void:
+	var theme := EditorInterface.get_editor_theme()
+	if _attached and (theme == null or not theme.has_icon(ICON_KEY, ICON_TYPE)):
+		_queue_refresh()
