@@ -338,7 +338,10 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 
 static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String:
 	if String(node.get("kind", "")) == "atom":
-		var function_info: Dictionary = type_info.get("functions", {}).get(String(node.get("text", "")), {})
+		var function_name := String(node.get("text", ""))
+		var function_info: Dictionary = type_info.get("functions", {}).get(function_name, {})
+		if function_info.is_empty() and not String(type_info.get("current_class", "")).is_empty():
+			function_info = type_info.get("classes", {}).get(String(type_info["current_class"]), {}).get("functions", {}).get(function_name, {})
 		return String(function_info.get("return_type", ""))
 	if String(node.get("kind", "")) == "member":
 		var receiver: Dictionary = node.get("base", {})
