@@ -272,14 +272,13 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 	elif String(token["kind"]) == "atom":
 		parser["index"] = int(parser["index"]) + 1
 		var resolved_type := String(type_info.get("variables", {}).get(token_text, ""))
+		var numeric_text := token_text.replace("_", "")
 		if token_text.ends_with("n"):
 			resolved_type = "BigInt"
-		elif token_text.is_valid_int():
+		elif numeric_text.is_valid_int():
 			resolved_type = "int"
-		elif token_text.is_valid_float():
+		elif numeric_text.is_valid_float():
 			resolved_type = "float"
-		elif token_text.begins_with("\\\"") or token_text.begins_with("'"):
-			resolved_type = "String"
 		node = {"kind": "atom", "text": token_text, "resolved_type": resolved_type, "has_bigint": resolved_type == "BigInt"}
 	else:
 		return {"success": false}
