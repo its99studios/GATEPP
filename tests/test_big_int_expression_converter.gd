@@ -158,6 +158,9 @@ func _run() -> void:
 	failures += int(not _expect("assignment from self member function",
 		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = self.get_health()\n\t\treturn value - 1",
 		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = self.get_health()\n\t\treturn BigInt.subtract(value, 1)"))
+	failures += int(not _expect("assignment from unqualified class method",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = get_health()\n\t\treturn value - 1",
+		"class Player:\n\tfunc get_health() -> BigInt:\n\t\treturn 1n\n\tfunc damage():\n\t\tvar value\n\t\tvalue = get_health()\n\t\treturn BigInt.subtract(value, 1)"))
 	failures += int(not _expect("assignment from nested typed member chain",
 		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.health\nvar result = value + 1",
 		"class Stats:\n\tvar health: BigInt\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.health\nvar result = BigInt.add(value, 1)"))
