@@ -92,7 +92,8 @@ static func resolve(source: String) -> Dictionary:
 	class_indent = -1
 	current_parameters = {}
 	function_indent = -1
-	var inferred_variables: Dictionary = {}
+	var inferred_global_variables: Dictionary = {}
+	var inferred_local_variables: Dictionary = {}
 	for line_index in range(lines.size()):
 		var line := String(lines[line_index])
 		var trimmed := line.strip_edges()
@@ -103,6 +104,7 @@ static func resolve(source: String) -> Dictionary:
 			class_indent = -1
 		if function_indent >= 0 and indentation <= function_indent and not trimmed.is_empty():
 			current_parameters.clear()
+			inferred_local_variables.clear()
 			function_indent = -1
 		var class_match := class_pattern.search(line)
 		if class_match != null:
@@ -111,6 +113,7 @@ static func resolve(source: String) -> Dictionary:
 		var function_match := function_pattern.search(line)
 		if function_match != null:
 			function_indent = indentation
+			inferred_local_variables.clear()
 			var function_info: Dictionary = {}
 			if not current_class.is_empty():
 				function_info = result["classes"][current_class]["functions"].get(function_match.get_string(1), {})
@@ -118,8 +121,10 @@ static func resolve(source: String) -> Dictionary:
 				function_info = result["functions"].get(function_match.get_string(1), {})
 			current_parameters = function_info.get("parameters", {}).duplicate()
 		var visible_variables: Dictionary = result["variables"].duplicate()
-		for key in inferred_variables:
-			visible_variables[key] = inferred_variables[key]
+		for key in inferred_global_variables:
+			visible_variables[key] = inferred_global_variables[key]
+		for key in inferred_local_variables:
+			visible_variables[key] = inferred_local_variables[key]
 		for key in current_parameters:
 			visible_variables[key] = current_parameters[key]
 		result["line_variables"].append(visible_variables)
@@ -130,7 +135,10 @@ static func resolve(source: String) -> Dictionary:
 			var rhs := assignment_match.get_string(2).strip_edges()
 			var inferred_type := _infer_expression_type(rhs, visible_variables, result)
 			if inferred_type == "BigInt":
-				inferred_variables[target] = "BigInt"
+				if function_indent >= 0:
+					inferred_local_variables[target] = "BigInt"
+				else:
+					inferred_global_variables[target] = "BigInt"
 
 	return result
 
