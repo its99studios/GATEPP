@@ -37,11 +37,11 @@ static func check(source: String) -> Dictionary:
 			current_class
 		)
 
-		if declared_type == "BigInt" and inferred_type in ["int", "float"]:
+		if declared_type == "BigInt" and not inferred_type.is_empty() and inferred_type != "BigInt":
 			return {
 				"success": false,
 				"line": index + 1,
-				"message": "A BigInt declaration cannot be initialized with an int or float expression; use a BigInt literal ending in 'n' or a BigInt-valued expression."
+				"message": "A BigInt declaration must be initialized with a BigInt-valued expression; use the 'n' suffix for BigInt literals."
 			}
 		if declared_type == "int" and inferred_type == "BigInt":
 			return {
