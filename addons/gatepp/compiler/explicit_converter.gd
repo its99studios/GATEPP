@@ -53,7 +53,7 @@ static func _ensure_regexes() -> void:
 
 
 static func _is_variable_declaration(line: String) -> bool:
-	var code := _without_comment(line).strip_edges()
+	var code := _without_access_modifier(_without_comment(line)).strip_edges()
 	if code.is_empty():
 		return false
 
@@ -73,7 +73,7 @@ static func _is_variable_declaration(line: String) -> bool:
 
 
 static func _has_explicit_type(line: String) -> bool:
-	var code := _without_comment(line).strip_edges()
+	var code := _without_access_modifier(_without_comment(line)).strip_edges()
 	if code.begins_with("var "):
 		if code.contains(":="):
 			return false
@@ -84,6 +84,17 @@ static func _has_explicit_type(line: String) -> bool:
 
 	# Type-first declarations declare their type before the variable name.
 	return _typed_regex.search(code) != null
+
+
+
+static func _without_access_modifier(line: String) -> String:
+	var indentation_length := line.length() - line.lstrip(" \t").length()
+	var indentation := line.left(indentation_length)
+	var declaration := line.substr(indentation_length)
+	for modifier in ["public", "private", "pub", "priv"]:
+		if declaration.begins_with(modifier + " ") or declaration.begins_with(modifier + "\t"):
+			return indentation + declaration.substr(modifier.length()).strip_edges()
+	return line
 
 
 static func _without_comment(line: String) -> String:
