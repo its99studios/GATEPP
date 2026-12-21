@@ -188,7 +188,7 @@ static func resolve(source: String) -> Dictionary:
 				function_info = result["functions"].get(function_name, {})
 			current_parameters = function_info.get("parameters", {}).duplicate()
 
-		if trimmed.begins_with("if ") or trimmed.begins_with("while ") or trimmed.begins_with("for "):
+		if trimmed.begins_with("if ") or trimmed.begins_with("while ") or trimmed.begins_with("for ") or trimmed.begins_with("match ") or trimmed.begins_with("case "):
 			flow_frames.append({
 				"indent": indentation,
 				"local_modified": [],
