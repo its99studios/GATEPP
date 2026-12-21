@@ -132,7 +132,7 @@ func _test_return_type_first_build() -> bool:
 func _test_parameter_type_grouping_build() -> bool:
 	_write(
 		"parameter_grouping.gatepp",
-		"func damage(amount, bonus: int) {\n\tpass\n}\n\nfunc move(speed, acceleration: float) {\n\tpass\n}"
+		"func damage(amount, bonus: int) {\n\tpass\n}\nfunc move(speed, acceleration: float) {\n\tpass\n}"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("parameter_grouping.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/parameter_grouping.gate"))
