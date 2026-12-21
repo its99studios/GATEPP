@@ -78,7 +78,13 @@ static func _find_expression_range(line: String) -> Dictionary:
 			var next := line[index + 1] if index + 1 < effective_end else ""
 			if previous in ["=", "!", "<", ">", ":"] or next == "=":
 				continue
-			return {"start": index + 1, "end": effective_end}
+			var start: int = index + 1
+			while start < effective_end and line[start] in [" ", "\t"]:
+				start += 1
+			var end: int = effective_end
+			while end > start and line[end - 1] in [" ", "\t"]:
+				end -= 1
+			return {"start": start, "end": end}
 	return {}
 
 
