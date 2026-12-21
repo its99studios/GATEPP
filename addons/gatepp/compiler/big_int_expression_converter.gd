@@ -56,15 +56,22 @@ static func _convert_line(line: String, bigint_names: Dictionary) -> Dictionary:
 			quote = character
 		elif character in ["+", "-", "*", "/", "%"]:
 			if _is_binary_operator(line, index):
-				operators.append(index)
+				operators.append({"index": index, "length": 1, "text": character})
+		elif character in ["<", ">", "=", "!"]:
+			var comparison := _comparison_operator_at(line, index)
+			if not comparison.is_empty():
+				operators.append(comparison)
 
-	# Avoid ambiguous overlapping rewrites such as a + b * c in this first pass.
+	# Avoid ambiguous overlapping rewrites until expression parsing handles precedence.
 	if operators.size() != 1:
 		return {"changed": false, "output": line}
 
-	var operator_index: int = operators[0]
+	var operator: Dictionary = operators[0]
+	var operator_index := int(operator["index"])
+	var operator_length := int(operator["length"])
+	var operator_text := String(operator["text"])
 	var left := _read_left_atom(line, operator_index)
-	var right := _read_right_atom(line, operator_index + 1)
+	var right := _read_right_atom(line, operator_index + operator_length)
 	if not bool(left.get("success", false)) or not bool(right.get("success", false)):
 		return {"changed": false, "output": line}
 
@@ -73,19 +80,86 @@ static func _convert_line(line: String, bigint_names: Dictionary) -> Dictionary:
 	if not _is_bigint_operand(left_text, bigint_names) and not _is_bigint_operand(right_text, bigint_names):
 		return {"changed": false, "output": line}
 
-	var method := ""
-	match line[operator_index]:
-		"+": method = "add"
-		"-": method = "subtract"
-		"*": method = "multiply"
-		"/": method = "divide"
-		"%": method = "modulo"
+	var replacement := ""
+	match operator_text:
+		"+":
+			replacement = "BigInt.add(%s, %s)" % [left_text, right_text]
+		"-":
+			replacement = "BigInt.subtract(%s, %s)" % [left_text, right_text]
+		"*":
+			replacement = "BigInt.multiply(%s, %s)" % [left_text, right_text]
+		"/":
+			replacement = "BigInt.divide(%s, %s)" % [left_text, right_text]
+		"%":
+			replacement = "BigInt.modulo(%s, %s)" % [left_text, right_text]
+		"==":
+			replacement = "BigInt.equals(%s, %s)" % [left_text, right_text]
+		"!=":
+			replacement = "not BigInt.equals(%s, %s)" % [left_text, right_text]
+		"<":
+			replacement = "BigInt.compare(%s, %s) < 0" % [left_text, right_text]
+		">":
+			replacement = "BigInt.compare(%s, %s) > 0" % [left_text, right_text]
+		"<=":
+			replacement = "BigInt.compare(%s, %s) <= 0" % [left_text, right_text]
+		">=":
+			replacement = "BigInt.compare(%s, %s) >= 0" % [left_text, right_text]
 
-	var replacement := "BigInt.%s(%s, %s)" % [method, left_text, right_text]
 	var start := int(left["start"])
 	var end := int(right["end"])
 	var output := line.erase(start, end - start).insert(start, replacement)
 	return {"changed": true, "output": output}
+
+
+static func _comparison_operator_at(line: String, index: int) -> Dictionary:
+	var character := line[index]
+	var previous := line[index - 1] if index > 0 else ""
+	var next := line[index + 1] if index + 1 < line.length() else ""
+	var after_next := line[index + 2] if index + 2 < line.length() else ""
+
+	# Strict equality is handled by StrictEqualityConverter.
+	if character == "=" and (next == "=" or previous == "="):
+		if next == "=" and after_next == "=":
+			return {}
+		if previous == "=":
+			return {}
+	if character == "!" and next == "=":
+		if after_next == "=" or previous == "!":
+			return {}
+	if character in ["<", ">"]:
+		if next == character or previous == character:
+			return {}
+		if next == "=":
+			if _is_binary_operator(line, index):
+				return {"index": index, "length": 2, "text": character + "="}
+			return {}
+		if _is_binary_operator(line, index):
+			return {"index": index, "length": 1, "text": character}
+		return {}
+	if character == "=" and next == "=" and after_next != "=":
+		if _is_binary_operator(line, index):
+			return {"index": index, "length": 2, "text": "=="}
+	if character == "!" and next == "=" and after_next != "=":
+		if _is_binary_operator(line, index):
+			return {"index": index, "length": 2, "text": "!="}
+	return {}
+
+
+static func _is_unary_sign(line: String, index: int) -> bool:
+	var previous := index - 1
+	while previous >= 0 and line[previous] in [" ", "\t"]:
+		previous -= 1
+	if previous < 0:
+		return true
+	if line[previous] in ["(", "[", "{", ",", ":", "=", "+", "-", "*", "/", "%", "!", "<", ">"]:
+		return true
+	var end := previous + 1
+	var start := previous
+	while start >= 0 and _is_identifier_character(line[start]):
+		start -= 1
+	return line.substr(start + 1, end - start - 1) in [
+		"return", "yield", "in", "is", "and", "or", "not"
+	]
 
 
 static func _is_binary_operator(line: String, index: int) -> bool:
