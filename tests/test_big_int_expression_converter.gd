@@ -99,6 +99,18 @@ func _run() -> void:
 	failures += int(not _expect("ordinary int precedence remains unchanged",
 		"var a: int\nvar b: int\nvar c: int\nvar result = a + b * c",
 		"var a: int\nvar b: int\nvar c: int\nvar result = a + b * c"))
+	failures += int(not _expect("BigInt-returning function call operand",
+		"func get_big_int() -> BigInt:\n\treturn 10n\nvar result = get_big_int() + 2",
+		"func get_big_int() -> BigInt:\n\treturn 10n\nvar result = BigInt.add(get_big_int(), 2)"))
+	failures += int(not _expect("BigInt member expression operand",
+		"var health: BigInt\nvar result = player.stats.health + 1",
+		"var health: BigInt\nvar result = BigInt.add(player.stats.health, 1)"))
+	failures += int(not _expect("BigInt-returning member function call operand",
+		"func get_big_int() -> BigInt:\n\treturn 10n\nvar result = player.get_big_int() * 2",
+		"func get_big_int() -> BigInt:\n\treturn 10n\nvar result = BigInt.multiply(player.get_big_int(), 2)"))
+	failures += int(not _expect("function arguments remain intact",
+		"func get_big_int(value: int) -> BigInt:\n\treturn BigInt.new(value)\nvar result = get_big_int(2 + 3) * 4",
+		"func get_big_int(value: int) -> BigInt:\n\treturn BigInt.new(value)\nvar result = BigInt.multiply(get_big_int(2 + 3), 4)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
 		quit(0)
