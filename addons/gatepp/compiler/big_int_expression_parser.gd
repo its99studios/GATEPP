@@ -12,6 +12,10 @@ static func convert_line(line: String, type_info: Dictionary, line_index: int = 
 	if line_index >= 0 and line_index < type_info.get("line_variables", []).size():
 		var scoped_info := type_info.duplicate()
 		scoped_info["variables"] = type_info["line_variables"][line_index]
+		if line_index < type_info.get("line_root_members", []).size():
+			scoped_info["root_members"] = type_info["line_root_members"][line_index]
+		if line_index < type_info.get("line_classes", []).size():
+			scoped_info["current_class"] = type_info["line_classes"][line_index]
 		type_info = scoped_info
 	var expression_range := _find_expression_range(line)
 	if expression_range.is_empty():
@@ -291,7 +295,10 @@ static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String
 		var function_info: Dictionary = type_info.get("functions", {}).get(String(node.get("text", "")), {})
 		return String(function_info.get("return_type", ""))
 	if String(node.get("kind", "")) == "member":
-		var receiver_type := String(node.get("base", {}).get("resolved_type", ""))
+		var receiver: Dictionary = node.get("base", {})
+		var receiver_type := String(receiver.get("resolved_type", ""))
+		if String(receiver.get("kind", "")) == "atom" and String(receiver.get("text", "")) == "self":
+			receiver_type = String(type_info.get("current_class", ""))
 		if type_info.get("classes", {}).has(receiver_type):
 			var function_info: Dictionary = type_info["classes"][receiver_type].get("functions", {}).get(String(node.get("name", "")), {})
 			return String(function_info.get("return_type", ""))
