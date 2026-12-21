@@ -107,6 +107,15 @@ func _run() -> void:
 	failures += int(not _expect("BigInt expression in for-loop iterable",
 		"var value: BigInt\nfor item in range(value + 1):\n\tpass",
 		"var value: BigInt\nfor item in range(BigInt.add(value, 1)):\n\tpass"))
+	failures += int(not _expect("BigInt comparisons inside boolean and expression",
+		"var a: BigInt\nvar b: BigInt\nif a > 1 and b < 2:\n\tpass",
+		"var a: BigInt\nvar b: BigInt\nif BigInt.compare(a, 1) > 0 and BigInt.compare(b, 2) < 0:\n\tpass"))
+	failures += int(not _expect("BigInt comparison under boolean not",
+		"var value: BigInt\nif not (value == 0):\n\tpass",
+		"var value: BigInt\nif not (BigInt.equals(value, 0)):\n\tpass"))
+	failures += int(not _expect("BigInt comparisons inside boolean or expression",
+		"var a: BigInt\nvar b: BigInt\nif a > 1 or b < 2:\n\tpass",
+		"var a: BigInt\nvar b: BigInt\nif BigInt.compare(a, 1) > 0 or BigInt.compare(b, 2) < 0:\n\tpass"))
 	failures += int(not _expect("match branch assignment does not leak",
 		"func calculate(value: int):\n\tvar result\n\tmatch value:\n\t\t1:\n\t\t\tresult = 10n\n\t\t_:\n\t\t\tpass\n\treturn result + 1",
 		"func calculate(value: int):\n\tvar result\n\tmatch value:\n\t\t1:\n\t\t\tresult = 10n\n\t\t_:\n\t\t\tpass\n\treturn result + 1"))
