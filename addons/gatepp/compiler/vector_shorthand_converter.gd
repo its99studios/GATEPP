@@ -109,6 +109,11 @@ static func _collect_declared_types(source: String) -> Dictionary:
 	for item in type_first.search_all(source):
 		types[item.get_string(2)] = item.get_string(1)
 
+	var function_return := RegEx.new()
+	function_return.compile("\\bfunc\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*->\\s*(float|int)\\b")
+	for item in function_return.search_all(source):
+		types["@function:" + item.get_string(1)] = item.get_string(2)
+
 	var inferred_declaration := RegEx.new()
 	inferred_declaration.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([^\\n#]+)")
 	for item in inferred_declaration.search_all(source):
@@ -122,17 +127,61 @@ static func _collect_declared_types(source: String) -> Dictionary:
 
 
 static func _expression_is_float(expression: String, declared_types: Dictionary) -> bool:
-	if _literal_is_float(expression):
+	var code := _without_strings_and_comments(expression)
+	if code.strip_edges().begins_with("float("):
+		return true
+
+	var float_literal := RegEx.new()
+	float_literal.compile("(?:[0-9]+\\.[0-9]*|\\.[0-9]+|[0-9]+[eE][+-]?[0-9]+)")
+	if float_literal.search(code) != null:
 		return true
 
 	var identifier_regex := RegEx.new()
 	identifier_regex.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b")
-	for item in identifier_regex.search_all(expression):
-		var identifier := item.get_string()
-		if declared_types.get(identifier, "") == "float":
+	for item in identifier_regex.search_all(code):
+		if declared_types.get(item.get_string(), "") == "float":
+			return true
+
+	var call_regex := RegEx.new()
+	call_regex.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(")
+	for item in call_regex.search_all(code):
+		if declared_types.get("@function:" + item.get_string(1), "") == "float":
 			return true
 
 	return false
+
+
+static func _without_strings_and_comments(source: String) -> String:
+	var output := ""
+	var quote := ""
+	var escaped := false
+	var in_comment := false
+	for character in source:
+		if in_comment:
+			if character == "\n":
+				in_comment = false
+				output += character
+			else:
+				output += " "
+			continue
+		if not quote.is_empty():
+			output += " "
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "#":
+			in_comment = true
+			output += " "
+		elif character == "\"" or character == "'":
+			quote = character
+			output += " "
+		else:
+			output += character
+	return output
 
 
 static func _literal_is_float(expression: String) -> bool:
@@ -140,7 +189,6 @@ static func _literal_is_float(expression: String) -> bool:
 	if value.is_valid_float() and (value.contains(".") or value.to_lower().contains("e")):
 		return true
 	return false
-
 
 static func _find_matching_parenthesis(source: String, opening_index: int) -> int:
 	var depth := 0
