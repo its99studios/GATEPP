@@ -21,6 +21,12 @@ func _run() -> void:
 	failures += int(not _expect("multiplication",
 		BigIntClass.multiply("123456789", "987654321").to_string(),
 		"121932631112635269"))
+	failures += int(not _expect("negative multiplication",
+		BigIntClass.multiply("-123456789", "987654321").to_string(),
+		"-121932631112635269"))
+	failures += int(not _expect("mixed int multiplication",
+		BigIntClass.multiply("12345678901234567890", -2).to_string(),
+		"-24691357802469135780"))
 	failures += int(not _expect("division truncates toward zero",
 		BigIntClass.divide("-100", 7).to_string(),
 		"-14"))
