@@ -14,7 +14,8 @@ static func resolve(source: String) -> Dictionary:
 		"root_members": {},
 		"classes": {},
 		"line_variables": [],
-		"line_root_members": []
+		"line_root_members": [],
+		"line_classes": []
 	}
 
 	var indentation_pattern := RegEx.new()
@@ -186,6 +187,7 @@ static func resolve(source: String) -> Dictionary:
 			visible_members = result["classes"].get(current_class, {}).get("members", {})
 		result["line_variables"].append(visible_variables)
 		result["line_root_members"].append(visible_members.duplicate())
+		result["line_classes"].append(current_class)
 
 		# Local declarations become visible from their declaration onward.
 		if function_indent >= 0:
