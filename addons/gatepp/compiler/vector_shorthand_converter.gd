@@ -119,12 +119,23 @@ static func _collect_declared_types(source: String) -> Dictionary:
 	inferred_declaration.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([^\\n#]+)")
 	for item in inferred_declaration.search_all(code):
 		var expression := item.get_string(2).strip_edges()
-		if _expression_is_float(expression, types):
+		if _expression_result_is_float(expression, types):
 			types[item.get_string(1)] = "float"
 		elif types.has(expression):
 			types[item.get_string(1)] = types[expression]
 
 	return types
+
+
+static func _expression_result_is_float(expression: String, declared_types: Dictionary) -> bool:
+	var value := expression.strip_edges()
+	if value.begins_with("v(") or value.begins_with("f(") or value.begins_with("i("):
+		return false
+	if value.begins_with("Vector2(") or value.begins_with("Vector3(") or value.begins_with("Vector4("):
+		return false
+	if value.begins_with("Vector2i(") or value.begins_with("Vector3i(") or value.begins_with("Vector4i("):
+		return false
+	return _expression_is_float(value, declared_types)
 
 
 static func _expression_is_float(expression: String, declared_types: Dictionary) -> bool:
@@ -184,12 +195,6 @@ static func _without_strings_and_comments(source: String) -> String:
 			output += character
 	return output
 
-
-static func _literal_is_float(expression: String) -> bool:
-	var value := expression.strip_edges()
-	if value.is_valid_float() and (value.contains(".") or value.to_lower().contains("e")):
-		return true
-	return false
 
 static func _find_matching_parenthesis(source: String, opening_index: int) -> int:
 	var depth := 0
