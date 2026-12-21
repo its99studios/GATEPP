@@ -258,8 +258,8 @@ static func resolve(source: String) -> Dictionary:
 			var inferred_type := _infer_expression_type(rhs, visible_variables, result, current_class)
 			if function_indent >= 0:
 				if not local_declared.has(target):
-					if inferred_type == "BigInt":
-						local_inferred[target] = "BigInt"
+					if inferred_type in ["BigInt", "int", "float", "bool", "String"]:
+						local_inferred[target] = inferred_type
 					else:
 						local_inferred.erase(target)
 					for frame_variant in flow_frames:
@@ -268,8 +268,8 @@ static func resolve(source: String) -> Dictionary:
 						if not modified.has(target):
 							modified.append(target)
 			elif not result["variables"].has(target):
-				if inferred_type == "BigInt":
-					global_inferred[target] = "BigInt"
+				if inferred_type in ["BigInt", "int", "float", "bool", "String"]:
+					global_inferred[target] = inferred_type
 				else:
 					global_inferred.erase(target)
 				for frame_variant in flow_frames:
