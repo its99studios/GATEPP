@@ -387,6 +387,15 @@ static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String
 		var receiver_type := String(receiver.get("resolved_type", ""))
 		if String(receiver.get("kind", "")) == "atom" and receiver_name == "self":
 			receiver_type = String(type_info.get("current_class", ""))
+		if receiver_type == "BigInt":
+			if method_name in ["new", "from_string", "add", "subtract", "multiply", "divide", "modulo", "negate", "positive"]:
+				return "BigInt"
+			if method_name in ["equals", "is_zero"]:
+				return "bool"
+			if method_name in ["compare", "to_int"]:
+				return "int"
+			if method_name == "as_string":
+				return "String"
 		if type_info.get("classes", {}).has(receiver_type):
 			var function_info: Dictionary = type_info["classes"][receiver_type].get("functions", {}).get(method_name, {})
 			return String(function_info.get("return_type", ""))
