@@ -478,11 +478,11 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 			return active_member_type
 
 	var bigint_call := RegEx.new()
-	bigint_call.compile("^BigInt\\(new|from_string|add|subtract|multiply|divide|modulo|negate|positive)\\*\\.*\\$")
+	bigint_call.compile("^BigInt\\.(new|from_string|add|subtract|multiply|divide|modulo|negate|positive)\\s*\\(.*\\)$")
 	if bigint_call.search(value) != null:
 		return "BigInt"
 	var bigint_comparison := RegEx.new()
-	bigint_comparison.compile("^BigInt\\(compare|equals|is_zero|to_int|as_string)\\*\\.*\\$")
+	bigint_comparison.compile("^BigInt\\.(compare|equals|is_zero|to_int|as_string)\\s*\\(.*\\)$")
 	var bigint_comparison_match := bigint_comparison.search(value)
 	if bigint_comparison_match != null:
 		match bigint_comparison_match.get_string(1):
@@ -491,7 +491,7 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 			"as_string": return "String"
 
 	var call_match := RegEx.new()
-	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\*\\.*\\$")
+	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
 	var matched := call_match.search(value)
 	if matched != null:
 		var function_info: Dictionary = type_info["functions"].get(matched.get_string(1), {})
@@ -500,7 +500,7 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(function_info.get("return_type", ""))
 
 	var member_call := RegEx.new()
-	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\[A-Za-z_][A-Za-z0-9_]*)*|self)\\([A-Za-z_][A-Za-z0-9_]*)\\*\\.*\\$")
+	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*|self)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
 	matched = member_call.search(value)
 	if matched != null:
 		var receiver_path := matched.get_string(1)
@@ -519,7 +519,7 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(method_info.get("return_type", ""))
 
 	var index_match := RegEx.new()
-	index_match.compile("^(.+)\\*\\\\[.*\\\\]$")
+	index_match.compile("^(.+)\\s*\\[.*\\]$")
 	matched = index_match.search(value)
 	if matched != null:
 		var collection_type := _infer_expression_type(
