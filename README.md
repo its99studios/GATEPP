@@ -251,6 +251,41 @@ var total: BigInt = population + additional
 ```
 Unlike `int`, `BigInt` can store integers above 2<sup>63</sup> - 1. `BigInt` can theoretically store any integer, given enough memory. `BigInt` and `int` can be summed together, but `BigInt` cannot convert back to `int`.
 
+## Inferred Variable Declaration
+```GDScript
+# GATE/GDScript
+var health := 100
+
+# GATE++
+let health = 100
+```
+
+The `let` keyword infers the type of the declared variable, which is the same as `:=`. `let` does not work in `@explicit` files due to explicit declaration requried.
+
+## Vector Shorthands
+```GDScript
+# GATE/GDScript
+vec2(3, 2)
+vec2i(3,2)
+
+vec3(3, 2, 1)
+vec4(1, 2, 3, 4)
+
+# GATE++
+f(3, 2)          # Vector2
+i(3, 2)          # Vector2i
+v(3, 2)          # Vector2i
+
+f(3.0, 2.0)      # Vector2
+i(3, 2, 1)       # Vector3i
+v(3.5, 2.0)      # Vector2
+
+f(1, 2, 3, 4)    # Vector4
+v(1, 2, 3, 4)    # Vector4i
+```
+
+`f()` gives a vector, `i()` gives an integer vector, and `v()` infers if the vector is a float or integer based on the parameters. `f()`, `i()`, and `v()` set the vector dimension to the number of parameters.
+
 # Tests
 
 Run the complete headless test suite from the repository root:
