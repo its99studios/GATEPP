@@ -294,12 +294,11 @@ static func _strip_line_comment(value: String) -> String:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\\\"", "'"]:
+		if character in ["\"", "'"]:
 			quote = character
 		elif character == "#":
 			return value.substr(0, index)
 	return value
-
 
 static func _clear_flow_frame(frame: Dictionary, local_inferred: Dictionary, global_inferred: Dictionary) -> void:
 	for variable_name in frame.get("local_modified", []):
