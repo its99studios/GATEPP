@@ -50,6 +50,9 @@ func _run() -> void:
 	failures += int(not _expect("branch assignment does not leak BigInt type",
 		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\telse:\n\t\tvalue = 10\n\treturn value + 1",
 		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\telse:\n\t\tvalue = 10\n\treturn value + 1"))
+	failures += int(not _expect("BigInt assignment remains known inside its branch",
+		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\t\treturn value + 1\n\treturn 0",
+		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\t\treturn BigInt.add(value, 1)\n\treturn 0"))
 	failures += int(not _expect("loop assignment does not leak BigInt type",
 		"func calculate():\n\tvar value\n\twhile true:\n\t\tvalue = 10n\n\treturn value + 1",
 		"func calculate():\n\tvar value\n\twhile true:\n\t\tvalue = 10n\n\treturn value + 1"))
@@ -80,6 +83,33 @@ func _run() -> void:
 	failures += int(not _expect("strict equality remains untouched",
 		"var value: BigInt\nvar result = value === 2",
 		"var value: BigInt\nvar result = value === 2"))
+	failures += int(not _expect("BigInt less-than comparison",
+		"var value: BigInt\nvar result = value < 2",
+		"var value: BigInt\nvar result = BigInt.compare(value, 2) < 0"))
+	failures += int(not _expect("BigInt greater-than-or-equal comparison",
+		"var value: BigInt\nvar result = value >= 2",
+		"var value: BigInt\nvar result = BigInt.compare(value, 2) >= 0"))
+	failures += int(not _expect("BigInt numeric equality",
+		"var value: BigInt\nvar result = value == 2",
+		"var value: BigInt\nvar result = BigInt.equals(value, 2)"))
+	failures += int(not _expect("BigInt numeric inequality",
+		"var value: BigInt\nvar result = value != 2",
+		"var value: BigInt\nvar result = not BigInt.equals(value, 2)"))
+	failures += int(not _expect("BigInt unary negation",
+		"var value: BigInt\nvar result = -value",
+		"var value: BigInt\nvar result = BigInt.negate(value)"))
+	failures += int(not _expect("BigInt unary positive",
+		"var value: BigInt\nvar result = +value",
+		"var value: BigInt\nvar result = BigInt.positive(value)"))
+	failures += int(not _expect("ordinary int on left of BigInt arithmetic",
+		"var value: int = 2\nvar big: BigInt\nvar result = value + big",
+		"var value: int = 2\nvar big: BigInt\nvar result = BigInt.add(value, big)"))
+	failures += int(not _expect("BigInt arithmetic precedence",
+		"var value: BigInt\nvar result = value + 2 * 3",
+		"var value: BigInt\nvar result = BigInt.add(value, 2 * 3)"))
+	failures += int(not _expect("BigInt nested expression precedence",
+		"var value: BigInt\nvar other: BigInt\nvar result = value + other * 3",
+		"var value: BigInt\nvar other: BigInt\nvar result = BigInt.add(value, BigInt.multiply(other, 3))"))
 	failures += int(not _expect("BigInt function parameter",
 		"func add_value(value: BigInt):\n\treturn value + 2",
 		"func add_value(value: BigInt):\n\treturn BigInt.add(value, 2)"))
