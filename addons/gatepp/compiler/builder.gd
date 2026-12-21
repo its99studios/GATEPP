@@ -13,6 +13,7 @@ const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_conver
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 
 
@@ -285,6 +286,10 @@ static func build_file(
 				% [String(explicit_result.get("message", "Explicit declaration validation failed.")), int(explicit_result.get("line", 0))]
 			)
 		return ERR_PARSE_ERROR
+
+	var bigint_output := BigIntLiteralConverter.convert(source)
+	line_origins = _remap_line_origins(source, bigint_output, line_origins)
+	source = bigint_output
 
 	var converted_source := String(explicit_result["output"])
 	line_origins = _remap_line_origins(source, converted_source, line_origins)
