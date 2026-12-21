@@ -41,12 +41,12 @@ func _test_preload_and_load() -> bool:
 
 
 func _test_expression_positions() -> bool:
-	var source := "consume(uid://67676767, [uid://abcdefghf])\nvar selected = true if condition else uid://12345678"
+	var source := "consume(uid://67676767, [uid://abcdefghf])\nvar selected = true if condition else uid://12345678\nvar path = uid://abcdefgh.resource_path"
 	var result := Converter.convert(source)
 	return _report(
 		"converts UID literals inside calls, collections, and conditional expressions",
 		bool(result.get("success", false))
-		and String(result.get("output", "")) == "consume(preload(\"uid://67676767\"), [load(\"uid://abcdefgh\")])\nvar selected = true if condition else preload(\"uid://12345678\")"
+		and String(result.get("output", "")) == "consume(preload(\"uid://67676767\"), [load(\"uid://abcdefgh\")])\nvar selected = true if condition else preload(\"uid://12345678\")\nvar path = preload(\"uid://abcdefgh\").resource_path"
 	)
 
 
