@@ -2,83 +2,188 @@
 class_name GATEPPBigIntTypeResolver
 extends RefCounted
 
-## Collects only type facts that are explicit in the current source file.
-## Unknown or externally-defined types remain unresolved.
+## Resolves explicit BigInt facts for variables, parameters, members and collections.
+## Unknown types remain unresolved; assignments only infer a type from known BigInt values.
 
 static func resolve(source: String) -> Dictionary:
+	var lines := source.split("\n", true)
 	var result := {
 		"variables": {},
 		"functions": {},
 		"root_members": {},
-		"classes": {}
+		"classes": {},
+		"line_variables": []
 	}
 	var current_class := ""
 	var class_indent := -1
+	var current_parameters: Dictionary = {}
+	var function_indent := -1
 
 	var typed_variable := RegEx.new()
-	typed_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)\\b")
+	typed_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*(.+?)(?:\\s*=.*)?$")
 	var inferred_bigint := RegEx.new()
-	inferred_bigint.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*[+-]?[0-9][0-9_]*n\\b")
+	inferred_bigint.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([+-]?[0-9][0-9_]*n)\\b")
 	var type_first_variable := RegEx.new()
-	type_first_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:=|$)")
+	type_first_variable.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?([A-Za-z_][A-Za-z0-9_]*(?:\\[[^]]+\\])?)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:=|$)")
 	var function_pattern := RegEx.new()
-	function_pattern.compile("^\\s*func\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*->\\s*([A-Za-z_][A-Za-z0-9_]*)\\b")
+	function_pattern.compile("^\\s*(?:(?:public|private|pub|priv)\\s+)?func\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\((.*)\\)\\s*(?:->\\s*([A-Za-z_][A-Za-z0-9_]*(?:\\[[^]]+\\])?))?")
 	var class_pattern := RegEx.new()
 	class_pattern.compile("^\\s*class\\s+([A-Za-z_][A-Za-z0-9_]*)\\b.*:")
 	var indentation_pattern := RegEx.new()
 	indentation_pattern.compile("^[ \\t]*")
+	var assignment_pattern := RegEx.new()
+	assignment_pattern.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?:[+*/%-]?=)\\s*(.*?)\\s*(?:#.*)?$")
 
-	for line_variant in source.split("\n", true):
+	# First pass: collect declarations independent of their use order.
+	for line_variant in lines:
 		var line := String(line_variant)
-		var trimmed := line.strip_edges()
-		if trimmed.is_empty() or trimmed.begins_with("#"):
+		if line.strip_edges().is_empty() or line.strip_edges().begins_with("#"):
 			continue
-		var indentation_match := indentation_pattern.search(line)
-		var indentation := indentation_match.get_string().length() if indentation_match != null else 0
-
-		if not current_class.is_empty() and indentation <= class_indent:
-			current_class = ""
-			class_indent = -1
-
 		var class_match := class_pattern.search(line)
 		if class_match != null:
 			current_class = class_match.get_string(1)
-			class_indent = indentation
 			result["classes"][current_class] = {"members": {}, "functions": {}}
 			continue
-
+		var typed_match := typed_variable.search(line)
+		var inferred_match := inferred_bigint.search(line)
+		var type_first_match := type_first_variable.search(line)
 		var member_name := ""
 		var member_type := ""
-		var typed_match := typed_variable.search(line)
 		if typed_match != null:
 			member_name = typed_match.get_string(1)
-			member_type = typed_match.get_string(2)
-		else:
-			var inferred_match := inferred_bigint.search(line)
-			if inferred_match != null:
-				member_name = inferred_match.get_string(1)
-				member_type = "BigInt"
-			else:
-				var type_first_match := type_first_variable.search(line)
-				if type_first_match != null:
-					var candidate_type := type_first_match.get_string(1)
-					if candidate_type in ["int", "float", "bool", "String", "Variant", "Array", "Dictionary"] or candidate_type[0].to_upper() == candidate_type[0]:
-						member_name = type_first_match.get_string(2)
-						member_type = candidate_type
-
+			member_type = typed_match.get_string(2).strip_edges()
+		elif inferred_match != null:
+			member_name = inferred_match.get_string(1)
+			member_type = "BigInt"
+		elif type_first_match != null:
+			var candidate_type := type_first_match.get_string(1)
+			if _looks_like_type(candidate_type):
+				member_name = type_first_match.get_string(2)
+				member_type = candidate_type
 		var function_match := function_pattern.search(line)
 		if not current_class.is_empty():
 			var class_info: Dictionary = result["classes"][current_class]
 			if not member_name.is_empty():
 				class_info["members"][member_name] = member_type
 			if function_match != null:
-				class_info["functions"][function_match.get_string(1)] = function_match.get_string(2)
+				class_info["functions"][function_match.get_string(1)] = {
+					"return_type": function_match.get_string(3),
+					"parameters": _parse_parameters(function_match.get_string(2))
+				}
 			result["classes"][current_class] = class_info
 		else:
 			if not member_name.is_empty():
 				result["variables"][member_name] = member_type
 				result["root_members"][member_name] = member_type
 			if function_match != null:
-				result["functions"][function_match.get_string(1)] = function_match.get_string(2)
+				result["functions"][function_match.get_string(1)] = {
+					"return_type": function_match.get_string(3),
+					"parameters": _parse_parameters(function_match.get_string(2))
+				}
+
+	# Second pass: track function-local parameters and straightforward inferred assignments.
+	current_class = ""
+	class_indent = -1
+	current_parameters = {}
+	function_indent = -1
+	var inferred_variables: Dictionary = {}
+	for line_index in range(lines.size()):
+		var line := String(lines[line_index])
+		var trimmed := line.strip_edges()
+		var indent_match := indentation_pattern.search(line)
+		var indentation := indent_match.get_string().length() if indent_match != null else 0
+		if not current_class.is_empty() and indentation <= class_indent and not trimmed.begins_with("class "):
+			current_class = ""
+			class_indent = -1
+		if function_indent >= 0 and indentation <= function_indent and not trimmed.is_empty():
+			current_parameters.clear()
+			function_indent = -1
+		var class_match := class_pattern.search(line)
+		if class_match != null:
+			current_class = class_match.get_string(1)
+			class_indent = indentation
+		var function_match := function_pattern.search(line)
+		if function_match != null:
+			function_indent = indentation
+			var function_info: Dictionary = {}
+			if not current_class.is_empty():
+				function_info = result["classes"][current_class]["functions"].get(function_match.get_string(1), {})
+			else:
+				function_info = result["functions"].get(function_match.get_string(1), {})
+			current_parameters = function_info.get("parameters", {}).duplicate()
+		var visible_variables: Dictionary = result["variables"].duplicate()
+		for key in inferred_variables:
+			visible_variables[key] = inferred_variables[key]
+		for key in current_parameters:
+			visible_variables[key] = current_parameters[key]
+		result["line_variables"].append(visible_variables)
+
+		var assignment_match := assignment_pattern.search(line)
+		if assignment_match != null:
+			var target := assignment_match.get_string(1)
+			var rhs := assignment_match.get_string(2).strip_edges()
+			var inferred_type := _infer_expression_type(rhs, visible_variables, result)
+			if inferred_type == "BigInt":
+				inferred_variables[target] = "BigInt"
 
 	return result
+
+
+static func _looks_like_type(type_name: String) -> bool:
+	if type_name in ["int", "float", "bool", "String", "Variant", "Array", "Dictionary", "BigInt"]:
+		return true
+	if type_name.contains("["):
+		return true
+	return not type_name.is_empty() and type_name[0].to_upper() == type_name[0]
+
+
+static func _parse_parameters(parameter_text: String) -> Dictionary:
+	var parameters := {}
+	for parameter_variant in parameter_text.split(","):
+		var parameter := String(parameter_variant).strip_edges()
+		var colon := parameter.find(":")
+		if colon < 0:
+			continue
+		var name := parameter.substr(0, colon).strip_edges()
+		var type_text := parameter.substr(colon + 1).strip_edges()
+		if name.begins_with("vararg "):
+			name = name.substr(7).strip_edges()
+		var equals := type_text.find("=")
+		if equals >= 0:
+			type_text = type_text.substr(0, equals).strip_edges()
+		if name.is_valid_identifier():
+			parameters[name] = type_text
+	return parameters
+
+
+static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary) -> String:
+	var value := expression.strip_edges()
+	if value.is_valid_int() and value.ends_with("n"):
+		return "BigInt"
+	if value in ["null", "true", "false"]:
+		return ""
+	if variables.has(value):
+		return String(variables[value])
+	var call_match := RegEx.new()
+	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	var matched := call_match.search(value)
+	if matched != null:
+		var function_info: Dictionary = type_info["functions"].get(matched.get_string(1), {})
+		return String(function_info.get("return_type", ""))
+	return ""
+
+
+static func collection_element_type(type_name: String) -> String:
+	var open_bracket := type_name.find("[")
+	var close_bracket := type_name.rfind("]")
+	if open_bracket < 0 or close_bracket <= open_bracket:
+		return ""
+	var arguments := type_name.substr(open_bracket + 1, close_bracket - open_bracket - 1).split(",")
+	if arguments.is_empty():
+		return ""
+	var container := type_name.substr(0, open_bracket).strip_edges()
+	if container == "Array":
+		return String(arguments[0]).strip_edges()
+	if container == "Dictionary" and arguments.size() >= 2:
+		return String(arguments[1]).strip_edges()
+	return ""
