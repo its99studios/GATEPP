@@ -88,7 +88,7 @@ func _test_bigint_type_diagnostics() -> bool:
 			"var amount: BigInt = 1n\namount += 2.5", "res://player.gatepp"
 		),
 		"BigInt accepts compound assignment from int": Diagnostics.of_text(
-			"var amount: BigInt = 1n\namount += 2", "res://player.gatepp"
+			"func test() -> void:\n\tvar amount: BigInt = 1n\n\tamount += 2", "res://player.gatepp"
 		),
 		"BigInt rejects reassignment from int": Diagnostics.of_text(
 			"var amount: BigInt = 1n\namount = 2", "res://player.gatepp"
@@ -97,7 +97,7 @@ func _test_bigint_type_diagnostics() -> bool:
 			"var amount: int = 1\namount = 2n", "res://player.gatepp"
 		),
 		"BigInt accepts reassignment from BigInt expression": Diagnostics.of_text(
-			"var amount: BigInt = 1n\namount = amount + 2", "res://player.gatepp"
+			"func test() -> void:\n\tvar amount: BigInt = 1n\n\tamount = amount + 2", "res://player.gatepp"
 		),
 		"BigInt accepts BigInt arithmetic initializer": Diagnostics.of_text(
 			"var source: BigInt\nvar amount: BigInt = source + 1", "res://player.gatepp"
@@ -125,8 +125,6 @@ func _test_bigint_type_diagnostics() -> bool:
 			valid = result.size() == 1 and String(result[0].get("code", "")) == "GATEPP_BIGINT_TYPE"
 		else:
 			valid = result.is_empty()
-		if not valid:
-			print("BigInt diagnostic detail [", description, "]: ", result)
 		passed = _report(description, valid) and passed
 	return passed
 
