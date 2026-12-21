@@ -11,6 +11,7 @@ func _run() -> void:
 	var failures := 0
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
+	failures += int(not _test_inferred_variable_explicit_diagnostic())
 	failures += int(not _test_bigint_type_diagnostics())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
@@ -42,6 +43,11 @@ func _test_explicit_diagnostic() -> bool:
 		and String(result[0].code) == "GATEPP_EXPLICIT"
 	)
 
+
+
+func _test_inferred_variable_explicit_diagnostic() -> bool:
+	var result := Diagnostics.of_text("@explicit\\nlet health = 100", "res://player.gatepp")
+	return _report("reports let declarations forbidden under @explicit", result.size() == 1 and int(result[0].line) == 2 and String(result[0].code) == "GATEPP_EXPLICIT")
 
 
 func _test_explicit_access_modifiers() -> bool:
