@@ -21,6 +21,7 @@ const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_li
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
+const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -284,6 +285,15 @@ static func build_file(
 
 	var source := String(build_source["source"])
 	var line_origins: Array = build_source.get("line_origins", [])
+
+	var uid_result: Dictionary = UIDLiteralConverter.convert(source)
+	if not bool(uid_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(uid_result.get("message", "Invalid resource UID literal.")), int(uid_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var uid_output := String(uid_result.get("output", source))
+	line_origins = _remap_line_origins(source, uid_output, line_origins)
+	source = uid_output
 
 	var bigint_type_result: Dictionary = BigIntTypeChecker.check(source)
 	if not bool(bigint_type_result.get("success", false)):
