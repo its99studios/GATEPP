@@ -14,6 +14,8 @@ static func check(source: String) -> Dictionary:
 
 	var compound_assignment := RegEx.new()
 	compound_assignment.compile("^\\s*(.+?)\\s*([+*/%-])=\\s*(.+)$")
+	var assignment := RegEx.new()
+	assignment.compile("^\\s*([A-Za-z_][A-Za-z0-9_]*(?:(?:\\.[A-Za-z_][A-Za-z0-9_]*)|(?:\\[[^]]+\\]))*)\\s*=(?!=)\\s*(.+)$")
 
 	var type_info := BigIntTypeResolver.resolve(source)
 	var lines := source.split("\n", true)
@@ -57,6 +59,40 @@ static func check(source: String) -> Dictionary:
 					"success": false,
 					"line": index + 1,
 					"message": "A BigInt expression cannot be assigned to an int variable through a compound assignment."
+				}
+
+		var assignment_match := assignment.search(line)
+		if assignment_match != null:
+			var variables: Dictionary = type_info.get("variables", {})
+			if index < type_info.get("line_variables", []).size():
+				variables = type_info["line_variables"][index]
+			var current_class := ""
+			if index < type_info.get("line_classes", []).size():
+				current_class = String(type_info["line_classes"][index])
+			var left_type := BigIntTypeResolver.infer_expression_type(
+				assignment_match.get_string(1).strip_edges(),
+				variables,
+				type_info,
+				current_class
+			)
+			var right_expression := _strip_comment(assignment_match.get_string(2)).strip_edges()
+			var right_type := BigIntTypeResolver.infer_expression_type(
+				right_expression,
+				variables,
+				type_info,
+				current_class
+			)
+			if left_type == "BigInt" and not right_type.is_empty() and right_type != "BigInt":
+				return {
+					"success": false,
+					"line": index + 1,
+					"message": "A BigInt variable cannot be assigned an expression with a different type."
+				}
+			if left_type == "int" and right_type == "BigInt":
+				return {
+					"success": false,
+					"line": index + 1,
+					"message": "A BigInt expression cannot be assigned to an int variable."
 				}
 
 		var declared_type := match_result.get_string(1)
