@@ -156,7 +156,8 @@ static func _is_binary_comparison(line: String, index: int, length: int) -> bool
 	if line[before] in ["=", "!", "<", ">", "+", "-", "*", "/", "%", "(", "[", "{", ",", ":"]:
 		return false
 	if line[after] in ["=", "!", "<", ">", "+", "-", "*", "/", "%"]:
-		return false
+		if not (line[after] in ["+", "-"] and _is_unary_sign(line, after)):
+			return false
 	return not _preceded_by_unary_keyword(line, before)
 
 
