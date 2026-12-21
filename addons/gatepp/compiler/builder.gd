@@ -278,6 +278,11 @@ static func build_file(
 
 	var source := String(build_source["source"])
 	var line_origins: Array = build_source.get("line_origins", [])
+
+	var bigint_output := BigIntLiteralConverter.convert(source)
+	line_origins = _remap_line_origins(source, bigint_output, line_origins)
+	source = bigint_output
+
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
 		if report_errors:
@@ -286,10 +291,6 @@ static func build_file(
 				% [String(explicit_result.get("message", "Explicit declaration validation failed.")), int(explicit_result.get("line", 0))]
 			)
 		return ERR_PARSE_ERROR
-
-	var bigint_output := BigIntLiteralConverter.convert(source)
-	line_origins = _remap_line_origins(source, bigint_output, line_origins)
-	source = bigint_output
 
 	var converted_source := String(explicit_result["output"])
 	line_origins = _remap_line_origins(source, converted_source, line_origins)
