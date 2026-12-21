@@ -340,7 +340,12 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 			var receiver_type := String(node.get("resolved_type", ""))
 			var member_type := ""
 			if String(node.get("kind", "")) == "atom" and String(node.get("text", "")) == "self":
-				member_type = String(type_info.get("line_root_members", []).get(parser.get("line_index", -1), type_info.get("root_members", {})).get(member_name, ""))
+				var line_index := int(parser.get("line_index", -1))
+				var root_members: Dictionary = type_info.get("root_members", {})
+				var line_root_members: Array = type_info.get("line_root_members", [])
+				if line_index >= 0 and line_index < line_root_members.size():
+					root_members = line_root_members[line_index]
+				member_type = String(root_members.get(member_name, ""))
 			elif type_info.get("classes", {}).has(receiver_type):
 				member_type = String(type_info["classes"][receiver_type].get("members", {}).get(member_name, ""))
 			node = {"kind": "member", "base": node, "name": member_name, "resolved_type": member_type,
