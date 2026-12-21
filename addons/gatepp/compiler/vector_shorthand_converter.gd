@@ -44,7 +44,7 @@ static func convert(source: String) -> String:
 		if character in ["f", "i", "v"]:
 			var before := source.substr(0, cursor)
 			var after := source.substr(cursor + 1)
-			if (before.is_empty() or (not _is_identifier_character(before[-1]) and before[-1] != ".")) and not _is_function_declaration(before) and after.strip_edges().begins_with("("):
+			if (before.is_empty() or (not _is_identifier_character(before[before.length() - 1]) and before[before.length() - 1] != ".")) and not _is_function_declaration(before) and after.strip_edges().begins_with("("):
 				shorthand = character
 
 		if shorthand.is_empty():
@@ -94,29 +94,30 @@ static func _is_function_declaration(prefix: String) -> bool:
 
 static func _collect_declared_types(source: String) -> Dictionary:
 	var types: Dictionary = {}
+	var code := _without_strings_and_comments(source)
 	var typed_declaration := RegEx.new()
 	typed_declaration.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)")
-	for item in typed_declaration.search_all(source):
+	for item in typed_declaration.search_all(code):
 		types[item.get_string(1)] = item.get_string(2)
 
 	var typed_parameter := RegEx.new()
 	typed_parameter.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*(float|int)\\b")
-	for item in typed_parameter.search_all(source):
+	for item in typed_parameter.search_all(code):
 		types[item.get_string(1)] = item.get_string(2)
 
 	var type_first := RegEx.new()
 	type_first.compile("(?m)^\\s*(float|int)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=")
-	for item in type_first.search_all(source):
+	for item in type_first.search_all(code):
 		types[item.get_string(2)] = item.get_string(1)
 
 	var function_return := RegEx.new()
 	function_return.compile("\\bfunc\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*->\\s*(float|int)\\b")
-	for item in function_return.search_all(source):
+	for item in function_return.search_all(code):
 		types["@function:" + item.get_string(1)] = item.get_string(2)
 
 	var inferred_declaration := RegEx.new()
 	inferred_declaration.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([^\\n#]+)")
-	for item in inferred_declaration.search_all(source):
+	for item in inferred_declaration.search_all(code):
 		var expression := item.get_string(2).strip_edges()
 		if _literal_is_float(expression):
 			types[item.get_string(1)] = "float"
