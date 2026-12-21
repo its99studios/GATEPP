@@ -107,7 +107,7 @@ func _test_bigint_type_diagnostics() -> bool:
 	var passed := true
 	for description in results:
 		var result: Array = results[description]
-		var should_report: bool := description in [
+		var should_report: bool = description in [
 			"BigInt rejects an ordinary integer literal",
 			"int rejects a BigInt literal",
 			"type-first BigInt rejects an ordinary integer literal",
