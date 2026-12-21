@@ -26,6 +26,9 @@ func _run() -> void:
 	failures += int(not _expect("BigInt literal on the left",
 		"var a: BigInt = 1n + 2",
 		"var a: BigInt = BigInt.add(1n, 2)"))
+	failures += int(not _expect("ordinary int on the left of BigInt arithmetic",
+		"var a: BigInt\nvar b = 2 + a",
+		"var a: BigInt\nvar b = BigInt.add(2, a)"))
 	failures += int(not _expect("inferred BigInt variable",
 		"var a = 10n\\nvar b = a + 2",
 		"var a = 10n\\nvar b = BigInt.add(a, 2)"))
