@@ -53,6 +53,7 @@ func _run() -> void:
 	failures += int(not _test_scene_attachment())
 	_print_resource_diagnostics("after scene attachment test")
 	failures += int(not _test_direct_gatepp_assignment())
+	failures += int(not _test_bigint_end_to_end())
 	_print_resource_diagnostics("after direct .gatepp assignment test")
 	failures += int(not _test_editor_source_cache_identity())
 	_print_resource_diagnostics("after editor source cache identity test")
@@ -309,6 +310,62 @@ func _test_direct_gatepp_assignment() -> bool:
 		direct_assignment_works and scene_references_source and scene_round_trip_works
 	)
 
+
+func _test_bigint_end_to_end() -> bool:
+	const source_path := "res://tests/bigint_end_to_end.gatepp"
+	const script_path := "res://gatepp_build/tests/bigint_end_to_end.gd"
+	_write(
+		source_path,
+		"extends RefCounted\\n\\nfunc calculate() -> String:\\n"
+		+ "\\tvar a: BigInt = 100n\\n"
+		+ "\\tvar b: BigInt = 25n\\n"
+		+ "\\tvar sum: BigInt = a + b\\n"
+		+ "\\tvar difference: BigInt = a - b\\n"
+		+ "\\tvar product: BigInt = a * b\\n"
+		+ "\\tvar quotient: BigInt = a / b\\n"
+		+ "\\tvar remainder: BigInt = a % b\\n"
+		+ "\\treturn sum.as_string() + \",\" + difference.as_string() + \",\" + product.as_string() + \",\" + quotient.as_string() + \",\" + remainder.as_string()\\n"
+	)
+	var gatepp_error := Builder.build_file(source_path, "res://", false)
+	if gatepp_error != OK:
+		_remove_bigint_fixture(source_path, script_path)
+		return _report("builds a BigInt GATE++ end-to-end fixture", false)
+
+	var gate_builder := GateBuilder.new()
+	var gate_result := gate_builder.build("res://")
+	if int(gate_result.get("failed", 1)) > 0 or not FileAccess.file_exists(script_path):
+		_print_gate_build_failure("BigInt end-to-end fixture", gate_result, gate_builder.errors)
+		_remove_bigint_fixture(source_path, script_path)
+		return _report("compiles BigInt arithmetic through GATE", false)
+
+	var script := ResourceLoader.load(
+		script_path,
+		"GDScript",
+		ResourceLoader.CACHE_MODE_IGNORE
+	) as GDScript
+	var actual := ""
+	if script != null:
+		var instance: RefCounted = script.new()
+		actual = instance.calculate()
+		instance = null
+	_remove_bigint_fixture(source_path, script_path)
+	return _report(
+		"compiles and executes BigInt arithmetic through GATE and Godot",
+		script != null and actual == "125,75,2500,4,0"
+	)
+
+
+func _remove_bigint_fixture(source_path: String, script_path: String) -> void:
+	for path in [
+		source_path,
+		script_path,
+		script_path + ".uid",
+		script_path.trim_suffix(".gd") + ".gate",
+		script_path.trim_suffix(".gd") + ".gate.map"
+	]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 func _test_editor_source_cache_identity() -> bool:
 	var runtime_script := ResourceLoader.load(
 		DIRECT_SOURCE,
@@ -486,7 +543,12 @@ func _remove_fixtures() -> void:
 		UID_RENAME_NEW_SIDECAR,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
-		BUILD_DIR + "/scene_fixture.gd"
+		BUILD_DIR + "/scene_fixture.gd",
+		"res://tests/bigint_end_to_end.gatepp",
+		"res://gatepp_build/tests/bigint_end_to_end.gd",
+		"res://gatepp_build/tests/bigint_end_to_end.gd.uid",
+		"res://gatepp_build/tests/bigint_end_to_end.gate",
+		"res://gatepp_build/tests/bigint_end_to_end.gate.map"
 	]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
