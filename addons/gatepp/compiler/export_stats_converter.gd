@@ -48,10 +48,10 @@ static func convert(source: String) -> Dictionary:
 					break
 				if character == "\"" or character == "'":
 					quote = character
-				elif character == "(":
+				elif character == "(" or character == "[" or character == "{":
 					depth += 1
-				elif character == ")":
-					if depth == 0:
+				elif character == ")" or character == "]" or character == "}":
+					if character == ")" and depth == 0:
 						body_parts.append(line.substr(character_start, character_index - character_start))
 						annotation_end = line_index
 						found_end = true
