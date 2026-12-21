@@ -188,12 +188,22 @@ static func resolve(source: String) -> Dictionary:
 				function_info = result["functions"].get(function_name, {})
 			current_parameters = function_info.get("parameters", {}).duplicate()
 
-		if trimmed.begins_with("if ") or trimmed.begins_with("while ") or trimmed.begins_with("for ") or trimmed.begins_with("match ") or trimmed.begins_with("case "):
+		if trimmed.begins_with("if ") or trimmed.begins_with("while ") or trimmed.begins_with("for ") or trimmed.begins_with("match "):
 			flow_frames.append({
 				"indent": indentation,
+				"kind": "match" if trimmed.begins_with("match ") else "block",
 				"local_modified": [],
 				"global_modified": []
 			})
+		elif trimmed.ends_with(":") and not flow_frames.is_empty():
+			var parent_frame: Dictionary = flow_frames[flow_frames.size() - 1]
+			if String(parent_frame.get("kind", "")) == "match" and indentation > int(parent_frame["indent"]):
+				flow_frames.append({
+					"indent": indentation,
+					"kind": "match_case",
+					"local_modified": [],
+					"global_modified": []
+				})
 
 		var visible_variables: Dictionary = result["variables"].duplicate()
 		for key in global_inferred:
