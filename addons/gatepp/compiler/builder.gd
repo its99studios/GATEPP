@@ -9,6 +9,7 @@ const CACHE_FILE := ".build_cache.json"
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
+const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
@@ -338,7 +339,14 @@ static func build_file(
 	line_origins = _remap_line_origins(source, access_converted, line_origins)
 	var incomplete_converted := IncompleteFunctionConverter.convert(access_converted)
 	line_origins = _remap_line_origins(access_converted, incomplete_converted, line_origins)
-	var function_converted := FunctionConverter.convert(incomplete_converted)
+	var parameter_result: Dictionary = ParameterTypeGroupingConverter.convert(incomplete_converted)
+	if not bool(parameter_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(parameter_result.get("message", "Parameter type grouping failed.")), int(parameter_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var parameter_converted := String(parameter_result.get("output", incomplete_converted))
+	line_origins = _remap_line_origins(incomplete_converted, parameter_converted, line_origins)
+	var function_converted := FunctionConverter.convert(parameter_converted)
 	line_origins = _remap_line_origins(incomplete_converted, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
