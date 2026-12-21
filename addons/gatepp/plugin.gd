@@ -279,7 +279,10 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			return
 
 		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
-		current_files[source_path] = names.to_array()
+		var names_array: Array = []
+		for cycle_name in names:
+			names_array.append(String(cycle_name))
+		current_files[source_path] = names_array
 
 	if not _tick_cycle_registry_initialized or file_set_changed or not built.is_empty():
 		var rebuild_result: Dictionary = _tick_cycle_registry.rebuild(current_files)
