@@ -22,8 +22,12 @@ static func _bigint_variables(source: String) -> Dictionary:
 	var names := {}
 	var declaration := RegEx.new()
 	declaration.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*BigInt\\b")
+	var inferred_declaration := RegEx.new()
+	inferred_declaration.compile("^\\s*(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*[+-]?[0-9][0-9_]*n\\b")
 	for line in source.split("\n", true):
 		var match_result := declaration.search(String(line))
+		if match_result == null:
+			match_result = inferred_declaration.search(String(line))
 		if match_result != null:
 			names[match_result.get_string(1)] = true
 	return names
