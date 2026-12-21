@@ -110,8 +110,6 @@ static func _read_left_atom(line: String, operator_index: int) -> Dictionary:
 	if start == end:
 		return {"success": false}
 	var text := line.substr(start, end - start)
-	if text[0].is_valid_int() and not text.ends_with("n"):
-		return {"success": false}
 	if start > 0 and line[start - 1] == ".":
 		return {"success": false}
 	return {"success": true, "start": start, "end": end, "text": text}
