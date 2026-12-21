@@ -30,7 +30,6 @@ static func convert(source: String) -> Dictionary:
 		var parts := _split_parameters(parameters)
 		var pending: Array[Dictionary] = []
 		var completed_group := false
-		var failed := false
 
 		for part in parts:
 			var start := int(part.start)
@@ -53,7 +52,7 @@ static func convert(source: String) -> Dictionary:
 						"Parameter type grouping requires a type after ':'.")
 				for previous in pending:
 					edits.append({
-						"position": absolute_open + 1 + start_of(previous) + int(previous.name_end),
+						"position": absolute_open + 1 + int(previous.start) + int(previous.name_end),
 						"text": ": " + type_name
 					})
 				pending.clear()
@@ -79,10 +78,6 @@ static func convert(source: String) -> Dictionary:
 	for edit in edits:
 		output = output.insert(int(edit.position), String(edit.text))
 	return {"success": true, "output": output}
-
-
-static func start_of(parameter: Dictionary) -> int:
-	return int(parameter.start)
 
 
 static func _find_matching_parenthesis(source: String, open_index: int) -> int:
