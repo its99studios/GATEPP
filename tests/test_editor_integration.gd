@@ -316,15 +316,15 @@ func _test_bigint_end_to_end() -> bool:
 	const script_path := "res://gatepp_build/tests/bigint_end_to_end.gd"
 	_write(
 		source_path,
-		"extends RefCounted\\n\\nfunc calculate() -> String:\\n"
-		+ "\\tvar a: BigInt = 100n\\n"
-		+ "\\tvar b: BigInt = 25n\\n"
-		+ "\\tvar sum: BigInt = a + b\\n"
-		+ "\\tvar difference: BigInt = a - b\\n"
-		+ "\\tvar product: BigInt = a * b\\n"
-		+ "\\tvar quotient: BigInt = a / b\\n"
-		+ "\\tvar remainder: BigInt = a % b\\n"
-		+ "\\treturn sum.as_string() + \",\" + difference.as_string() + \",\" + product.as_string() + \",\" + quotient.as_string() + \",\" + remainder.as_string()\\n"
+		"extends RefCounted\n\nfunc calculate() -> String:\n"
+		+ "\tvar a: BigInt = 100n\n"
+		+ "\tvar b: BigInt = 25n\n"
+		+ "\tvar sum: BigInt = a + b\n"
+		+ "\tvar difference: BigInt = a - b\n"
+		+ "\tvar product: BigInt = a * b\n"
+		+ "\tvar quotient: BigInt = a / b\n"
+		+ "\tvar remainder: BigInt = a % b\n"
+		+ "\treturn sum.as_string() + \",\" + difference.as_string() + \",\" + product.as_string() + \",\" + quotient.as_string() + \",\" + remainder.as_string()\n"
 	)
 	var gatepp_error := Builder.build_file(source_path, "res://", false)
 	if gatepp_error != OK:
