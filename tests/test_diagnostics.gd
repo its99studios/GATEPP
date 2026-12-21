@@ -15,6 +15,7 @@ func _run() -> void:
 	failures += int(not _test_bigint_type_diagnostics())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
+	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
 	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
@@ -162,6 +163,19 @@ func _test_autoinit_diagnostic() -> bool:
 		and String(result[0].code) == "GATEPP_AUTOINIT"
 	)
 
+
+
+func _test_export_stats_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"@export_stats(health)\n",
+		"res://player.gatepp"
+	)
+	return _report(
+		"reports malformed @export_stats declarations",
+		result.size() == 1
+		and int(result[0].line) == 1
+		and String(result[0].code) == "GATEPP_EXPORT_STATS"
+	)
 
 func _test_parameter_grouping_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
