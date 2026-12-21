@@ -434,9 +434,13 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	if bigint_call.search(value) != null:
 		return "BigInt"
 	var bigint_comparison := RegEx.new()
-	bigint_comparison.compile("^BigInt\\\\.(compare|equals)\\\\s*\\\\(.*\\\\)$")
-	if bigint_comparison.search(value) != null:
-		return "int" if value.begins_with("BigInt.compare") else "bool"
+	bigint_comparison.compile("^BigInt\\\\.(compare|equals|is_zero|to_int|as_string)\\\\s*\\\\(.*\\\\)$")
+	var bigint_comparison_match := bigint_comparison.search(value)
+	if bigint_comparison_match != null:
+		match bigint_comparison_match.get_string(1):
+			"compare", "to_int": return "int"
+			"equals", "is_zero": return "bool"
+			"as_string": return "String"
 
 	var call_match := RegEx.new()
 	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\(.*\\\\)$")
