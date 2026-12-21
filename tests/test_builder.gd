@@ -34,6 +34,7 @@ func _run() -> void:
 	failures += int(not _test_rejects_bigint_int_literal_mismatch())
 	failures += int(not _test_access_modifier_build())
 	failures += int(not _test_autoinit_build())
+	failures += int(not _test_export_stats_build())
 	failures += int(not _test_nested_output())
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
@@ -297,6 +298,24 @@ func _test_autoinit_build() -> bool:
 		error == OK and output == expected
 	)
 
+
+
+func _test_export_stats_build() -> bool:
+	_write(
+		"export_stats.gatepp",
+		"extends Node\n@export_stats(\n\tmax_health: int = 6,\n\tdamage: int = 1\n\tfloat move_speed = 150.0\n)\n"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("export_stats.gatepp"), TEST_ROOT, false)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/export_stats.gate"))
+	return _report(
+		"@export_stats generates exported properties and stat accessors",
+		error == OK
+		and output.contains("@export var max_health: int = 6")
+		and output.contains("@export var damage: int = 1")
+		and output.contains("@export var move_speed: float = 150.0")
+		and output.contains("func get_stats() -> Array:")
+		and output.contains("func get_stat(index: int) -> Variant:")
+	)
 
 func _test_nested_output() -> bool:
 	_write("characters/player.gatepp", "func player() {}")
