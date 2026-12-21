@@ -254,7 +254,7 @@ static func resolve(source: String) -> Dictionary:
 		var assignment_match := assignment_pattern.search(line)
 		if assignment_match != null:
 			var target := assignment_match.get_string(1)
-			var rhs := assignment_match.get_string(2).strip_edges()
+			var rhs := _strip_line_comment(assignment_match.get_string(2)).strip_edges()
 			var inferred_type := _infer_expression_type(rhs, visible_variables, result, current_class)
 			if function_indent >= 0:
 				if not local_declared.has(target):
