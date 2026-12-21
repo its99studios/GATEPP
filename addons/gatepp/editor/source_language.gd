@@ -7,6 +7,7 @@ extends ScriptLanguageExtension
 ## loader resolves those paths to the executable GDScript generated through GATE.
 
 const SourceScript: GDScript = preload("res://addons/gatepp/editor/source_script.gd")
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
 const LANGUAGE_NAME: String = "GATE++"
 const LANGUAGE_TYPE: String = "GATEPPScript"
@@ -65,12 +66,18 @@ func _validate_path(_path: String) -> String:
 	return ""
 
 
-func _validate(_script: String, _path: String, _validate_functions: bool,
-		_validate_errors: bool, _validate_warnings: bool,
+func _validate(script: String, path: String, _validate_functions: bool,
+		validate_errors: bool, _validate_warnings: bool,
 		_validate_safe_lines: bool) -> Dictionary:
+	var errors: Array[Dictionary] = []
+	if validate_errors and path.get_extension().to_lower() == SOURCE_EXTENSION:
+		var overlays: Dictionary = {}
+		overlays[path] = script
+		errors = Diagnostics.of_document(path, overlays)
+
 	return {
-		"valid": true,
-		"errors": [],
+		"valid": errors.is_empty(),
+		"errors": errors,
 		"warnings": [],
 		"functions": PackedStringArray(),
 		"safe_lines": PackedInt32Array(),
