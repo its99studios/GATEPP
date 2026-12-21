@@ -14,6 +14,7 @@ const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_mo
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
+const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 
@@ -289,6 +290,7 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
+	source = BigIntExpressionConverter.convert(source)
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	line_origins = _remap_line_origins(source, bigint_output, line_origins)
 	source = bigint_output
