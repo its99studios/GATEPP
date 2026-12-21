@@ -54,6 +54,45 @@ func hurt(amount: int) -> void:
 ```
 
 # Features
+# Custom Tick Cycles
+```GDScript
+# Initiating tick cycles
+@tick_cycle(0.1, "rust_cycle")	# Ticks once every 0.1 seconds
+@tick_cycle(20hz, "farming_cycle")	# Ticks 20 times a second
+
+tick rust_cycle(delta: float) -> void:	# Runs on every tick of "rust_cycle"
+	# delta == 0.1
+	rust_time += delta
+
+	if rust_time == 1:
+		give_tick_signal()	# Emits a signal based on the current tick cycle specified (currently "rust_cycle")
+		rust_time = 0.0
+
+tick void farming_cycle(_delta: float):	# Runs on every tick of "farming_cycle"
+	# delta == 0.05
+
+	if randf() > 0.5:
+		give_tick_signal()	# Emits signal for "farming_cycle"
+
+tick process(_delta: float) -> void:	# Same as func _process(_delta: float) -> void:
+	pass
+tick physics_process(_delta: float) -> void:	# Same as func _physics_process(_delta: float) -> void:
+	pass
+
+func ordinary_function() -> void:
+	# Tick cycles are referenced using @"cycle_name"
+	await next_tick(@"farming_cycle")	# Waits to execute further code until the next tick of the cycle
+
+	print(tick_length(@"rust_cycle")	# Outputs the tick's length in seconds (0.1)
+	
+	give_tick_signal()	# Emits "function" tick signal for all non-tick functions
+
+func _on_rust_cycle() -> void:	# Runs when "rust_cycle" tick signal is emitted
+	rust_random_object()
+```
+
+Tick cycles can be defined using the `@tick_cycle(duration, name)` annotation and can be referenced using `@"name"`. Files can define what happens during each tick using a tick function declared by the `tick` keyword. Signals can be emitted for a tick cycle using `give_tick_signal()`. Functions named `_on_[TICK CYCLE NAME]()` will activate when the corresponding signal is emitted.
+
 ## Return-type First Functions
 ```GDScript
 # GATE/GDScript
