@@ -203,7 +203,7 @@ func _test_rejects_bigint_int_literal_mismatch() -> bool:
 		TEST_ROOT,
 		false
 	)
-	_write("invalid_int_expression.gatepp", "var source: BigInt\\nvar amount: int = source + 1")
+	_write("invalid_int_expression.gatepp", "var source: BigInt\nvar amount: int = source + 1")
 	var int_expression_error := Builder.build_file(
 		TEST_ROOT.path_join("invalid_int_expression.gatepp"),
 		TEST_ROOT,
