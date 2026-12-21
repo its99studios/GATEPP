@@ -237,8 +237,8 @@ static func _parse_expression(parser: Dictionary, minimum_precedence: int, type_
 		var right: Dictionary = right_result["node"]
 		var left_type := String(left.get("resolved_type", ""))
 		var right_type := String(right.get("resolved_type", ""))
-		var bigint_operator := left_type in ["BigInt", "int"] and right_type in ["BigInt", "int"] and (left_type == "BigInt" or right_type == "BigInt")
-		var result_type := "bool" if operator in ["==", "!=", "<", ">", "<=", ">="] else ("BigInt" if bigint_operator else ("int" if left_type == "int" and right_type == "int" else ""))
+		var bigint_operator := operator in ["+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="] and left_type in ["BigInt", "int"] and right_type in ["BigInt", "int"] and (left_type == "BigInt" or right_type == "BigInt")
+		var result_type := "bool" if operator in ["and", "or", "==", "!=", "<", ">", "<=", ">=", "is", "in"] else ("BigInt" if bigint_operator else ("int" if left_type == "int" and right_type == "int" else ""))
 		left = {"kind": "binary", "operator": operator, "left": left, "right": right,
 			"resolved_type": result_type,
 			"bigint_operator": bigint_operator,
@@ -253,7 +253,8 @@ static func _parse_prefix(parser: Dictionary, type_info: Dictionary) -> Dictiona
 	var token_text := String(token["text"])
 	if String(token["kind"]) == "operator" and token_text in ["+", "-", "not"]:
 		parser["index"] = int(parser["index"]) + 1
-		var operand_result := _parse_expression(parser, 4, type_info)
+		var operand_precedence := 2 if token_text == "not" else 5
+		var operand_result := _parse_expression(parser, operand_precedence, type_info)
 		if not bool(operand_result.get("success", false)):
 			return operand_result
 		var operand: Dictionary = operand_result["node"]
