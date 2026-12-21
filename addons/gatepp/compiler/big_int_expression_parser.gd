@@ -62,7 +62,7 @@ static func _convert_compound_assignment(line: String, type_info: Dictionary) ->
 		return ""
 	var root: Dictionary = parsed["node"]
 	var left: Dictionary = root.get("left", {})
-	if not bool(left.get("has_bigint", false)):
+	if String(left.get("resolved_type", "")) != "BigInt" or not bool(root.get("bigint_operator", false)):
 		return ""
 	var comment := line.substr(comment_index) if comment_index >= 0 else ""
 	var suffix := " " + comment if not comment.is_empty() else ""
