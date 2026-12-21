@@ -387,13 +387,16 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	if _is_fully_parenthesized(value):
 		return _infer_expression_type(value.substr(1, value.length() - 2), variables, type_info, current_class)
 
+	if value.begins_with("not "):
+		return "bool"
+
 	var binary := _find_binary_operator(value)
 	if not binary.is_empty():
 		var operator := String(binary["operator"])
 		var operator_index := int(binary["index"])
 		var left_type := _infer_expression_type(value.substr(0, operator_index), variables, type_info, current_class)
 		var right_type := _infer_expression_type(value.substr(operator_index + operator.length()), variables, type_info, current_class)
-		if operator in ["==", "!=", "<", ">", "<=", ">="]:
+		if operator in ["and", "or", "==", "!=", "<", ">", "<=", ">=", "is", "in"]:
 			return "bool"
 		if operator in ["+", "-", "*", "/", "%"]:
 			if left_type == "BigInt" and right_type in ["BigInt", "int"]:
@@ -501,7 +504,14 @@ static func _find_binary_operator(expression: String) -> Dictionary:
 		if index + 2 < expression.length() and expression.substr(index, 3) in ["===", "!=="]:
 			index += 3
 			continue
-		if index + 1 < expression.length() and expression.substr(index, 2) in ["==", "!=", "<=", ">="]:
+		if expression.substr(index, 3) == "and" and (index == 0 or not expression[index - 1].is_valid_identifier()) and (index + 3 >= expression.length() or not expression[index + 3].is_valid_identifier()):
+			candidate = "and"
+		elif expression.substr(index, 3) == "not" and (index == 0 or not expression[index - 1].is_valid_identifier()) and (index + 3 >= expression.length() or not expression[index + 3].is_valid_identifier()):
+			index += 3
+			continue
+		elif expression.substr(index, 2) in ["or", "is", "in"] and (index == 0 or not expression[index - 1].is_valid_identifier()) and (index + 2 >= expression.length() or not expression[index + 2].is_valid_identifier()):
+			candidate = expression.substr(index, 2)
+		elif index + 1 < expression.length() and expression.substr(index, 2) in ["==", "!=", "<=", ">="]:
 			candidate = expression.substr(index, 2)
 		elif character in ["+", "-", "*", "/", "%", "<", ">"]:
 			candidate = character
@@ -516,7 +526,7 @@ static func _find_binary_operator(expression: String) -> Dictionary:
 			if previous_index < 0 or previous in ["(", "[", ",", "+", "-", "*", "/", "%", "<", ">", "="]:
 				index += candidate.length()
 				continue
-		var precedence := 1 if candidate in ["==", "!=", "<", ">", "<=", ">="] else (2 if candidate in ["+", "-"] else 3)
+		var precedence := 0 if candidate == "or" else (1 if candidate == "and" else (2 if candidate in ["==", "!=", "<", ">", "<=", ">=", "is", "in"] else (3 if candidate in ["+", "-"] else 4)))
 		if precedence < selected_precedence or (precedence == selected_precedence and index > selected_index):
 			selected_operator = candidate
 			selected_index = index
