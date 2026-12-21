@@ -130,19 +130,35 @@ static func _comparison_operator_at(line: String, index: int) -> Dictionary:
 		if next == character or previous == character:
 			return {}
 		if next == "=":
-			if _is_binary_operator(line, index):
+			if _is_binary_comparison(line, index, 2):
 				return {"index": index, "length": 2, "text": character + "="}
 			return {}
-		if _is_binary_operator(line, index):
+		if _is_binary_comparison(line, index, 1):
 			return {"index": index, "length": 1, "text": character}
 		return {}
 	if character == "=" and next == "=" and after_next != "=":
-		if _is_binary_operator(line, index):
+		if _is_binary_comparison(line, index, 2):
 			return {"index": index, "length": 2, "text": "=="}
 	if character == "!" and next == "=" and after_next != "=":
-		if _is_binary_operator(line, index):
+		if _is_binary_comparison(line, index, 2):
 			return {"index": index, "length": 2, "text": "!="}
 	return {}
+
+
+static func _is_binary_comparison(line: String, index: int, length: int) -> bool:
+	var before := index - 1
+	while before >= 0 and line[before] in [" ", "\t"]:
+		before -= 1
+	var after := index + length
+	while after < line.length() and line[after] in [" ", "\t"]:
+		after += 1
+	if before < 0 or after >= line.length():
+		return false
+	if line[before] in ["=", "!", "<", ">", "+", "-", "*", "/", "%", "(", "[", "{", ",", ":"]:
+		return false
+	if line[after] in ["=", "!", "<", ">", "+", "-", "*", "/", "%"]:
+		return false
+	return not _preceded_by_unary_keyword(line, before)
 
 
 static func _is_unary_sign(line: String, index: int) -> bool:
