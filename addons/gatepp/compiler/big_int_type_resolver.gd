@@ -445,6 +445,10 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 				return "BigInt"
 			if left_type == "int" and right_type == "int":
 				return "int"
+			if left_type in ["int", "float"] and right_type in ["int", "float"]:
+				return "float"
+			if (left_type == "BigInt" and right_type == "float") or (right_type == "BigInt" and left_type == "float"):
+				return "float"
 		return ""
 
 	if value.begins_with("+") or value.begins_with("-"):
