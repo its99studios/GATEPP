@@ -12,6 +12,7 @@ func _run() -> void:
 	failures += int(not _test_generates_exported_stats())
 	failures += int(not _test_supports_type_first_syntax())
 	failures += int(not _test_supports_nested_defaults())
+	failures += int(not _test_supports_function_call_defaults())
 	failures += int(not _test_generates_live_parent_first_accessors())
 	failures += int(not _test_rejects_malformed_stat())
 	failures += int(not _test_rejects_duplicate_stats())
@@ -62,6 +63,20 @@ func _test_supports_nested_defaults() -> bool:
 		bool(result.success)
 		and output.contains("@export var value: Array[int] = [1, 2]")
 		and output.contains("@export var label: String = \"a,b\"")
+	)
+
+
+
+func _test_supports_function_call_defaults() -> bool:
+	var result: Dictionary = ExportStatsConverter.convert(
+		"extends Node\n@export_stats(position: Vector2 = Vector2(1, 2), amount: int = clamp(10, 0, 5))"
+	)
+	var output := String(result.get("output", ""))
+	return _report(
+		"supports nested function-call defaults",
+		bool(result.success)
+		and output.contains("Vector2(1, 2)")
+		and output.contains("clamp(10, 0, 5)")
 	)
 
 
