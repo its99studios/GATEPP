@@ -194,7 +194,7 @@ static func _add_abs(left: String, right: String) -> String:
 		var b := right.unicode_at(j) - 48 if j >= 0 else 0
 		var total := a + b + carry
 		output = str(total % 10) + output
-		carry = total / 10
+		carry = floori(float(total) / 10.0)
 		i -= 1
 		j -= 1
 	return output
