@@ -197,16 +197,32 @@ func _test_rejects_bigint_int_literal_mismatch() -> bool:
 		TEST_ROOT,
 		false
 	)
+	_write("invalid_bigint_expression.gatepp", "var amount: BigInt = 123 + 1")
+	var bigint_expression_error := Builder.build_file(
+		TEST_ROOT.path_join("invalid_bigint_expression.gatepp"),
+		TEST_ROOT,
+		false
+	)
+	_write("invalid_int_expression.gatepp", "var source: BigInt\\nvar amount: int = source + 1")
+	var int_expression_error := Builder.build_file(
+		TEST_ROOT.path_join("invalid_int_expression.gatepp"),
+		TEST_ROOT,
+		false
+	)
 	var passed := (
 		bigint_error == ERR_PARSE_ERROR
 		and int_error == ERR_PARSE_ERROR
 		and type_first_bigint_error == ERR_PARSE_ERROR
 		and type_first_int_error == ERR_PARSE_ERROR
+		and bigint_expression_error == ERR_PARSE_ERROR
+		and int_expression_error == ERR_PARSE_ERROR
 	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_bigint.gatepp")))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_int.gatepp")))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_type_first_bigint.gatepp")))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_type_first_int.gatepp")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_bigint_expression.gatepp")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_ROOT.path_join("invalid_int_expression.gatepp")))
 	return _report(
 		"rejects ordinary integer literals for BigInt and BigInt literals for int",
 		passed
