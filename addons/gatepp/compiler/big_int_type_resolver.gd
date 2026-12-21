@@ -629,7 +629,14 @@ static func _resolve_member_path_type(path: String, variables: Dictionary, type_
 	if path_parts.size() < 2:
 		return ""
 	var receiver_name := String(path_parts[0])
-	var receiver_type := current_class if receiver_name == "self" else String(variables.get(receiver_name, ""))
+	var receiver_type := ""
+	if receiver_name == "self":
+		receiver_type = current_class
+	elif variables.has(receiver_name):
+		receiver_type = String(variables[receiver_name])
+	elif not current_class.is_empty():
+		var active_class_info: Dictionary = type_info["classes"].get(current_class, {})
+		receiver_type = String(active_class_info.get("members", {}).get(receiver_name, ""))
 	if receiver_type.is_empty():
 		return ""
 	var member_type := ""
