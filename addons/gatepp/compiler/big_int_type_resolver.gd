@@ -455,9 +455,19 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\\\.[A-Za-z_][A-Za-z0-9_]*)*|self)\\\\.([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\(.*\\\\)$")
 	matched = member_call.search(value)
 	if matched != null:
-		var receiver_type := _resolve_member_path_type(matched.get_string(1), variables, type_info, current_class)
+		var receiver_path := matched.get_string(1)
+		var receiver_type := String(variables.get(receiver_path, ""))
+		if receiver_type.is_empty():
+			receiver_type = _resolve_member_path_type(receiver_path, variables, type_info, current_class)
+		var method_name := matched.get_string(2)
+		if receiver_type == "BigInt":
+			match method_name:
+				"as_string": return "String"
+				"to_int", "compare": return "int"
+				"is_zero", "equals": return "bool"
+				"add", "subtract", "multiply", "divide", "modulo", "negate", "positive", "new", "from_string": return "BigInt"
 		var class_info: Dictionary = type_info["classes"].get(receiver_type, {})
-		var method_info: Dictionary = class_info.get("functions", {}).get(matched.get_string(2), {})
+		var method_info: Dictionary = class_info.get("functions", {}).get(method_name, {})
 		return String(method_info.get("return_type", ""))
 
 	var index_match := RegEx.new()
