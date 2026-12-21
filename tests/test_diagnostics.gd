@@ -76,38 +76,38 @@ func _test_bigint_type_diagnostics() -> bool:
 			"var amount: BigInt = 123 + 1", "res://player.gatepp"
 		),
 		"int rejects BigInt arithmetic initializer": Diagnostics.of_text(
-			"var source: BigInt\\nvar amount: int = source + 1", "res://player.gatepp"
+			"var source: BigInt\nvar amount: int = source + 1", "res://player.gatepp"
 		),
 		"BigInt rejects boolean comparison initializer": Diagnostics.of_text(
-			"var source: BigInt\\nvar amount: BigInt = source > 1", "res://player.gatepp"
+			"var source: BigInt\nvar amount: BigInt = source > 1", "res://player.gatepp"
 		),
 		"int rejects compound assignment from BigInt": Diagnostics.of_text(
-			"var amount: int = 1\\namount += 2n", "res://player.gatepp"
+			"var amount: int = 1\namount += 2n", "res://player.gatepp"
 		),
 		"BigInt rejects compound assignment from float": Diagnostics.of_text(
-			"var amount: BigInt = 1n\\namount += 2.5", "res://player.gatepp"
+			"var amount: BigInt = 1n\namount += 2.5", "res://player.gatepp"
 		),
 		"BigInt accepts compound assignment from int": Diagnostics.of_text(
-			"var amount: BigInt = 1n\\namount += 2", "res://player.gatepp"
+			"var amount: BigInt = 1n\namount += 2", "res://player.gatepp"
 		),
 		"BigInt rejects reassignment from int": Diagnostics.of_text(
-			"var amount: BigInt = 1n\\namount = 2", "res://player.gatepp"
+			"var amount: BigInt = 1n\namount = 2", "res://player.gatepp"
 		),
 		"int rejects reassignment from BigInt": Diagnostics.of_text(
-			"var amount: int = 1\\namount = 2n", "res://player.gatepp"
+			"var amount: int = 1\namount = 2n", "res://player.gatepp"
 		),
 		"BigInt accepts reassignment from BigInt expression": Diagnostics.of_text(
-			"var amount: BigInt = 1n\\namount = amount + 2", "res://player.gatepp"
+			"var amount: BigInt = 1n\namount = amount + 2", "res://player.gatepp"
 		),
 		"BigInt accepts BigInt arithmetic initializer": Diagnostics.of_text(
-			"var source: BigInt\\nvar amount: BigInt = source + 1", "res://player.gatepp"
+			"var source: BigInt\nvar amount: BigInt = source + 1", "res://player.gatepp"
 		)
 	}
 
 	var passed := true
 	for description in results:
 		var result: Array = results[description]
-		var should_report := description in [
+		var should_report: bool := description in [
 			"BigInt rejects an ordinary integer literal",
 			"int rejects a BigInt literal",
 			"type-first BigInt rejects an ordinary integer literal",
