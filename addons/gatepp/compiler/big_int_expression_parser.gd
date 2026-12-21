@@ -84,6 +84,14 @@ static func _find_expression_range(line: String) -> Dictionary:
 			while end > start and line[end - 1] in [" ", "\t", ":"]:
 				end -= 1
 			return {"start": start, "end": end}
+	if trimmed_line.begins_with("for "):
+		var in_index := trimmed_line.find(" in ")
+		if in_index >= 0:
+			var start: int = leading + in_index + 4
+			var end: int = effective_end
+			while end > start and line[end - 1] in [" ", "\t", ":"]:
+				end -= 1
+			return {"start": start, "end": end}
 	var quote := ""
 	var escaped := false
 	var depth := 0
