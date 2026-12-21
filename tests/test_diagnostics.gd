@@ -125,6 +125,8 @@ func _test_bigint_type_diagnostics() -> bool:
 			valid = result.size() == 1 and String(result[0].get("code", "")) == "GATEPP_BIGINT_TYPE"
 		else:
 			valid = result.is_empty()
+		if not valid:
+			print("BigInt diagnostic detail [", description, "]: ", result)
 		passed = _report(description, valid) and passed
 	return passed
 
