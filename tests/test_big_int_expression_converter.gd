@@ -47,6 +47,12 @@ func _run() -> void:
 	failures += int(not _expect("reassignment to non-BigInt removes inferred type",
 		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1",
 		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1"))
+	failures += int(not _expect("branch assignment does not leak BigInt type",
+		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\telse:\n\t\tvalue = 10\n\treturn value + 1",
+		"func calculate(flag: bool):\n\tvar value\n\tif flag:\n\t\tvalue = 10n\n\telse:\n\t\tvalue = 10\n\treturn value + 1"))
+	failures += int(not _expect("loop assignment does not leak BigInt type",
+		"func calculate():\n\tvar value\n\twhile true:\n\t\tvalue = 10n\n\treturn value + 1",
+		"func calculate():\n\tvar value\n\twhile true:\n\t\tvalue = 10n\n\treturn value + 1"))
 	failures += int(not _expect("BigInt compound addition assignment",
 		"var value: BigInt\nvalue += 2",
 		"var value: BigInt\nvalue = BigInt.add(value, (2))"))
