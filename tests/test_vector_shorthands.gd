@@ -46,9 +46,9 @@ func _test_float_expression_inference() -> bool:
 
 
 func _test_declared_variable_types() -> bool:
-	var source := "var x: float = 3.0\nvar y: int = 2\nvar a = v(x, y)\nvar b = v(y, y)"
+	var source := "var x: float = 3.0\nvar y: int = 2\nvar a = v(x, y)\nvar b = v(y, y)\nvar position = v(x, y)\nvar c = v(position, y)"
 	var output := Converter.convert(source)
-	return _report("v() uses declared variable types", output.ends_with("var a = Vector2(x, y)\nvar b = Vector2i(y, y)"))
+	return _report("v() uses declared variable types", output.ends_with("var a = Vector2(x, y)\nvar b = Vector2i(y, y)\nvar position = Vector2(x, y)\nvar c = Vector2i(position, y)"))
 
 
 func _test_nested_expressions() -> bool:
