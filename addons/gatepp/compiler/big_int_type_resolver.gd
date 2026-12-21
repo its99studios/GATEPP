@@ -49,6 +49,20 @@ static func resolve(source: String) -> Dictionary:
 
 		if function_indent >= 0 and indentation <= function_indent:
 			function_indent = -1
+		var is_branch_continuation := trimmed.begins_with("else") or trimmed.begins_with("elif ")
+		while not flow_frames.is_empty():
+			var frame: Dictionary = flow_frames[flow_frames.size() - 1]
+			var frame_indent := int(frame["indent"])
+			if indentation < frame_indent or (indentation == frame_indent and not is_branch_continuation):
+				_clear_flow_frame(frame, local_inferred, global_inferred)
+				flow_frames.pop_back()
+			else:
+				break
+		if is_branch_continuation and not flow_frames.is_empty():
+			var active_frame: Dictionary = flow_frames[flow_frames.size() - 1]
+			if int(active_frame["indent"]) == indentation:
+				_clear_flow_frame(active_frame, local_inferred, global_inferred)
+
 		if not current_class.is_empty() and indentation <= class_indent:
 			current_class = ""
 			class_indent = -1
@@ -130,6 +144,7 @@ static func resolve(source: String) -> Dictionary:
 	var local_declared: Dictionary = {}
 	var local_inferred: Dictionary = {}
 	var global_inferred: Dictionary = {}
+	var flow_frames: Array[Dictionary] = []
 
 	for line_index in range(lines.size()):
 		var line := String(lines[line_index])
@@ -142,6 +157,7 @@ static func resolve(source: String) -> Dictionary:
 			current_parameters.clear()
 			local_declared.clear()
 			local_inferred.clear()
+			flow_frames.clear()
 		if not current_class.is_empty() and indentation <= class_indent:
 			current_class = ""
 			class_indent = -1
@@ -170,6 +186,13 @@ static func resolve(source: String) -> Dictionary:
 			else:
 				function_info = result["functions"].get(function_name, {})
 			current_parameters = function_info.get("parameters", {}).duplicate()
+
+		if trimmed.begins_with("if ") or trimmed.begins_with("while ") or trimmed.begins_with("for "):
+			flow_frames.append({
+				"indent": indentation,
+				"local_modified": [],
+				"global_modified": []
+			})
 
 		var visible_variables: Dictionary = result["variables"].duplicate()
 		for key in global_inferred:
@@ -208,13 +231,30 @@ static func resolve(source: String) -> Dictionary:
 						local_inferred[target] = "BigInt"
 					else:
 						local_inferred.erase(target)
+					for frame_variant in flow_frames:
+						var frame: Dictionary = frame_variant
+						var modified: Array = frame["local_modified"]
+						if not modified.has(target):
+							modified.append(target)
 			elif not result["variables"].has(target):
 				if inferred_type == "BigInt":
 					global_inferred[target] = "BigInt"
 				else:
 					global_inferred.erase(target)
+				for frame_variant in flow_frames:
+					var frame: Dictionary = frame_variant
+					var modified: Array = frame["global_modified"]
+					if not modified.has(target):
+						modified.append(target)
 
 	return result
+
+
+static func _clear_flow_frame(frame: Dictionary, local_inferred: Dictionary, global_inferred: Dictionary) -> void:
+	for variable_name in frame.get("local_modified", []):
+		local_inferred.erase(variable_name)
+	for variable_name in frame.get("global_modified", []):
+		global_inferred.erase(variable_name)
 
 
 static func _looks_like_type(type_name: String) -> bool:
