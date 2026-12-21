@@ -404,7 +404,6 @@ static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String
 
 static func _precedence(operator: String) -> int:
 	match operator:
-		"==", "!=", "<", ">", "<=", ">=": return 1
 		"or": return 0
 		"and": return 1
 		"==", "!=", "<", ">", "<=", ">=", "is", "in": return 2
