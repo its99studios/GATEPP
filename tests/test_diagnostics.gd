@@ -67,14 +67,26 @@ func _test_bigint_type_diagnostics() -> bool:
 		"var a: int = 123n",
 		"res://player.gatepp"
 	)
+	var type_first_bigint_result := Diagnostics.of_text(
+		"public BigInt amount = 123",
+		"res://player.gatepp"
+	)
+	var type_first_int_result := Diagnostics.of_text(
+		"priv int amount = 123n",
+		"res://player.gatepp"
+	)
 	return _report(
-		"reports BigInt/int literal initializer mismatches",
+		"reports BigInt/int literal mismatches across declaration styles",
 		bigint_result.size() == 1
 		and int_result.size() == 1
+		and type_first_bigint_result.size() == 1
+		and type_first_int_result.size() == 1
 		and bigint_result[0].line == 1
 		and int_result[0].line == 1
 		and String(bigint_result[0].code) == "GATEPP_BIGINT_TYPE"
 		and String(int_result[0].code) == "GATEPP_BIGINT_TYPE"
+		and String(type_first_bigint_result[0].code) == "GATEPP_BIGINT_TYPE"
+		and String(type_first_int_result[0].code) == "GATEPP_BIGINT_TYPE"
 	)
 
 
