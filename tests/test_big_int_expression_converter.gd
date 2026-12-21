@@ -80,6 +80,9 @@ func _run() -> void:
 	failures += int(not _expect("BigInt in assert expression",
 		"var value: BigInt\nassert value > 0",
 		"var value: BigInt\nassert BigInt.compare(value, 0) > 0"))
+	failures += int(not _expect("BigInt assert expression preserves its message",
+		"var value: BigInt\nassert value > 0, \"must be positive\"",
+		"var value: BigInt\nassert BigInt.compare(value, 0) > 0, \"must be positive\""))
 	failures += int(not _expect("BigInt expression inside function call argument",
 		"var value: BigInt\nprint(value + 1)",
 		"var value: BigInt\nprint(BigInt.add(value, 1))"))
