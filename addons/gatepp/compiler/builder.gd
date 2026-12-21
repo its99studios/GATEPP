@@ -12,6 +12,7 @@ const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incom
 const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
+const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
@@ -310,6 +311,7 @@ static func build_file(
 	line_origins = _remap_line_origins(source, converted_source, line_origins)
 	source = converted_source
 	source = InferredVariableConverter.convert(source)
+	source = VectorShorthandConverter.convert(source)
 
 	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(source)
 	if not bool(multi_value_result.get("success", false)):
