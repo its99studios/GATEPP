@@ -3,6 +3,8 @@ extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
+const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
+const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
@@ -22,6 +24,9 @@ var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
 var _source_editor_integration: RefCounted
+var _tick_cycle_registry := TickCycleRegistry.new()
+var _tick_cycle_registry_initialized := false
+var _last_tick_cycle_limit_error := -1
 
 
 func _enter_tree() -> void:
@@ -128,6 +133,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(port_setting, false)
 
+	const max_tick_cycles_setting := "gatepp/max_tick_cycles"
+	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
+	if not ProjectSettings.has_setting(max_tick_cycles_setting):
+		ProjectSettings.set_setting(max_tick_cycles_setting, default_max_tick_cycles)
+	ProjectSettings.set_initial_value(max_tick_cycles_setting, default_max_tick_cycles)
+	ProjectSettings.add_property_info({
+		"name": max_tick_cycles_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(max_tick_cycles_setting, true)
+
 	const auto_explicit_setting := "gatepp/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
@@ -180,6 +198,8 @@ func _build_project() -> void:
 	_removed_paths.append_array(removed)
 	_forget_removed.call_deferred()
 
+	_sync_tick_cycle_registry(failed)
+
 	if not failed.is_empty():
 		push_error(
 			"GATE++: Failed to build %d source file(s):\\n%s"
@@ -203,6 +223,82 @@ func _build_project() -> void:
 			_rescan_pending = true
 		else:
 			_file_system.scan.call_deferred()
+
+
+func _sync_tick_cycle_registry(failed: PackedStringArray) -> void:
+	var configured_limit := int(
+		ProjectSettings.get_setting(
+			"gatepp/max_tick_cycles",
+			TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
+		)
+	)
+	if configured_limit != _tick_cycle_registry.max_tick_cycles:
+		var limit_result: Dictionary = _tick_cycle_registry.set_max_tick_cycles(configured_limit)
+		if not bool(limit_result.get("success", false)):
+			if _last_tick_cycle_limit_error != configured_limit:
+				push_error("GATE++: %s" % String(limit_result.get("message", "Invalid Max Tick Cycles setting.")))
+				_last_tick_cycle_limit_error = configured_limit
+		else:
+			_last_tick_cycle_limit_error = -1
+
+	# A failed build must not replace declarations from the last successful build.
+	if not failed.is_empty():
+		return
+
+	var source_files := Builder.find_gatepp_files("res://")
+	var current_files := {}
+	for source_path in source_files:
+		var source_file := FileAccess.open(source_path, FileAccess.READ)
+		if source_file == null:
+			push_error("GATE++: Could not read tick cycle declarations from %s." % source_path)
+			return
+		var source := source_file.get_as_text()
+		source_file.close()
+
+		var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
+		if not bool(parsed.get("success", false)):
+			push_error(
+				"GATE++: %s (line %d) in %s"
+				% [
+					String(parsed.get("message", "Tick cycle declaration parsing failed.")),
+					int(parsed.get("line", 0)),
+					source_path
+				]
+			)
+			return
+
+		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
+		current_files[source_path] = Array(names)
+
+	var registered_files := _tick_cycle_registry.get_registered_files()
+	var file_set_changed := registered_files.size() != source_files.size()
+	if not file_set_changed:
+		for source_path in source_files:
+			if not registered_files.has(source_path):
+				file_set_changed = true
+				break
+
+	var declarations_changed := false
+	if not file_set_changed:
+		for source_path in source_files:
+			var parsed_names: Array = current_files[source_path]
+			var registered_names := _tick_cycle_registry.get_cycle_names(source_path)
+			if parsed_names.size() != registered_names.size():
+				declarations_changed = true
+				break
+			for index in range(parsed_names.size()):
+				if String(parsed_names[index]) != String(registered_names[index]):
+					declarations_changed = true
+					break
+			if declarations_changed:
+				break
+
+	if not _tick_cycle_registry_initialized or file_set_changed or declarations_changed:
+		var rebuild_result: Dictionary = _tick_cycle_registry.rebuild(current_files)
+		if not bool(rebuild_result.get("success", false)):
+			push_error("GATE++: %s" % String(rebuild_result.get("message", "Could not rebuild the tick cycle registry.")))
+			return
+		_tick_cycle_registry_initialized = true
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
