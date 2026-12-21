@@ -378,17 +378,60 @@ static func _find_top_level_character(value: String, target: String) -> int:
 
 static func _infer_expression_type(expression: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
 	var value := expression.strip_edges()
+	if value.is_empty():
+		return ""
+	if _is_fully_parenthesized(value):
+		return _infer_expression_type(value.substr(1, value.length() - 2), variables, type_info, current_class)
+
+	var binary := _find_binary_operator(value)
+	if not binary.is_empty():
+		var operator := String(binary["operator"])
+		var operator_index := int(binary["index"])
+		var left_type := _infer_expression_type(value.substr(0, operator_index), variables, type_info, current_class)
+		var right_type := _infer_expression_type(value.substr(operator_index + operator.length()), variables, type_info, current_class)
+		if operator in ["==", "!=", "<", ">", "<=", ">="]:
+			return "bool"
+		if operator in ["+", "-", "*", "/", "%"]:
+			if left_type == "BigInt" and right_type in ["BigInt", "int"]:
+				return "BigInt"
+			if right_type == "BigInt" and left_type in ["BigInt", "int"]:
+				return "BigInt"
+			if left_type == "int" and right_type == "int":
+				return "int"
+		return ""
+
+	if value.begins_with("+") or value.begins_with("-"):
+		var unary_type := _infer_expression_type(value.substr(1), variables, type_info, current_class)
+		return unary_type if unary_type in ["BigInt", "int", "float"] else ""
+
 	if value.ends_with("n"):
 		var digits := value.substr(0, value.length() - 1).replace("_", "")
 		if digits.is_valid_int():
 			return "BigInt"
-	if value in ["null", "true", "false"]:
+	if value.is_valid_int():
+		return "int"
+	if value.is_valid_float():
+		return "float"
+	if value in ["true", "false"]:
+		return "bool"
+	if value.begins_with("\"") or value.begins_with("'"):
+		return "String"
+	if value == "null":
 		return ""
 	if variables.has(value):
 		return String(variables[value])
 
+	var bigint_call := RegEx.new()
+	bigint_call.compile("^BigInt\\\\.(add|subtract|multiply|divide|modulo|negate|positive)\\\\s*\\\\(.*\\\\)$")
+	if bigint_call.search(value) != null:
+		return "BigInt"
+	var bigint_comparison := RegEx.new()
+	bigint_comparison.compile("^BigInt\\\\.(compare|equals)\\\\s*\\\\(.*\\\\)$")
+	if bigint_comparison.search(value) != null:
+		return "int" if value.begins_with("BigInt.compare") else "bool"
+
 	var call_match := RegEx.new()
-	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	call_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\(.*\\\\)$")
 	var matched := call_match.search(value)
 	if matched != null:
 		var function_info: Dictionary = type_info["functions"].get(matched.get_string(1), {})
@@ -397,7 +440,7 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(function_info.get("return_type", ""))
 
 	var member_call := RegEx.new()
-	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*|self)\\.([A-Za-z_][A-Za-z0-9_]*)\\s*\\(.*\\)$")
+	member_call.compile("^([A-Za-z_][A-Za-z0-9_]*(?:\\\\.[A-Za-z_][A-Za-z0-9_]*)*|self)\\\\.([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\(.*\\\\)$")
 	matched = member_call.search(value)
 	if matched != null:
 		var receiver_type := _resolve_member_path_type(matched.get_string(1), variables, type_info, current_class)
@@ -406,13 +449,101 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(method_info.get("return_type", ""))
 
 	var index_match := RegEx.new()
-	index_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*\\[.*\\]$")
+	index_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\[.*\\\\]$")
 	matched = index_match.search(value)
 	if matched != null:
 		return collection_element_type(String(variables.get(matched.get_string(1), "")))
 
 	return _resolve_member_path_type(value, variables, type_info, current_class)
 
+
+static func _find_binary_operator(expression: String) -> Dictionary:
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	var selected_operator := ""
+	var selected_index := -1
+	var selected_precedence := 100
+	var index := 0
+	while index < expression.length():
+		var character := expression[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			index += 1
+			continue
+		if character in ["\"", "'"]:
+			quote = character
+			index += 1
+			continue
+		if character in ["(", "[", "{"]:
+			depth += 1
+			index += 1
+			continue
+		if character in [")", "]", "}"]:
+			depth -= 1
+			index += 1
+			continue
+		if depth > 0:
+			index += 1
+			continue
+
+		var candidate := ""
+		if index + 2 < expression.length() and expression.substr(index, 3) in ["===", "!=="]:
+			index += 3
+			continue
+		if index + 1 < expression.length() and expression.substr(index, 2) in ["==", "!=", "<=", ">="]:
+			candidate = expression.substr(index, 2)
+		elif character in ["+", "-", "*", "/", "%", "<", ">"]:
+			candidate = character
+		if candidate.is_empty():
+			index += 1
+			continue
+		if candidate in ["+", "-"]:
+			var previous := expression[index - 1] if index > 0 else ""
+			if index == 0 or previous in ["(", "[", ",", "+", "-", "*", "/", "%", "<", ">", "="]:
+				index += candidate.length()
+				continue
+		var precedence := 1 if candidate in ["==", "!=", "<", ">", "<=", ">="] else (2 if candidate in ["+", "-"] else 3)
+		if precedence < selected_precedence or (precedence == selected_precedence and index > selected_index):
+			selected_operator = candidate
+			selected_index = index
+			selected_precedence = precedence
+		index += candidate.length()
+	if selected_index < 0:
+		return {}
+	return {"operator": selected_operator, "index": selected_index}
+
+
+static func _is_fully_parenthesized(expression: String) -> bool:
+	if expression.length() < 2 or not expression.begins_with("(") or not expression.ends_with(")"):
+		return false
+	var depth := 0
+	var quote := ""
+	var escaped := false
+	for index in expression.length():
+		var character := expression[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character in ["\"", "'"]:
+			quote = character
+		elif character == "(":
+			depth += 1
+		elif character == ")":
+			depth -= 1
+			if depth == 0 and index != expression.length() - 1:
+				return false
+	return depth == 0
 
 static func _resolve_member_path_type(path: String, variables: Dictionary, type_info: Dictionary, current_class: String = "") -> String:
 	if path == "self":
