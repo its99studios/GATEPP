@@ -78,10 +78,11 @@ static func convert(source: String) -> Dictionary:
 		if index >= annotation_index and index <= annotation_end:
 			continue
 		var code := _without_comment(lines[index]).strip_edges()
-		if code.begins_with("func get_stats(") or code.begins_with("static func get_stats("):
-			return _failure(index + 1, "@export_stats() cannot be used when get_stats() is already defined.")
-		if code.begins_with("func get_stat(") or code.begins_with("static func get_stat("):
-			return _failure(index + 1, "@export_stats() cannot be used when get_stat() is already defined.")
+		if code.begins_with("func ") or code.begins_with("static func "):
+			if code.contains(" get_stats("):
+				return _failure(index + 1, "@export_stats() cannot be used when get_stats() is already defined.")
+			if code.contains(" get_stat("):
+				return _failure(index + 1, "@export_stats() cannot be used when get_stat() is already defined.")
 
 	var names := PackedStringArray()
 	var generated_exports := PackedStringArray()
