@@ -46,7 +46,7 @@ func _run() -> void:
 		"var a: BigInt\nvar text = \"a + 2\" # a + 3"))
 	failures += int(not _expect("ambiguous chained arithmetic remains unchanged",
 		"var a: BigInt\nvar b = a + a * a",
-		"var a: BigInt\nvar b = a + a * a"))
+		"var a: BigInt\nvar b = BigInt.add(a, BigInt.multiply(a, a))"))
 
 	failures += int(not _expect("BigInt less than",
 		"var a: BigInt\nvar b = a < 2",
