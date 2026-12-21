@@ -298,6 +298,8 @@ func _make_template(template: String, class_name_: String,
 		base_class_name: String) -> Script:
 	var text := template if not template.strip_edges().is_empty() else _template_body()
 	text = text.replace("_BASE_", base_class_name).replace("_CLASS_", class_name_)
+	if _auto_explicit_enabled() and not _has_explicit_annotation(text):
+		text = "@explicit\\n\\n" + text
 	var made := SourceScript.new() as Script
 	made.source_code = text
 	return made
@@ -305,3 +307,19 @@ func _make_template(template: String, class_name_: String,
 
 func _template_body() -> String:
 	return "extends _BASE_\n\n\nfunc _ready() -> void:\n\tpass\n"
+
+
+func _auto_explicit_enabled() -> bool:
+	var settings := EditorInterface.get_editor_settings()
+	if settings == null or not settings.has_setting("gatepp/auto_explicit"):
+		return false
+	return bool(settings.get_setting("gatepp/auto_explicit"))
+
+
+func _has_explicit_annotation(source: String) -> bool:
+	for line in source.split("\\n"):
+		var trimmed := line.strip_edges()
+		if trimmed.is_empty() or trimmed.begins_with("#"):
+			continue
+		return trimmed == "@explicit"
+	return false
