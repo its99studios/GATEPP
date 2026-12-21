@@ -2,11 +2,17 @@
 class_name GATEPPBigIntExpressionParser
 extends RefCounted
 
+const BigIntTypeResolver := preload("res://addons/gatepp/compiler/big_int_type_resolver.gd")
+
 ## Parses expressions with arithmetic/comparison precedence and postfix operands.
 ## Only expressions containing a statically-resolved BigInt operand are rewritten.
 
 
-static func convert_line(line: String, type_info: Dictionary) -> String:
+static func convert_line(line: String, type_info: Dictionary, line_index: int = -1) -> String:
+	if line_index >= 0 and line_index < type_info.get("line_variables", []).size():
+		var scoped_info := type_info.duplicate()
+		scoped_info["variables"] = type_info["line_variables"][line_index]
+		type_info = scoped_info
 	var expression_range := _find_expression_range(line)
 	if expression_range.is_empty():
 		return line
@@ -247,7 +253,10 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 				return {"success": false}
 			parser["index"] = int(parser["index"]) + 1
 			var index_node: Dictionary = index_result["node"]
-			node = {"kind": "index", "base": node, "index": index_node, "resolved_type": "", "has_bigint": false}
+			var collection_type := String(node.get("resolved_type", ""))
+			var element_type := GATEPPBigIntTypeResolver.collection_element_type(collection_type)
+			node = {"kind": "index", "base": node, "index": index_node, "resolved_type": element_type,
+				"has_bigint": element_type == "BigInt"}
 			continue
 		if punctuation == "(":
 			parser["index"] = int(parser["index"]) + 1
@@ -279,11 +288,13 @@ static func _parse_postfix(parser: Dictionary, base: Dictionary, type_info: Dict
 
 static func _call_return_type(node: Dictionary, type_info: Dictionary) -> String:
 	if String(node.get("kind", "")) == "atom":
-		return String(type_info.get("functions", {}).get(String(node.get("text", "")), ""))
+		var function_info: Dictionary = type_info.get("functions", {}).get(String(node.get("text", "")), {})
+		return String(function_info.get("return_type", ""))
 	if String(node.get("kind", "")) == "member":
 		var receiver_type := String(node.get("base", {}).get("resolved_type", ""))
 		if type_info.get("classes", {}).has(receiver_type):
-			return String(type_info["classes"][receiver_type].get("functions", {}).get(String(node.get("name", "")), ""))
+			var function_info: Dictionary = type_info["classes"][receiver_type].get("functions", {}).get(String(node.get("name", "")), {})
+			return String(function_info.get("return_type", ""))
 	return ""
 
 
