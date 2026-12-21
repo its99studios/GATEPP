@@ -8,6 +8,8 @@ const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_con
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+const ErrorPanel := preload("res://addons/gatepp/editor/error_panel.gd")
 const SOURCE_POLL_INTERVAL := 0.5
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -22,6 +24,7 @@ var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
 var _source_editor_integration: RefCounted
+var _error_panel: Control
 
 
 func _enter_tree() -> void:
@@ -32,6 +35,9 @@ func _enter_tree() -> void:
 	Registry.set_active(true)
 	_source_editor_integration = SourceEditorIntegration.new()
 	_source_editor_integration.attach()
+	_error_panel = ErrorPanel.new()
+	_error_panel.diagnostic_selected.connect(_on_diagnostic_selected)
+	add_control_to_bottom_panel(_error_panel, "GATE++ Errors")
 	_install_error_annotations_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
@@ -66,6 +72,10 @@ func _exit_tree() -> void:
 		_lsp_server = null
 	set_process(false)
 	Registry.set_active(false)
+	if _error_panel != null:
+		remove_control_from_bottom_panel(_error_panel)
+		_error_panel.queue_free()
+		_error_panel = null
 	if _source_editor_integration != null:
 		_source_editor_integration.detach()
 		_source_editor_integration = null
@@ -153,6 +163,11 @@ func _on_filesystem_changed() -> void:
 	_build_project()
 
 
+func _on_diagnostic_selected(path: String, line: int, column: int) -> void:
+	if _source_editor_integration != null:
+		_source_editor_integration.open_source_at(path, line, column)
+
+
 func _build_project() -> void:
 	if _compiling:
 		return
@@ -168,6 +183,14 @@ func _build_project() -> void:
 
 	_removed_paths.append_array(removed)
 	_forget_removed.call_deferred()
+
+	if _error_panel != null:
+		var diagnostics: Array[Dictionary] = []
+		for source_path in failed:
+			if String(source_path).get_extension().to_lower() != "gatepp":
+				continue
+			diagnostics.append_array(Diagnostics.of_document(String(source_path)))
+		_error_panel.set_diagnostics(diagnostics)
 
 	if not failed.is_empty():
 		push_error(
