@@ -80,11 +80,11 @@ func _test_bigint_type_diagnostics() -> bool:
 		"res://player.gatepp"
 	)
 	var int_from_bigint_expression := Diagnostics.of_text(
-		"var source: BigInt\\nvar amount: int = source + 1",
+		"var source: BigInt\nvar amount: int = source + 1",
 		"res://player.gatepp"
 	)
 	var valid_bigint_expression := Diagnostics.of_text(
-		"var source: BigInt\\nvar amount: BigInt = source + 1",
+		"var source: BigInt\nvar amount: BigInt = source + 1",
 		"res://player.gatepp"
 	)
 	return _report(
