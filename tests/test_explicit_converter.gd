@@ -14,6 +14,9 @@ func _run() -> void:
 	failures += int(not _test_local_typed_var())
 	failures += int(not _test_reject_inferred_assignment())
 	failures += int(not _test_reject_inferred_assignment_operator())
+	failures += int(not _test_accept_typed_bigint_literal())
+	failures += int(not _test_reject_inferred_bigint_literal())
+	failures += int(not _test_reject_inferred_bigint_literal_operator())
 	failures += int(not _test_reject_untyped_local())
 	failures += int(not _test_annotation_removed())
 	failures += int(not _test_unannotated_file_unchanged())
@@ -53,6 +56,29 @@ func _test_reject_inferred_assignment() -> bool:
 func _test_reject_inferred_assignment_operator() -> bool:
 	var result := _convert("@explicit\nvar age := 100")
 	return _report("rejects inferred := declarations", not bool(result.success))
+
+
+
+
+func _test_accept_typed_bigint_literal() -> bool:
+	var result := _convert("@explicit\nvar value: BigInt = 12345678901234567890n")
+	return _report("accepts explicitly typed BigInt literals", bool(result.success))
+
+
+func _test_reject_inferred_bigint_literal() -> bool:
+	var result := _convert("@explicit\nvar value = 123n")
+	return _report(
+		"rejects inferred BigInt declarations under @explicit",
+		not bool(result.success) and int(result.line) == 2
+	)
+
+
+func _test_reject_inferred_bigint_literal_operator() -> bool:
+	var result := _convert("@explicit\nvar value := 123n")
+	return _report(
+		"rejects inferred BigInt declarations using := under @explicit",
+		not bool(result.success) and int(result.line) == 2
+	)
 
 
 func _test_reject_untyped_local() -> bool:
