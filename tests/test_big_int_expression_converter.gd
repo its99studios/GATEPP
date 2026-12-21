@@ -86,6 +86,18 @@ func _run() -> void:
 	failures += int(not _expect("BigInt expression inside nested function calls",
 		"var value: BigInt\nprint(str(value * 2))",
 		"var value: BigInt\nprint(str(BigInt.multiply(value, 2)))"))
+	failures += int(not _expect("BigInt expression nested in an int-returning call",
+		"func int convert(value: BigInt):\n\treturn 1\nvar value: BigInt\nvar result = convert(value + 1) + 2",
+		"func int convert(value: BigInt):\n\treturn 1\nvar value: BigInt\nvar result = convert(BigInt.add(value, 1)) + 2"))
+	failures += int(not _expect("BigInt compare call does not double-wrap comparison",
+		"var value: BigInt\nvar result = BigInt.compare(value, 2) < 0",
+		"var value: BigInt\nvar result = BigInt.compare(value, 2) < 0"))
+	failures += int(not _expect("BigInt constructor call has BigInt result type",
+		"var result = BigInt.new(\"123\") + 2",
+		"var result = BigInt.add(BigInt.new(\"123\"), 2)"))
+	failures += int(not _expect("BigInt and float arithmetic is not rewritten as integer arithmetic",
+		"var value: BigInt\nvar result = value + 1.5",
+		"var value: BigInt\nvar result = value + 1.5"))
 	failures += int(not _expect("BigInt expression inside an array index",
 		"var value: BigInt\nvar values: Array[int]\nvar result = values[value + 1]",
 		"var value: BigInt\nvar values: Array[int]\nvar result = values[BigInt.add(value, 1)]"))
