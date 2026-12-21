@@ -16,6 +16,7 @@ func _run() -> void:
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
+	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
 	failures += int(not _test_gate_compiler_diagnostic())
@@ -173,6 +174,17 @@ func _test_parameter_grouping_diagnostic() -> bool:
 		and result[0].path == "res://player.gatepp"
 		and int(result[0].line) == 1
 		and String(result[0].code) == "GATEPP_PARAMETER_TYPE_GROUPING"
+	)
+
+
+func _test_vector_shorthand_diagnostic() -> bool:
+	var result := Diagnostics.of_text(
+		"var x: float = 1.0\\nvar point = v(x, 2)",
+		"res://player.gatepp"
+	)
+	return _report(
+		"vector shorthand diagnostics use the lowered native vector constructors",
+		result.is_empty()
 	)
 
 
