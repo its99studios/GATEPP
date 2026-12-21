@@ -47,6 +47,21 @@ func _run() -> void:
 	failures += int(not _expect("reassignment to non-BigInt removes inferred type",
 		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1",
 		"var value\nvalue = 10n\nvalue = 10\nvar result = value + 1"))
+	failures += int(not _expect("BigInt compound addition assignment",
+		"var value: BigInt\nvalue += 2",
+		"var value: BigInt\nvalue = BigInt.add(value, (2))"))
+	failures += int(not _expect("BigInt compound multiplication assignment",
+		"var value: BigInt\nvalue *= 2n",
+		"var value: BigInt\nvalue = BigInt.multiply(value, (2n))"))
+	failures += int(not _expect("BigInt compound assignment preserves comments",
+		"var value: BigInt\nvalue += 2 # update",
+		"var value: BigInt\nvalue = BigInt.add(value, (2)) # update"))
+	failures += int(not _expect("BigInt in assert expression",
+		"var value: BigInt\nassert value > 0",
+		"var value: BigInt\nassert BigInt.compare(value, 0) > 0"))
+	failures += int(not _expect("BigInt in match expression",
+		"var value: BigInt\nmatch value + 1:",
+		"var value: BigInt\nmatch BigInt.add(value, 1):"))
 	failures += int(not _expect("unknown member name is not guessed",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1",
 		"var health: BigInt\nvar player: Node\nvar result = player.health + 1"))
