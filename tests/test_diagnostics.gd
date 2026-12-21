@@ -179,7 +179,7 @@ func _test_parameter_grouping_diagnostic() -> bool:
 
 func _test_vector_shorthand_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
-		"var x: float = 1.0\\nvar point = v(x, 2)",
+		"var x: float = 1.0\nvar point = v(x, 2)",
 		"res://player.gatepp"
 	)
 	return _report(
