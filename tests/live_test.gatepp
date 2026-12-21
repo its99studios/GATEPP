@@ -1,3 +1,14 @@
 func void greet() {
 	print("Hello from GATE++ yet again!")
 }
+
+# Access modifiers — both spelling styles
+public int health = 100
+private var _target: Node2D? = null
+
+pub int score = 0
+priv var _state = 0
+
+# Incomplete function
+incomplete func die() -> void:
+	pass
