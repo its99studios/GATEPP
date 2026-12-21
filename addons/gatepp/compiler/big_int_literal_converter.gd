@@ -57,10 +57,18 @@ static func convert(source: String) -> String:
 			var after_suffix := end + 1
 			if after_suffix >= source.length() or not _is_identifier_character(source[after_suffix]):
 				var digits := source.substr(index, end - index).replace("_", "")
+				var literal_start := index
+				var sign := ""
+				var sign_index := index - 1
+				while sign_index >= 0 and source[sign_index] in [" ", "\t"]:
+					sign_index -= 1
+				if sign_index >= 0 and source[sign_index] in ["-", "+"] and _is_unary_sign(source, sign_index):
+					sign = source[sign_index]
+					literal_start = sign_index
 				replacements.append({
-					"start": index,
+					"start": literal_start,
 					"end": after_suffix,
-					"text": 'BigInt.new("%s")' % digits
+					"text": 'BigInt.new("%s%s")' % [sign, digits]
 				})
 				index = after_suffix
 				continue
@@ -78,3 +86,21 @@ static func convert(source: String) -> String:
 
 static func _is_identifier_character(character: String) -> bool:
 	return character.is_valid_identifier() or character.is_valid_int() or character == "_"
+
+
+static func _is_unary_sign(source: String, sign_index: int) -> bool:
+	var previous := sign_index - 1
+	while previous >= 0 and source[previous] in [" ", "\t"]:
+		previous -= 1
+	if previous < 0:
+		return true
+	var character := source[previous]
+	if character in ["(", "[", "{", ":", ",", "=", "+", "-", "*", "/", "%", "!", "&", "|", "^", "~", "<", ">"]:
+		return true
+	if character.is_valid_identifier() or character.is_valid_int() or character == "_":
+		var word_start := previous
+		while word_start > 0 and _is_identifier_character(source[word_start - 1]):
+			word_start -= 1
+		var preceding_word := source.substr(word_start, previous - word_start + 1)
+		return preceding_word in ["return", "yield", "in", "is", "and", "or", "not"]
+	return false
