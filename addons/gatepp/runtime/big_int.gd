@@ -118,17 +118,19 @@ func to_int() -> int:
 	elif _sign < 0:
 		assert(_compare_abs(_digits, minimum_magnitude) <= 0,
 			"BigInt value is outside the signed 64-bit int range.")
-	return int(to_string())
+	return int(as_string())
 
 
-func to_string() -> String:
+func as_string() -> String:
 	if _sign < 0:
 		return "-" + _digits
 	return _digits
 
 
 func _to_string() -> String:
-	return to_string()
+	# Object's built-in to_string() dispatches to this method. Do not call
+	# Object.to_string() from here or it will recurse indefinitely.
+	return ("-" if _sign < 0 else "") + _digits
 
 
 func _parse_decimal(value: String) -> void:
