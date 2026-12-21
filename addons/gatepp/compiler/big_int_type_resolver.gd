@@ -519,10 +519,16 @@ static func _infer_expression_type(expression: String, variables: Dictionary, ty
 		return String(method_info.get("return_type", ""))
 
 	var index_match := RegEx.new()
-	index_match.compile("^([A-Za-z_][A-Za-z0-9_]*)\\\\s*\\\\[.*\\\\]$")
+	index_match.compile("^(.+)\\\\s*\\\\[.*\\\\]$")
 	matched = index_match.search(value)
 	if matched != null:
-		return collection_element_type(String(variables.get(matched.get_string(1), "")))
+		var collection_type := _infer_expression_type(
+			matched.get_string(1).strip_edges(),
+			variables,
+			type_info,
+			current_class
+		)
+		return collection_element_type(collection_type)
 
 	return _resolve_member_path_type(value, variables, type_info, current_class)
 
