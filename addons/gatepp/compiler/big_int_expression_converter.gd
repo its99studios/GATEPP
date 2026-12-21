@@ -2,9 +2,8 @@
 class_name GATEPPBigIntExpressionConverter
 extends RefCounted
 
-## Lowers a single BigInt arithmetic operation per source line.
-## The first pass intentionally handles identifier and decimal BigInt-literal
-## operands; ordinary int-only expressions are left unchanged.
+## Lowers one simple BigInt arithmetic or comparison operation per source line.
+## Ordinary int-only expressions and strict equality are left unchanged.
 
 
 static func convert(source: String) -> String:
@@ -218,6 +217,11 @@ static func _read_left_atom(line: String, operator_index: int) -> Dictionary:
 	var text := line.substr(start, end - start)
 	if start > 0 and line[start - 1] == ".":
 		return {"success": false}
+	if text.ends_with("n") or text.replace("_", "").is_valid_int():
+		var sign_index := start - 1
+		if sign_index >= 0 and line[sign_index] in ["+", "-"] and _is_unary_sign(line, sign_index):
+			start = sign_index
+			text = line.substr(start, end - start)
 	return {"success": true, "start": start, "end": end, "text": text}
 
 
@@ -225,10 +229,13 @@ static func _read_right_atom(line: String, operand_start: int) -> Dictionary:
 	var start := operand_start
 	while start < line.length() and line[start] in [" ", "\t"]:
 		start += 1
-	var end := start
+	var digit_start := start
+	if start < line.length() and line[start] in ["+", "-"] and _is_unary_sign(line, start):
+		digit_start += 1
+	var end := digit_start
 	while end < line.length() and _is_identifier_character(line[end]):
 		end += 1
-	if end == start:
+	if end == digit_start:
 		return {"success": false}
 	var text := line.substr(start, end - start)
 	if end < line.length() and line[end] in [".", "[", "("]:
