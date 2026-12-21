@@ -158,6 +158,15 @@ func _run() -> void:
 	failures += int(not _expect("BigInt assignment from typed variable",
 		"var source: BigInt\nvar target\ntarget = source\nvar result = target + 2",
 		"var source: BigInt\nvar target\ntarget = source\nvar result = BigInt.add(target, 2)"))
+	failures += int(not _expect("assignment from BigInt arithmetic expression",
+		"var source: BigInt\nvar target\ntarget = source + 2\nvar result = target + 1",
+		"var source: BigInt\nvar target\ntarget = source + 2\nvar result = BigInt.add(target, 1)"))
+	failures += int(not _expect("assignment from nested BigInt arithmetic expression",
+		"var source: BigInt\nvar target\ntarget = (source + 2) * 3\nvar result = target + 1",
+		"var source: BigInt\nvar target\ntarget = (source + 2) * 3\nvar result = BigInt.add(target, 1)"))
+	failures += int(not _expect("comparison assignment does not infer BigInt",
+		"var source: BigInt\nvar target\ntarget = source > 2\nvar result = target + 1",
+		"var source: BigInt\nvar target\ntarget = source > 2\nvar result = target + 1"))
 	failures += int(not _expect("BigInt assignment from typed function",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = value + 2",
 		"func get_value() -> BigInt:\n\treturn 1n\nvar value\nvalue = get_value()\nvar result = BigInt.add(value, 2)"))
