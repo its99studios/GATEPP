@@ -310,10 +310,7 @@ func _template_body() -> String:
 
 
 func _auto_explicit_enabled() -> bool:
-	var settings := EditorInterface.get_editor_settings()
-	if settings == null or not settings.has_setting("gatepp/auto_explicit"):
-		return false
-	return bool(settings.get_setting("gatepp/auto_explicit"))
+	return bool(ProjectSettings.get_setting("gatepp/auto_explicit", false))
 
 
 func _has_explicit_annotation(source: String) -> bool:
