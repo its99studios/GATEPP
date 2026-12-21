@@ -39,6 +39,12 @@ func _run() -> void:
 	failures += int(not _expect("value equality",
 		str(BigIntClass.equals("12345678901234567890", "12345678901234567890")),
 		"true"))
+	failures += int(not _expect("all-zero digit normalization",
+		BigIntClass._strip_zeroes("0000"),
+		"0"))
+	failures += int(not _expect("positive zero normalizes",
+		BigIntClass.new("0000").to_string(),
+		"0"))
 	failures += int(not _expect("negative zero normalizes",
 		BigIntClass.new("-0000").to_string(),
 		"0"))
