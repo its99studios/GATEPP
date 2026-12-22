@@ -80,6 +80,14 @@ func _test_uid_stability_across_rebuilds() -> bool:
 	if first_gate_error != OK:
 		return _report("builds a GATE++ source for UID stability testing", false)
 
+	# Refresh every generated .gate file before the project-wide GATE build.
+	# Otherwise an old output for a tracked .gatepp test fixture can retain
+	# annotations that the current GATE++ compiler would strip.
+	var refresh_result: Dictionary = Builder.build_all("res://", false)
+	if not bool(refresh_result.get("success", false)):
+		print("GATE++ refresh result: ", refresh_result)
+		return _report("refreshes all GATE++ outputs before the project-wide GATE build", false)
+
 	var first_gate_builder := GateBuilder.new()
 	var first_gate_build := first_gate_builder.build("res://")
 	if int(first_gate_build.get("failed", 1)) > 0 or not FileAccess.file_exists(UID_REBUILD_SCRIPT):
