@@ -73,7 +73,6 @@ func _enter_tree() -> void:
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
 	set_process(true)
-	_build_project.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -220,7 +219,7 @@ func _create_lsp_server() -> void:
 	if lsp_script == null:
 		push_error("GATE++: Could not load the LSP server script.")
 		return
-	_lsp_server = lsp_script.new()
+	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
 
 
@@ -442,6 +441,7 @@ func _install_tick_scheduler_autoload() -> void:
 func _cleanup_intermediate_uids() -> void:
 	if _remove_intermediate_uids("res://") and _file_system != null:
 		_file_system.scan.call_deferred()
+	_build_project.call_deferred()
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
