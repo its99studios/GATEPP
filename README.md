@@ -2,6 +2,33 @@
 
 ![GATE++ Logo](gatepp_logo.svg)
 
+## Table of Contents
+
+- [GATE++](#gate)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Features](#features)
+  - [Custom Tick Cycles](#custom-tick-cycles)
+  - [Return-type First Functions](#return-type-first-functions)
+  - [Explicit Declaration Annotation](#explicit-declaration-annotation)
+  - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
+  - [Automatic `_init()` Generation Annotation](#automatic-_init-generation-annotation)
+  - [Spread 1 Class Across Multiple Files](#spread-1-class-across-multiple-files)
+  - [C-Style Block Syntax](#c-style-block-syntax)
+  - [Strict Equality](#strict-equality)
+  - [Multi-Value Dictionaries](#multi-value-dictionaries)
+  - [Error Annotation](#error-annotation)
+  - [Incomplete Function Declaration](#incomplete-function-declaration)
+  - [Parameter Type Groping](#parameter-type-groping)
+  - [BigInt Support](#bigint-support)
+  - [Inferred Variable Declaration](#inferred-variable-declaration)
+  - [Vector Shorthands](#vector-shorthands)
+  - [Export Stats Annotation](#export-stats-annotation)
+  - [UID Literals](#uid-literals)
+  - [Node Reference Shorthand](#node-reference-shorthand)
+  - [Grouped Variable Declaration](#grouped-variable-declaration)
+- [Tests](#tests)
+
 # GATE++
  
 GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a superset of [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html) for Godot. GATE++ transpiles `.gatepp` files into GATE-compatible `.gate` files, so **GATE is needed for GATE++ to work.** All valid GDScript and GATE code is valid GATE++.
