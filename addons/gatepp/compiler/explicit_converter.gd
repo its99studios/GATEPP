@@ -7,6 +7,7 @@ static var _var_regex: RegEx
 static var _let_regex: RegEx
 static var _typed_regex: RegEx
 static var _annotation_regex: RegEx
+static var _annotation_prefix_regex: RegEx
 
 
 static func convert(source: String) -> Dictionary:
@@ -53,10 +54,12 @@ static func _ensure_regexes() -> void:
 		)
 	if _annotation_regex == null:
 		_annotation_regex = RegEx.create_from_string("^@explicit(?:\\s*(?:#.*)?)$")
+	if _annotation_prefix_regex == null:
+		_annotation_prefix_regex = RegEx.create_from_string("^(?:@[A-Za-z_][A-Za-z0-9_]*(?:\\([^\\n]*\\))?[ \\t]*)+")
 
 
 static func _is_variable_declaration(line: String) -> bool:
-	var code := _without_access_modifier(_without_comment(line)).strip_edges()
+	var code := _without_leading_annotations(_without_access_modifier(_without_comment(line)).strip_edges())
 	if code.is_empty():
 		return false
 
@@ -88,6 +91,15 @@ static func _has_explicit_type(line: String) -> bool:
 	# Type-first declarations declare their type before the variable name.
 	return _typed_regex.search(code) != null
 
+
+
+static func _without_leading_annotations(code: String) -> String:
+	if _annotation_prefix_regex == null:
+		_ensure_regexes()
+	var match_result := _annotation_prefix_regex.search(code)
+	if match_result == null:
+		return code
+	return code.substr(match_result.get_end()).strip_edges()
 
 
 static func _without_access_modifier(line: String) -> String:
