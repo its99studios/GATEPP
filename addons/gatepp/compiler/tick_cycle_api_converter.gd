@@ -79,7 +79,7 @@ static func convert(source: String) -> String:
 		if previous_index >= 0 and source[previous_index] == ".":
 			continue
 		var prefix := source.left(identifier_start).strip_edges()
-		if prefix.ends_with("func") or prefix.ends_with("static func"):
+		if prefix.ends_with("func") or prefix.ends_with("static func") or prefix.ends_with("signal"):
 			continue
 
 		var next_index := index
