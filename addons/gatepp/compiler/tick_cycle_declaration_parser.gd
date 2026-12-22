@@ -6,6 +6,7 @@ extends RefCounted
 static func parse(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var cycle_names := PackedStringArray()
+	var cycle_declarations: Array[Dictionary] = []
 	var output_lines := lines.duplicate()
 
 	for line_index in range(lines.size()):
@@ -33,8 +34,9 @@ static func parse(source: String) -> Dictionary:
 				"@tick_cycle() requires exactly two arguments: duration and a quoted name."
 			)
 
-		if arguments[0].is_empty():
-			return _failure(line_index + 1, "@tick_cycle() requires a duration.")
+		var interval_result := _parse_interval(arguments[0])
+		if not bool(interval_result.get("success", false)):
+			return _failure(line_index + 1, String(interval_result.get("message", "Invalid tick-cycle duration.")))
 
 		var cycle_name := _parse_name(arguments[1])
 		if cycle_name.is_empty():
@@ -44,6 +46,10 @@ static func parse(source: String) -> Dictionary:
 			)
 
 		cycle_names.append(cycle_name)
+		cycle_declarations.append({
+			"name": cycle_name,
+			"interval": float(interval_result["interval"])
+		})
 		var end_line_index := int(parsed.get("end_line_index", line_index))
 		for declaration_line in range(line_index, end_line_index + 1):
 			output_lines[declaration_line] = ""
@@ -52,10 +58,41 @@ static func parse(source: String) -> Dictionary:
 	return {
 		"success": true,
 		"cycle_names": cycle_names,
+		"cycle_declarations": cycle_declarations,
 		"output": "\n".join(output_lines),
 		"line": 0,
 		"message": ""
 	}
+
+
+static func _parse_interval(argument: String) -> Dictionary:
+	var token := argument.strip_edges().to_lower()
+	var is_frequency := token.ends_with("hz")
+	if is_frequency:
+		token = token.trim_suffix("hz").strip_edges()
+
+	var number_pattern := RegEx.new()
+	number_pattern.compile("^(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
+	if number_pattern.search(token) == null:
+		return {
+			"success": false,
+			"message": "@tick_cycle() duration must be a positive number of seconds or a frequency such as 20hz."
+		}
+
+	var value := token.to_float()
+	if not is_finite(value) or value <= 0.0:
+		return {
+			"success": false,
+			"message": "@tick_cycle() duration and frequency must be greater than zero."
+		}
+
+	var interval := 1.0 / value if is_frequency else value
+	if not is_finite(interval) or interval <= 0.0:
+		return {
+			"success": false,
+			"message": "@tick_cycle() produces an invalid tick interval."
+		}
+	return {"success": true, "interval": interval}
 
 
 static func _parse_annotation(lines: PackedStringArray, line_index: int) -> Dictionary:
@@ -89,7 +126,7 @@ static func _parse_annotation(lines: PackedStringArray, line_index: int) -> Dict
 			cursor += 1
 			continue
 
-		if character == "#" :
+		if character == "#":
 			while cursor < source.length() and source[cursor] != "\n":
 				cursor += 1
 			if cursor < source.length():
@@ -105,12 +142,10 @@ static func _parse_annotation(lines: PackedStringArray, line_index: int) -> Dict
 			body += character
 		elif character == ")" or character == "]" or character == "}":
 			if character == ")" and depth == 0:
-				var start_line := line_index
-				var end_line := source.left(cursor).count("\n")
 				return {
 					"success": true,
 					"arguments": _split_arguments(body),
-					"end_line_index": end_line
+					"end_line_index": source.left(cursor).count("\n")
 				}
 			depth -= 1
 			if depth < 0:
@@ -172,6 +207,7 @@ static func _failure(line: int, message: String) -> Dictionary:
 	return {
 		"success": false,
 		"cycle_names": PackedStringArray(),
+		"cycle_declarations": [],
 		"line": line,
 		"message": message
 	}
