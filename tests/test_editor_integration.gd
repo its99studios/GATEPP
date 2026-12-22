@@ -450,30 +450,26 @@ func _test_editor_source_cache_identity() -> bool:
 
 
 func _test_loader_registration_lifecycle() -> bool:
-	# GDScript ResourceFormatLoader classes are registered automatically by
-	# Godot. The plugin lifecycle only toggles whether GATE++ claims resources.
-	Registry.set_active(true)
-	var claims_while_enabled := (
+	# The editor plugin controls source-resource handling in the editor process.
+	# A game process must still resolve .gatepp scripts without inheriting that
+	# editor-only activation flag.
+	Registry.set_active(false)
+	var runtime_claims_without_editor_plugin := (
 		_loader._handles_type(&"Script")
+		and _loader._recognize_path(CHILD_SOURCE, &"Script")
 		and _loader._get_resource_type(CHILD_SOURCE) == "GDScript"
 	)
-
-	Registry.set_active(false)
-	var declines_while_disabled: bool = (
-		not _loader._handles_type(&"Script")
-		and _loader._get_resource_type(CHILD_SOURCE).is_empty()
-		and _loader._load(
-			CHILD_SOURCE,
-			CHILD_SOURCE,
-			false,
-			ResourceLoader.CACHE_MODE_IGNORE
-		) == ERR_UNAVAILABLE
-	)
+	var runtime_loads_without_editor_plugin := _loader._load(
+		CHILD_SOURCE,
+		CHILD_SOURCE,
+		false,
+		ResourceLoader.CACHE_MODE_IGNORE
+	) is GDScript
 
 	Registry.set_active(true)
 	return _report(
-		"enables and disables .gatepp resource handling with plugin lifecycle semantics",
-		claims_while_enabled and declines_while_disabled
+		"loads .gatepp scripts in the game runtime without editor plugin state",
+		runtime_claims_without_editor_plugin and runtime_loads_without_editor_plugin
 	)
 
 func _print_gate_build_failure(
