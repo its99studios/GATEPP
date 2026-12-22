@@ -272,7 +272,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			)
 			return
 
-	var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
+		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
 		if names.is_empty():
 			continue
 
