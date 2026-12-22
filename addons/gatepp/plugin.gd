@@ -6,6 +6,9 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
+const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
+const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
+const TICK_SCHEDULER_PATH := "res://addons/gatepp/runtime/tick_scheduler.gd"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
@@ -44,6 +47,7 @@ func _enter_tree() -> void:
 	_source_editor_integration = SourceEditorIntegration.new()
 	_source_editor_integration.attach()
 	_install_error_annotations_autoload()
+	_install_tick_scheduler_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
 
@@ -252,6 +256,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 		_last_tick_cycle_limit_error = -1
 
 	var resources: Dictionary = {}
+	var runtime_cycles: Dictionary = {}
 	for source_path in Builder.find_gatepp_files("res://"):
 		var source_file := FileAccess.open(source_path, FileAccess.READ)
 		if source_file == null:
@@ -273,6 +278,10 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			return
 
 		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
+		var declarations: Array = parsed.get("cycle_declarations", [])
+		for declaration in declarations:
+			var cycle_name := String(declaration.get("name", ""))
+			runtime_cycles[cycle_name] = float(declaration.get("interval", 0.0))
 		if names.is_empty():
 			continue
 
@@ -311,6 +320,41 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 		push_error("GATE++: Could not persist tick-cycle registry: %s" % error_string(save_error))
 		return
 	_tick_cycle_registry_initialized = true
+	var runtime_declarations: Array[Dictionary] = []
+	var runtime_names := PackedStringArray()
+	for cycle_name in runtime_cycles:
+		runtime_names.append(String(cycle_name))
+	runtime_names.sort()
+	for cycle_name in runtime_names:
+		runtime_declarations.append({
+			"name": String(cycle_name),
+			"interval": float(runtime_cycles[cycle_name])
+		})
+	var manifest_directory_error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(TICK_CYCLE_RUNTIME_MANIFEST_PATH.get_base_dir())
+	)
+	if manifest_directory_error != OK:
+		push_error("GATE++: Could not create the tick-cycle runtime manifest directory.")
+		return
+	var manifest_file := FileAccess.open(TICK_CYCLE_RUNTIME_MANIFEST_PATH, FileAccess.WRITE)
+	if manifest_file == null:
+		push_error("GATE++: Could not write the tick-cycle runtime manifest.")
+		return
+	manifest_file.store_string(JSON.stringify({"version": 1, "cycles": runtime_declarations}, "\t"))
+	manifest_file.close()
+
+
+func _install_tick_scheduler_autoload() -> void:
+	var setting_path := "autoload/" + TICK_SCHEDULER_AUTOLOAD
+	if ProjectSettings.has_setting(setting_path):
+		var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
+		if existing != TICK_SCHEDULER_PATH:
+			push_warning(
+				"GATE++: The %s autoload name is already used; custom tick cycles are disabled."
+				% TICK_SCHEDULER_AUTOLOAD
+			)
+		return
+	add_autoload_singleton(TICK_SCHEDULER_AUTOLOAD, TICK_SCHEDULER_PATH)
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
