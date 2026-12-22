@@ -141,16 +141,24 @@ static func _get_multi_group(
 			return {"success": false, "error": "@multi requires a class_name declaration: %s" % source_path}
 		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
 
-	var matching_files: PackedStringArray = source_index.get("classes", {}).get(class_name_value, PackedStringArray())
+	var matching_files := PackedStringArray()
+	if source_index.has("classes"):
+		matching_files = source_index["classes"].get(class_name_value, PackedStringArray())
+	else:
+		matching_files = find_gatepp_files(project_root)
 	var declarations: Dictionary = {}
+	var indexed_classes := source_index.has("classes")
 	for candidate in matching_files:
 		var info: Dictionary = source_index.get("declarations", {}).get(candidate, {})
-		if info.is_empty():
+		if not indexed_classes or info.is_empty():
 			var candidate_text := _source_text(candidate, overlays)
 			if candidate_text.is_empty() and not overlays.has(candidate) and not FileAccess.file_exists(candidate):
 				continue
 			info = _read_multi_declarations(candidate_text)
-		declarations[candidate] = info
+		if String(info.get("class_name", "")) == class_name_value:
+			declarations[candidate] = info
+		else:
+			matching_files.erase(candidate)
 
 	var primary_files := PackedStringArray()
 	for candidate in matching_files:
