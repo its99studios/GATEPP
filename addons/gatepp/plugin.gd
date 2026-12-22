@@ -13,7 +13,6 @@ const TICK_SCHEDULER_PATH := "res://addons/gatepp/runtime/tick_scheduler.gd"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
-const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
@@ -69,8 +68,7 @@ func _enter_tree() -> void:
 	)
 
 	_file_system = EditorInterface.get_resource_filesystem()
-	if _remove_intermediate_uids("res://"):
-		_file_system.scan.call_deferred()
+	_cleanup_intermediate_uids.call_deferred()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
@@ -218,17 +216,18 @@ func _create_lsp_server() -> void:
 	_lsp_server_pending = false
 	if _lsp_server != null or not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
 		return
-	_lsp_server = LSPServer.new()
+	var lsp_script := load("res://addons/gatepp/editor/lsp_server.gd") as Script
+	if lsp_script == null:
+		push_error("GATE++: Could not load the LSP server script.")
+		return
+	_lsp_server = lsp_script.new()
 	add_child(_lsp_server)
 
 
 func _source_snapshot(files: PackedStringArray) -> Dictionary:
 	var snapshot: Dictionary = {}
 	for source_path in files:
-		snapshot[source_path] = "%d:%d" % [
-			FileAccess.get_modified_time(source_path),
-			FileAccess.get_length(source_path)
-		]
+		snapshot[source_path] = FileAccess.get_md5(source_path)
 	return snapshot
 
 
@@ -438,6 +437,11 @@ func _install_tick_scheduler_autoload() -> void:
 			)
 		return
 	add_autoload_singleton(TICK_SCHEDULER_AUTOLOAD, TICK_SCHEDULER_PATH)
+
+
+func _cleanup_intermediate_uids() -> void:
+	if _remove_intermediate_uids("res://") and _file_system != null:
+		_file_system.scan.call_deferred()
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
