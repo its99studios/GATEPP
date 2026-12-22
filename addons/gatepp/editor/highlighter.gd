@@ -403,10 +403,11 @@ func _spans(text: String, prose: Array) -> Array:
 		if match_.get_string(2) != "":
 			out.append([match_.get_start(2), match_.get_end(2), _string_color, true])
 		var grouped_type: String = match_.get_string(3)
+		var grouped_base_type := grouped_type.get_slice("[", 0).trim_suffix("?")
 		var grouped_type_color: Color = _user_type_color
-		if ClassDB.class_exists(grouped_type):
+		if ClassDB.class_exists(grouped_base_type):
 			grouped_type_color = _engine_type_color
-		elif _builtin_types.has(grouped_type):
+		elif _builtin_types.has(grouped_base_type):
 			grouped_type_color = _base_type_color
 		out.append([match_.get_start(3), match_.get_end(3), grouped_type_color, true])
 		var name_regex := RegEx.create_from_string("(?:^|,)[ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*(?=:|,|$)")
