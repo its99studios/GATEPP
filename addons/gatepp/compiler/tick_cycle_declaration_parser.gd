@@ -200,7 +200,12 @@ static func _parse_name(argument: String) -> String:
 	var parsed: Variant = JSON.parse_string(trimmed)
 	if not parsed is String:
 		return ""
-	return String(parsed)
+	var name := String(parsed)
+	var identifier := RegEx.new()
+	identifier.compile("^[A-Za-z_][A-Za-z0-9_]*$")
+	if identifier.search(name) == null:
+		return ""
+	return name
 
 
 static func _failure(line: int, message: String) -> Dictionary:
