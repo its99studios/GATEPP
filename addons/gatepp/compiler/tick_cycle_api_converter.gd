@@ -28,6 +28,13 @@ static func convert(source: String) -> String:
 			index += 1
 			continue
 		if not quote.is_empty():
+			if quote.length() == 3:
+				if source.substr(index, 3) == quote:
+					quote = ""
+					index += 3
+				else:
+					index += 1
+				continue
 			if escaped:
 				escaped = false
 			elif character == "\\":
