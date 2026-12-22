@@ -78,7 +78,8 @@ func _validate(script: String, path: String, _validate_functions: bool,
 			overlays[path] = script
 			errors = Diagnostics.of_document(path, overlays)
 		elif extension == "door":
-			var overlays: Dictionary = {path: script}
+			var overlays: Dictionary = {}
+			overlays[path] = script
 			var result: Dictionary = DoorHeaderProcessor.expand(script, path, overlays)
 			if not bool(result.get("success", false)):
 				errors.append({
