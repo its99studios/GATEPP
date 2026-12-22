@@ -15,6 +15,8 @@ func _run() -> void:
 	failures += int(not _test_ignores_comments_strings_and_functions())
 	failures += int(not _test_rejects_malformed_declarations())
 	failures += int(not _test_strips_annotations_and_preserves_lines())
+	failures += int(not _test_parses_intervals())
+	failures += int(not _test_rejects_invalid_intervals())
 
 	if failures == 0:
 		print("GATE++ tick cycle declaration parser: all tests passed.")
@@ -46,11 +48,11 @@ func _test_multiple_declarations() -> bool:
 
 
 func _test_multiline_and_nested_arguments() -> bool:
-	var source := '@tick_cycle(\n    maxf(0.1, 1.0), # duration expression\n    "nested_cycle"\n)'
+	var source := '@tick_cycle(\n    20hz, # frequency\n    "nested_cycle"\n)'
 	var result: Dictionary = Parser.parse(source)
 	var names: PackedStringArray = result.get("cycle_names", PackedStringArray())
 	return _report(
-		"parses multiline annotations and nested duration expressions",
+		"parses multiline annotations and nested layout",
 		bool(result.get("success", false))
 		and names == PackedStringArray(["nested_cycle"])
 	)
@@ -78,6 +80,32 @@ func _test_rejects_malformed_declarations() -> bool:
 		and not bool(empty_name.get("success", false))
 		and not bool(missing_duration.get("success", false))
 		and not bool(unclosed.get("success", false))
+	)
+
+
+func _test_parses_intervals() -> bool:
+	var seconds: Dictionary = Parser.parse('@tick_cycle(0.1, "seconds")')
+	var frequency: Dictionary = Parser.parse('@tick_cycle(20hz, "frequency")')
+	var seconds_declarations: Array = seconds.get("cycle_declarations", [])
+	var frequency_declarations: Array = frequency.get("cycle_declarations", [])
+	return _report(
+		"normalizes seconds and hz declarations to intervals",
+		bool(seconds.get("success", false))
+		and bool(frequency.get("success", false))
+		and is_equal_approx(float(seconds_declarations[0]["interval"]), 0.1)
+		and is_equal_approx(float(frequency_declarations[0]["interval"]), 0.05)
+	)
+
+
+func _test_rejects_invalid_intervals() -> bool:
+	var zero: Dictionary = Parser.parse('@tick_cycle(0, "zero")')
+	var negative: Dictionary = Parser.parse('@tick_cycle(-1, "negative")')
+	var expression: Dictionary = Parser.parse('@tick_cycle(maxf(0.1, 1.0), "expression")')
+	return _report(
+		"rejects zero, negative, and non-constant durations",
+		not bool(zero.get("success", false))
+		and not bool(negative.get("success", false))
+		and not bool(expression.get("success", false))
 	)
 
 
