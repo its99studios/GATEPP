@@ -145,7 +145,6 @@ func _test_uid_registry_persistence() -> bool:
 		and bool(loaded.get("loaded", false))
 		and restored.get_cycle_count() == 2
 		and restored.get_cycle_names("res://scripts/player.gatepp") == PackedStringArray(["player_cycle", "regen_cycle"])
-		and restored.get_source_path("regen_cycle") == "res://scripts/player.gatepp"
 		and restored.get_cycle_names("res://scripts/player_parts.gatepp") == PackedStringArray(["regen_cycle"])
 		and restored.get_source_path("regen_cycle") == "res://scripts/player_parts.gatepp"
 		and restored.get_registered_files() == PackedStringArray([uid])
