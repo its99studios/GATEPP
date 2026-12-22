@@ -307,6 +307,10 @@ static func _is_type_expression(value: String) -> bool:
 			if depth <= 0 or expecting_identifier:
 				return false
 			expecting_identifier = true
+		elif character == ":":
+			if depth <= 0 or expecting_identifier:
+				return false
+			expecting_identifier = true
 		elif character == "?":
 			if expecting_identifier or index != value.length() - 1:
 				return false
