@@ -95,6 +95,8 @@ func _test_parses_intervals() -> bool:
 		"normalizes seconds and hz declarations to intervals",
 		bool(seconds.get("success", false))
 		and bool(frequency.get("success", false))
+		and seconds_declarations.size() == 1
+		and frequency_declarations.size() == 1
 		and is_equal_approx(float(seconds_declarations[0]["interval"]), 0.1)
 		and is_equal_approx(float(frequency_declarations[0]["interval"]), 0.05)
 	)
