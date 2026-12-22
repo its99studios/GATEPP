@@ -17,6 +17,7 @@ const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/pa
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
+const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
@@ -63,6 +64,13 @@ static func of_text(
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	origins = Builder._remap_line_origins(source, bigint_output, origins)
 	source = bigint_output
+
+	var node_reference_result: Dictionary = NodeReferenceShorthandConverter.convert(source)
+	if not _succeeded(node_reference_result):
+		return _one_diagnostic(node_reference_result, source_path, origins, "node-reference-shorthand")
+	var node_reference_output := String(node_reference_result.get("output", source))
+	origins = Builder._remap_line_origins(source, node_reference_output, origins)
+	source = node_reference_output
 
 	var result: Dictionary = ExplicitConverter.convert(source)
 	if not _succeeded(result):
