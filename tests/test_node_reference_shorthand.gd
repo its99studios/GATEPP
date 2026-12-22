@@ -5,7 +5,7 @@ const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_conver
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const TEST_SOURCE := "res://tests/node_reference_shorthand_fixture.gatepp"
-const TEST_OUTPUT := "res://tests/gatepp_build/node_reference_shorthand_fixture.gate"
+const TEST_OUTPUT := "res://gatepp_build/tests/node_reference_shorthand_fixture.gate"
 
 
 func _initialize() -> void:
