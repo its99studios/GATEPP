@@ -28,6 +28,7 @@ const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/mul
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
+const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 
 
@@ -101,6 +102,10 @@ static func of_text(
 	if not _succeeded(result):
 		return _one_diagnostic(result, source_path, origins, "tick-function")
 	converted = String(result.get("output", source))
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	converted = TickCycleApiConverter.convert(source)
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
 
