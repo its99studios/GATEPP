@@ -2,6 +2,7 @@ extends SceneTree
 
 const Converter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const TEST_SOURCE := "res://tests/node_reference_shorthand_fixture.gatepp"
@@ -19,6 +20,7 @@ func _run() -> void:
 	failures += int(not _test_nested_path_and_multiple_references())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_invalid_arguments())
+	failures += int(not _test_diagnostics())
 	failures += int(not _test_explicit_file_requires_type())
 	failures += int(not _test_builder_pipeline())
 	_cleanup()
@@ -65,6 +67,15 @@ func _test_invalid_arguments() -> bool:
 	return _report(
 		"rejects invalid argument counts with a line number",
 		not bool(result.success) and int(result.line) == 1
+	)
+
+
+func _test_diagnostics() -> bool:
+	var results := Diagnostics.of_text("$(sprite)", TEST_SOURCE)
+	return _report(
+		"diagnostics report malformed shorthand",
+		results.size() == 1
+		and String(results[0].get("code", "")) == "GATEPP_NODE_REFERENCE_SHORTHAND"
 	)
 
 
