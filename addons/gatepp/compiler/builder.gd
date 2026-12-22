@@ -39,6 +39,27 @@ static func find_gatepp_files(root: String) -> PackedStringArray:
 	return files
 
 
+static func _build_source_index(files: PackedStringArray) -> Dictionary:
+	var source_index := {
+		"files": files,
+		"texts": {},
+		"declarations": {},
+		"classes": {}
+	}
+	for source_path in files:
+		var source_text := FileAccess.get_file_as_string(source_path)
+		source_index["texts"][source_path] = source_text
+		var declarations := _read_multi_declarations(source_text)
+		source_index["declarations"][source_path] = declarations
+		var class_name_value := String(declarations.get("class_name", ""))
+		if class_name_value.is_empty():
+			continue
+		if not source_index["classes"].has(class_name_value):
+			source_index["classes"][class_name_value] = PackedStringArray()
+		source_index["classes"][class_name_value].append(source_path)
+	return source_index
+
+
 static func _find_gatepp_files(
 	directory: String,
 	files: PackedStringArray,
@@ -87,12 +108,12 @@ static func resolve_source_path(path_or_uid: String) -> String:
 	return path_or_uid
 
 
-static func get_output_path(source_path: String, project_root: String) -> String:
+static func get_output_path(source_path: String, project_root: String, source_index: Dictionary = {}) -> String:
 	var resolved_source := resolve_source_path(source_path)
 	if resolved_source.is_empty():
 		return ""
 
-	var group := _get_multi_group(resolved_source, project_root)
+	var group := _get_multi_group(resolved_source, project_root, {}, source_index)
 	if not bool(group.get("success", false)):
 		return ""
 	var output_source := String(group.get("primary", resolved_source))
@@ -100,12 +121,17 @@ static func get_output_path(source_path: String, project_root: String) -> String
 	return _output_path_from_relative(relative_path, project_root)
 
 
-static func _get_multi_group(source_path: String, project_root: String, overlays: Dictionary = {}) -> Dictionary:
-	var source_text := _source_text(source_path, overlays)
+static func _get_multi_group(
+	source_path: String,
+	project_root: String,
+	overlays: Dictionary = {},
+	source_index: Dictionary = {}
+) -> Dictionary:
+	var source_text := String(source_index.get("texts", {}).get(source_path, _source_text(source_path, overlays)))
 	if source_text.is_empty() and not overlays.has(source_path) and not FileAccess.file_exists(source_path):
 		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
 
-	var source_info := _read_multi_declarations(source_text)
+	var source_info: Dictionary = source_index.get("declarations", {}).get(source_path, _read_multi_declarations(source_text))
 	var class_name_value := String(source_info.get("class_name", ""))
 	var source_has_multi := bool(source_info.get("has_multi", false))
 	if class_name_value.is_empty():
@@ -113,16 +139,16 @@ static func _get_multi_group(source_path: String, project_root: String, overlays
 			return {"success": false, "error": "@multi requires a class_name declaration: %s" % source_path}
 		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
 
-	var matching_files := PackedStringArray()
+	var matching_files: PackedStringArray = source_index.get("classes", {}).get(class_name_value, PackedStringArray())
 	var declarations: Dictionary = {}
-	for candidate in find_gatepp_files(project_root):
-		var candidate_text := _source_text(candidate, overlays)
-		if candidate_text.is_empty() and not overlays.has(candidate) and not FileAccess.file_exists(candidate):
-			continue
-		var info := _read_multi_declarations(candidate_text)
-		if String(info.get("class_name", "")) == class_name_value:
-			matching_files.append(candidate)
-			declarations[candidate] = info
+	for candidate in matching_files:
+		var info: Dictionary = source_index.get("declarations", {}).get(candidate, {})
+		if info.is_empty():
+			var candidate_text := _source_text(candidate, overlays)
+			if candidate_text.is_empty() and not overlays.has(candidate) and not FileAccess.file_exists(candidate):
+				continue
+			info = _read_multi_declarations(candidate_text)
+		declarations[candidate] = info
 
 	var primary_files := PackedStringArray()
 	for candidate in matching_files:
@@ -197,8 +223,13 @@ static func _read_multi_declarations(source: String) -> Dictionary:
 	}
 
 
-static func _get_build_source(source_path: String, project_root: String, overlays: Dictionary = {}) -> Dictionary:
-	var group := _get_multi_group(source_path, project_root, overlays)
+static func _get_build_source(
+	source_path: String,
+	project_root: String,
+	overlays: Dictionary = {},
+	source_index: Dictionary = {}
+) -> Dictionary:
+	var group := _get_multi_group(source_path, project_root, overlays, source_index)
 	if not bool(group.get("success", false)):
 		return group
 	if not bool(group.get("is_multi", false)):
@@ -268,7 +299,8 @@ static func ensure_output_directory(output_path: String) -> Error:
 static func build_file(
 	source_path: String,
 	project_root: String = "res://",
-	report_errors: bool = true
+	report_errors: bool = true,
+	source_index: Dictionary = {}
 ) -> Error:
 	var resolved_source := resolve_source_path(source_path)
 	if resolved_source.is_empty():
@@ -281,7 +313,7 @@ static func build_file(
 			push_error("GATE++: Source file must use the .gatepp extension: %s" % resolved_source)
 		return ERR_INVALID_PARAMETER
 
-	var build_source := _get_build_source(resolved_source, project_root)
+	var build_source := _get_build_source(resolved_source, project_root, {}, source_index)
 	if not bool(build_source.get("success", false)):
 		if report_errors:
 			push_error("GATE++: %s" % String(build_source.get("error", "Could not prepare source.")))
@@ -524,6 +556,7 @@ static func _preserve_renamed_uids(
 
 static func build_all(project_root: String = "res://", report_errors: bool = true) -> Dictionary:
 	var files := find_gatepp_files(project_root)
+	var source_index := _build_source_index(files)
 	var previous_hashes := _load_cache(project_root)
 	_preserve_renamed_uids(files, previous_hashes, project_root)
 	var current_hashes: Dictionary = {
@@ -541,7 +574,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			failed.append(source_path)
 			continue
 
-		var group := _get_multi_group(source_path, project_root)
+		var group := _get_multi_group(source_path, project_root, {}, source_index)
 		if not bool(group.get("success", false)):
 			failed.append(source_path)
 			if report_errors:
@@ -581,7 +614,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				current_hashes[group_cache_key] = group_membership_hash
 			continue
 
-		var error := build_file(primary, project_root, report_errors)
+		var error := build_file(primary, project_root, report_errors, source_index)
 		if error == OK:
 			for member in group_files:
 				var member_relative := _relative_source_path(member, project_root)
@@ -619,6 +652,8 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 		"unchanged": unchanged,
 		"failed": failed,
 		"removed": removed_paths,
+		"files": files,
+		"source_index": source_index,
 		"success": failed.is_empty()
 }
 
