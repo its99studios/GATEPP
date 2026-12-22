@@ -9,7 +9,7 @@ static func expand(
 	overlays: Dictionary = {},
 	source_origins: Array = []
 ) -> Dictionary:
-	var dependencies := PackedStringArray()
+	var dependencies: Array[String] = []
 	var expanded := _expand_file(source, source_path, overlays, PackedStringArray(), dependencies, source_origins)
 	if not bool(expanded.get("success", false)):
 		return expanded
@@ -26,7 +26,7 @@ static func _expand_file(
 	source_path: String,
 	overlays: Dictionary,
 	stack: PackedStringArray,
-	dependencies: PackedStringArray,
+	dependencies: Array[String],
 	source_origins: Array = []
 ) -> Dictionary:
 	var normalized_path := source_path.simplify_path()
