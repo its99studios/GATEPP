@@ -89,7 +89,7 @@ func ordinary_function() -> void:
 
 	print(tick_length(@"rust_cycle"))	# Outputs the tick's length in seconds (0.1)
 
- print(total_ticks(@"farming_cycle")) # Outputs the total ticks of a cycle
+	print(total_ticks(@"farming_cycle"))	# Outputs the total ticks of a cycle
 	
 	give_tick_signal()	# Emits "function" tick signal for all non-tick functions
 
@@ -363,7 +363,51 @@ var icon: Texture2D = load("uid://67676767")
 var currency: PackedScene = ^uid://67676767
 var icon: Texture2D = uid://67676767
 ```
-preload(`UID`) and load(`UID`) can be shortened to ^`UID` and `UID` while providing the same functionality.
+`preload(UID)` and `load(UID)` can be shortened to `^UID` and `UID` while providing the same functionality.
+
+## Node Reference Shorthand
+```GDScript
+# GATE/GDScript
+@onready var sprite := $Sprite	# Infers Node
+@onready var sprite: AnimatedSprite2D = $Sprite
+
+# GATE++
+$(sprite, Sprite)	# Uses the node's class
+$(sprite, Sprite, AnimatedSprite2D)	# Declaring type required in @explicit
+```
+
+`$(variable, node_path, node_type)` is a shorthand for `@onready var variable: node_type = node_path`.
+
+## Grouped Variable Declaration
+```GDScript
+# GATE/GDScript
+var walk_speed: float = 60.0
+var run_speed: float = 180.0
+var gravity: float = 2500.0
+var friction: float = 0.97
+var throw_strength: float = PI
+
+var bool is_dead = false
+var is_sleeping: bool = false
+var is_passive := false
+
+# GATE++
+var float(
+    walk_speed: 60.0,
+    run_speed: 180.0,
+    gravity: 2500.0,
+    friction: 0.97,
+    throw_strength: PI
+)
+
+# This group's variables start with "is_"
+var "is_" bool(
+	dead, sleeping: false,
+	passive: true
+)
+```
+
+Variables declarations can be grouped by type and prefixes can be defined. Inside the declaration group, variables with the same value can be grouped.
 
 # Tests
 
