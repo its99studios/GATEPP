@@ -19,13 +19,17 @@ func _get_resource_uid(_path: String) -> int:
 
 
 func _handles_type(type: StringName) -> bool:
-	return Registry.is_active() and type in [
+	if Engine.is_editor_hint() and not Registry.is_active():
+		return false
+	return type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
 	]
 
 
 func _recognize_path(path: String, type: StringName) -> bool:
-	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
+	if path.get_extension().to_lower() != "gatepp":
+		return false
+	if Engine.is_editor_hint() and not Registry.is_active():
 		return false
 
 	# The FileSystem dock opens resources without requesting a specific type.
@@ -40,7 +44,9 @@ func _recognize_path(path: String, type: StringName) -> bool:
 
 
 func _get_resource_type(path: String) -> String:
-	if not Registry.is_active() or path.get_extension().to_lower() != "gatepp":
+	if path.get_extension().to_lower() != "gatepp":
+		return ""
+	if Engine.is_editor_hint() and not Registry.is_active():
 		return ""
 
 	# In the editor, identify the editable source with its own script-language
@@ -56,7 +62,7 @@ func _get_resource_type(path: String) -> String:
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
-	if not Registry.is_active():
+	if Engine.is_editor_hint() and not Registry.is_active():
 		return ERR_UNAVAILABLE
 
 	var compiled_script_path := _compiled_script_path(path)
