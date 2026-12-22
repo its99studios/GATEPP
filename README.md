@@ -2,6 +2,12 @@
 
 ![GATE++ Logo](gatepp_logo.svg)
 
+# GATE++
+ 
+GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a superset of [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html) for Godot. GATE++ transpiles `.gatepp` files into GATE-compatible `.gate` files, so **GATE is needed for GATE++ to work.** All valid GDScript and GATE code is valid GATE++.
+
+*GATE++ supports Godot 4.8+*
+
 ## Table of Contents
 
 - [Installation](#installation)
@@ -27,12 +33,6 @@
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
 - [Tests](#tests)
-
-# GATE++
- 
-GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a superset of [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html) for Godot. GATE++ transpiles `.gatepp` files into GATE-compatible `.gate` files, so **GATE is needed for GATE++ to work.** All valid GDScript and GATE code is valid GATE++.
-
-*GATE++ supports Godot 4.8+*
 
 # Installation
 Download GATEPP.zip from a [GitHub release](https://github.com/its99studios/GATEPP/releases) or copy `addons/gatepp` and `addons/gate` into your Godot project. **GATE++ comes shipped with GATE, so installing GATE separately is not required.** You can enable GATE++ in *Project Settings -> Plugins*.
