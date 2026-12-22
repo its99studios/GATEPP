@@ -17,8 +17,8 @@ func _run() -> void:
 	failures += int(not _expect_tick_metadata())
 	failures += int(not _expect(
 		"ignores tick-like text inside multiline strings",
-		'var doc = """\\ntick void fake(delta: float):\\n\\tpass\\n"""\\ntick void real(delta: float):\\n\\tpass',
-		'var doc = """\\ntick void fake(delta: float):\\n\\tpass\\n"""\\nfunc _tick_real(delta: float) -> void:\\n\\tpass'
+		'var doc = """\ntick void fake(delta: float):\n\tpass\n"""\ntick void real(delta: float):\n\tpass',
+		'var doc = """\ntick void fake(delta: float):\n\tpass\n"""\nfunc _tick_real(delta: float) -> void:\n\tpass'
 	))
 	failures += int(not _expect(
 		"maps process tick to the Node process callback",
