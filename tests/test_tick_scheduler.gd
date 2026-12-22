@@ -48,6 +48,15 @@ func _run() -> void:
 
 	scheduler.call("reset_tick_cycle", &"test_cycle")
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 0, "reset clears shared tick count"))
+
+	scheduler.call("pause_cycle", &"test_cycle")
+	scheduler.call("_process", 0.05)
+	scheduler.call("restart_cycle", &"test_cycle")
+	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 0, "restart clears shared tick count"))
+	scheduler.call("_process", 0.05)
+	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 0, "restart clears elapsed time"))
+	scheduler.call("_process", 0.05)
+	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 1, "restart unpauses the cycle and starts a fresh interval"))
 	scheduler.queue_free()
 	if failures == 0:
 		print("GATE++ tick scheduler: all tests passed.")
