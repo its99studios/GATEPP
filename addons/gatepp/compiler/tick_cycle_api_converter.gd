@@ -9,7 +9,8 @@ const API_FUNCTIONS := [
 	"tick_length",
 	"pause_cycle",
 	"unpause_cycle",
-	"reset_tick_cycle"
+	"reset_tick_cycle",
+	"restart_cycle"
 ]
 
 
