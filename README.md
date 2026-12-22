@@ -79,8 +79,9 @@ tick process(_delta: float) -> void:	# Same as func _process(_delta: float) -> v
 	if in_menu:
 		pause_cycle(@"farming_cycle")
 	else:
+		reset_tick_cycle(@"farming_cycle")
 		unpause_cycle(@"farming_cycle")
-		restart__cycle(@"rust_cycle")
+		restart_cycle(@"rust_cycle")	# Resets and unpauses
 tick physics_process(_delta: float) -> void:	# Same as func _physics_process(_delta: float) -> void:
 	pass
 
