@@ -73,11 +73,13 @@ tick void farming_cycle(_delta: float):	# Runs on every tick of "farming_cycle"
 
 	if randf() > 0.5:
 		give_tick_signal()	# Emits signal for "farming_cycle"
+		give_tick_signal()	# Tick signals emitted on the same tick get queued for the next tick
 
 tick process(_delta: float) -> void:	# Same as func _process(_delta: float) -> void:
 	# Pause unpause, and reset tick cycles
 	if in_menu:
 		pause_cycle(@"farming_cycle")
+		reset_queue(@"farming_cycle")
 	else:
 		reset_tick_cycle(@"farming_cycle")
 		unpause_cycle(@"farming_cycle")
