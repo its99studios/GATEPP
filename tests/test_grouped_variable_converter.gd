@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Converter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
+const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
 
 func _initialize() -> void:
@@ -40,6 +41,12 @@ func _run() -> void:
 		"var first: int = 1\nvar second: int = 2 # stats"
 	))
 	failures += int(not _expect(
+		"does not mistake ordinary function calls for grouped declarations",
+		"var result = calculate(1, 2)\nvar target = get_target()",
+		"var result = calculate(1, 2)\nvar target = get_target()"
+	))
+	failures += int(not _test_diagnostics())
+	failures += int(not _expect(
 		"ignores strings and comments",
 		"var text = \"var float(fake: 1)\" # var int(comment: 2)\nvar int(real: 3)",
 		"var text = \"var float(fake: 1)\" # var int(comment: 2)\nvar real: int = 3"
@@ -67,6 +74,15 @@ func _run() -> void:
 	else:
 		push_error("GATE++ grouped variable declarations: %d test(s) failed." % failures)
 		quit(1)
+
+
+
+func _test_diagnostics() -> bool:
+	var result := Diagnostics.of_text("var int(invalid-name: 1)", "res://grouped_test.gatepp")
+	return _report(
+		"reports malformed grouped declarations through shared diagnostics",
+		result.size() == 1 and String(result[0].get("code", "")) == "GATEPP_GROUPED_VARIABLE"
+	)
 
 
 func _expect(test_name: String, source: String, expected: String) -> bool:
