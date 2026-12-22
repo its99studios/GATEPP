@@ -80,7 +80,7 @@ tick process(_delta: float) -> void:	# Same as func _process(_delta: float) -> v
 		pause_cycle(@"farming_cycle")
 	else:
 		unpause_cycle(@"farming_cycle")
-		restart_cycle(@"rust_cycle")
+		restart_tick_cycle(@"rust_cycle")
 tick physics_process(_delta: float) -> void:	# Same as func _physics_process(_delta: float) -> void:
 	pass
 
