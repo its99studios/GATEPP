@@ -336,15 +336,15 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	if manifest_directory_error != OK:
 		push_error("GATE++: Could not create the tick-cycle runtime manifest directory.")
 		return
-	var manifest_content := JSON.stringify({"version": 1, "cycles": runtime_declarations}, "\\t")
-	if FileAccess.file_exists(TICK_CYCLE_RUNTIME_MANIFEST_PATH) \\
-	and FileAccess.get_file_as_string(TICK_CYCLE_RUNTIME_MANIFEST_PATH) == manifest_content:
-		return
+	var manifest_content := JSON.stringify({"version": 1, "cycles": runtime_declarations}, "\t")
+	if FileAccess.file_exists(TICK_CYCLE_RUNTIME_MANIFEST_PATH):
+		if FileAccess.get_file_as_string(TICK_CYCLE_RUNTIME_MANIFEST_PATH) == manifest_content:
+			return
 	var manifest_file := FileAccess.open(TICK_CYCLE_RUNTIME_MANIFEST_PATH, FileAccess.WRITE)
 	if manifest_file == null:
 		push_error("GATE++: Could not write the tick-cycle runtime manifest.")
 		return
-	manifest_file.store_string(JSON.stringify({"version": 1, "cycles": runtime_declarations}, "\t"))
+	manifest_file.store_string(manifest_content)
 	manifest_file.close()
 
 
