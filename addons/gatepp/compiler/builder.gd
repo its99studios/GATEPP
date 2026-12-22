@@ -556,7 +556,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			continue
 		processed_groups[primary] = true
 
-		var group_unchanged := previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION
+		var group_unchanged: bool = previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION
 		var group_relatives := PackedStringArray()
 		for member in group_files:
 			group_relatives.append(_relative_source_path(member, project_root))
