@@ -76,10 +76,13 @@ static func convert(source: String) -> String:
 			next_index += 1
 		if next_index >= source.length() or source[next_index] != "(":
 			continue
+		var scheduler_method := identifier
+		if identifier == "tick_length" and prefix.ends_with("await"):
+			scheduler_method = "wait_tick_length"
 		edits.append({
 			"start": identifier_start,
 			"length": identifier.length(),
-			"text": "GATEPPTickScheduler." + identifier
+			"text": "GATEPPTickScheduler." + scheduler_method
 		})
 
 	edits.sort_custom(
