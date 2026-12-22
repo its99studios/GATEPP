@@ -1,0 +1,221 @@
+extends Control
+
+@tick_cycle(0.25, "fast")
+@tick_cycle(1hz, "slow")
+
+@onready var _probe_a: Node = $ProbeA
+@onready var _probe_b: Node = $ProbeB
+
+var _fast_ticks := 0
+var _slow_ticks := 0
+var _fast_signals := 0
+var _slow_signals := 0
+var _function_signals := 0
+var _queue_burst_requested := false
+
+var _status_label: Label
+var _fast_label: Label
+var _slow_label: Label
+var _probe_label: Label
+var _signal_label: Label
+
+
+func _ready() -> void:
+	_build_interface()
+	_refresh_display()
+
+
+func _process(_delta: float) -> void:
+	_refresh_display()
+
+
+func _build_interface() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	margin.add_child(layout)
+
+	var title := Label.new()
+	title.text = "GATE++ Custom Tick Cycles"
+	title.add_theme_font_size_override("font_size", 26)
+	layout.add_child(title)
+
+	var description := Label.new()
+	description.text = "Live runtime test — fast: 4 Hz  |  slow: 1 Hz"
+	layout.add_child(description)
+
+	_fast_label = _make_label()
+	layout.add_child(_fast_label)
+	_slow_label = _make_label()
+	layout.add_child(_slow_label)
+	_probe_label = _make_label()
+	layout.add_child(_probe_label)
+	_signal_label = _make_label()
+	layout.add_child(_signal_label)
+
+	_add_separator(layout)
+	_add_heading(layout, "Cycle controls")
+	_add_button_row(layout, [
+		["Pause fast", Callable(self, "_pause_fast")],
+		["Resume fast", Callable(self, "_resume_fast")],
+		["Reset fast", Callable(self, "_reset_fast")],
+		["Restart fast", Callable(self, "_restart_fast")]
+	])
+	_add_button_row(layout, [
+		["Pause slow", Callable(self, "_pause_slow")],
+		["Resume slow", Callable(self, "_resume_slow")],
+		["Reset slow", Callable(self, "_reset_slow")],
+		["Restart slow", Callable(self, "_restart_slow")]
+	])
+
+	_add_separator(layout)
+	_add_heading(layout, "Tick-signal tests")
+	_add_button_row(layout, [
+		["Call outside tick", Callable(self, "_send_immediate_signal")],
+		["Clear fast queue", Callable(self, "_clear_fast_queue")],
+		["Clear slow queue", Callable(self, "_clear_slow_queue")],
+		["Queue 65 signals", Callable(self, "_request_queue_burst")]
+	])
+
+	_status_label = _make_label()
+	layout.add_child(_status_label)
+
+	var note := Label.new()
+	note.text = "Queued signals drain one per matching tick. The 65-signal test should produce a TICK OVERFLOW warning when the queue limit is 64."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(note)
+
+
+func _make_label() -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 16)
+	return label
+
+
+func _add_heading(parent: VBoxContainer, text_value: String) -> void:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", 19)
+	parent.add_child(label)
+
+
+func _add_separator(parent: VBoxContainer) -> void:
+	parent.add_child(HSeparator.new())
+
+
+func _add_button_row(parent: VBoxContainer, entries: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	for entry in entries:
+		var button := Button.new()
+		button.text = String(entry[0])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(entry[1])
+		row.add_child(button)
+
+
+func _refresh_display() -> void:
+	if _fast_label == null:
+		return
+	_fast_label.text = "FAST  |  ticks: %d  |  interval: %.3f s  |  scheduler: %d" % [
+			_fast_ticks, tick_length(@"fast"), total_ticks(@"fast")
+		]
+	_slow_label.text = "SLOW  |  ticks: %d  |  interval: %.3f s  |  scheduler: %d" % [
+			_slow_ticks, tick_length(@"slow"), total_ticks(@"slow")
+		]
+	_probe_label.text = "Probe A: fast %d / slow %d     Probe B: fast %d / slow %d" % [
+			_probe_a.fast_ticks, _probe_a.slow_ticks,
+			_probe_b.fast_ticks, _probe_b.slow_ticks
+		]
+	_signal_label.text = "Root queued callbacks: fast %d / slow %d  |  Probe A: fast %d / slow %d  |  Probe B: fast %d / slow %d" % [
+			_fast_signals, _slow_signals,
+			_probe_a.fast_signals, _probe_a.slow_signals,
+			_probe_b.fast_signals, _probe_b.slow_signals
+		]
+	_status_label.text = "Immediate _on_function() calls: %d  |  Queue burst: %s" % [
+			_function_signals, "pending" if _queue_burst_requested else "idle"
+		]
+
+
+tick void fast(delta: float):
+	_fast_ticks += 1
+	if _queue_burst_requested:
+		_queue_burst_requested = false
+		for index in range(65):
+			give_tick_signal()
+	elif _fast_ticks % 3 == 0:
+		give_tick_signal()
+
+
+tick void slow(delta: float):
+	_slow_ticks += 1
+	if _slow_ticks % 2 == 0:
+		give_tick_signal()
+
+
+func _on_fast() -> void:
+	_fast_signals += 1
+
+
+func _on_slow() -> void:
+	_slow_signals += 1
+
+
+func _on_function() -> void:
+	_function_signals += 1
+
+
+func _pause_fast() -> void:
+	pause_cycle(@"fast")
+
+
+func _resume_fast() -> void:
+	unpause_cycle(@"fast")
+
+
+func _reset_fast() -> void:
+	reset_tick_cycle(@"fast")
+
+
+func _restart_fast() -> void:
+	restart_cycle(@"fast")
+
+
+func _pause_slow() -> void:
+	pause_cycle(@"slow")
+
+
+func _resume_slow() -> void:
+	unpause_cycle(@"slow")
+
+
+func _reset_slow() -> void:
+	reset_tick_cycle(@"slow")
+
+
+func _restart_slow() -> void:
+	restart_cycle(@"slow")
+
+
+func _send_immediate_signal() -> void:
+	give_tick_signal()
+
+
+func _clear_fast_queue() -> void:
+	reset_queue(@"fast")
+
+
+func _clear_slow_queue() -> void:
+	reset_queue(@"slow")
+
+
+func _request_queue_burst() -> void:
+	_queue_burst_requested = true
