@@ -75,6 +75,10 @@ static func convert(source: String) -> Dictionary:
 		})
 		cursor = closing + 1
 
+	edits.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a.start) > int(b.start)
+	)
 	var output := source
 	for edit in edits:
 		output = output.substr(0, int(edit.start)) + String(edit.text) + output.substr(int(edit.end))
