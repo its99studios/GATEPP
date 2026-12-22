@@ -79,7 +79,7 @@ static func _is_variable_declaration(line: String) -> bool:
 
 
 static func _has_explicit_type(line: String) -> bool:
-	var code := _without_access_modifier(_without_comment(line)).strip_edges()
+	var code := _without_leading_annotations(_without_access_modifier(_without_comment(line)).strip_edges())
 	if code.begins_with("var ") or code.begins_with("let "):
 		if code.contains(":="):
 			return false
