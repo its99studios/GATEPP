@@ -5,6 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
+const BUILD_PIPELINE_VERSION := "2"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -514,7 +515,9 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 	var files := find_gatepp_files(project_root)
 	var previous_hashes := _load_cache(project_root)
 	_preserve_renamed_uids(files, previous_hashes, project_root)
-	var current_hashes: Dictionary = {}
+	var current_hashes: Dictionary = {
+		"__pipeline_version__": BUILD_PIPELINE_VERSION
+	}
 	var built := PackedStringArray()
 	var unchanged := PackedStringArray()
 	var failed := PackedStringArray()
@@ -542,7 +545,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			continue
 		processed_groups[primary] = true
 
-		var group_unchanged := true
+		var group_unchanged := previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION
 		var group_relatives := PackedStringArray()
 		for member in group_files:
 			group_relatives.append(_relative_source_path(member, project_root))
