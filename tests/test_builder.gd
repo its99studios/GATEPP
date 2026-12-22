@@ -20,6 +20,7 @@ func _run() -> void:
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
+	failures += int(not _test_door_header_build())
 	failures += int(not _test_source_map_plain_lines())
 	failures += int(not _test_source_map_autoinit_helpers())
 	failures += int(not _test_source_map_multi_contributors())
@@ -588,6 +589,33 @@ func _report(test_name: String, passed: bool) -> bool:
 		push_error("FAIL: %s" % test_name)
 
 	return passed
+
+
+
+func _test_door_header_build() -> bool:
+	_write("headers/currencies.door", "const COPPEN = 10\\nconst ORO = 20")
+	_write(
+		"door_header_consumer.gatepp",
+		"extends Node\\ninclude \\"headers/currencies.door\\"\\nvar price = COPPEN"
+	)
+	var source_path := TEST_ROOT.path_join("door_header_consumer.gatepp")
+	var output_path := TEST_ROOT.path_join("gatepp_build/door_header_consumer.gate")
+	var error := Builder.build_file(source_path, TEST_ROOT, false)
+	var output := _read(output_path)
+	var map_data := _read_map(output_path + ".map")
+	var header_is_mapped := false
+	for origin in map_data.get("lines", []):
+		if origin is Dictionary and origin.get("source") == TEST_ROOT.path_join("headers/currencies.door"):
+			header_is_mapped = true
+	return _report(
+		"Door Headers compile into the including GATE++ source and appear in source maps",
+		error == OK
+		and output.contains("const COPPEN = 10")
+		and output.contains("const ORO = 20")
+		and output.contains("var price")
+		and map_data.get("sources", []).size() == 2
+		and header_is_mapped
+	)
 
 
 func _test_source_map_plain_lines() -> bool:
