@@ -1,0 +1,68 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _expect(
+		"converts a void tick function",
+		"tick void farming_cycle(delta: float):\n\tpass",
+		"func _tick_farming_cycle(delta: float) -> void:\n\tpass"
+	))
+	failures += int(not _expect(
+		"accepts _delta",
+		"tick void process_cycle(_delta: float):\n\tpass",
+		"func _tick_process_cycle(_delta: float) -> void:\n\tpass"
+	))
+	failures += int(not _expect(
+		"preserves indentation and multiline parameters",
+		"class Inner:\n\t tick int cycle(\n\t\tdelta: float\n\t):\n\t\tpass",
+		"class Inner:\n\t func _tick_cycle(\n\t\tdelta: float\n\t) -> int:\n\t\tpass"
+	))
+	failures += int(not _expect_failure(
+		"rejects missing delta",
+		"tick void cycle():\n\tpass"
+	))
+	failures += int(not _expect_failure(
+		"rejects additional parameters",
+		"tick void cycle(delta: float, amount: int):\n\tpass"
+	))
+	failures += int(not _expect_failure(
+		"rejects a non-float delta",
+		"tick void cycle(delta: int):\n\tpass"
+	))
+	failures += int(not _expect_failure(
+		"rejects a defaulted delta",
+		"tick void cycle(delta: float = 0.0):\n\tpass"
+	))
+
+	if failures == 0:
+		print("GATE++ tick function converter: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ tick function converter: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _expect(description: String, source: String, expected: String) -> bool:
+	var result: Dictionary = Converter.convert(source)
+	var passed := bool(result.get("success", false)) and String(result.get("output", "")) == expected
+	return _report(description, passed, String(result.get("output", "")), expected)
+
+
+func _expect_failure(description: String, source: String) -> bool:
+	var result: Dictionary = Converter.convert(source)
+	return _report(description, not bool(result.get("success", false)), String(result.get("message", "")), "failure")
+
+
+func _report(description: String, passed: bool, actual: String = "", expected: String = "") -> bool:
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: %s\nExpected: %s\nActual: %s" % [description, expected, actual])
+	return passed
