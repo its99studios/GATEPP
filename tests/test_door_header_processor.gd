@@ -1,0 +1,148 @@
+extends SceneTree
+
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+
+const TEST_ROOT := "res://tests/.door_header_processor_test"
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+	var passed := true
+	passed = _test_expansion_and_origins() and passed
+	passed = _test_nested_headers() and passed
+	passed = _test_rejects_extends_and_class_name() and passed
+	passed = _test_missing_and_circular_headers() and passed
+	_remove_test_directory()
+	if passed:
+		print("GATE++: Door Header tests passed.")
+		quit(0)
+	else:
+		quit(1)
+
+
+func _test_expansion_and_origins() -> bool:
+	_write("currencies.door", "const COPPEN = 10\nconst ORO = 20")
+	var source_path := TEST_ROOT.path_join("shop.gatepp")
+	var source := "extends Node\ninclude \"currencies.door\"\nfunc purchase():\n\treturn COPPEN"
+	var result: Dictionary = DoorHeaderProcessor.expand(source, source_path)
+	var lines := String(result.get("output", "")).split("\n", true)
+	var origins: Array = result.get("line_origins", [])
+	var valid := (
+		bool(result.get("success", false))
+		and lines.size() == 4
+		and lines[0] == "extends Node"
+		and lines[1] == "const COPPEN = 10"
+		and lines[2] == "const ORO = 20"
+		and lines[3] == "func purchase():"
+		and origins.size() == lines.size()
+		and origins[1].get("source") == TEST_ROOT.path_join("currencies.door")
+		and origins[1].get("line") == 1
+	)
+	return _report("expands a header at the include location and preserves source origins", valid)
+
+
+func _test_nested_headers() -> bool:
+	_write("nested/inner.door", "const INNER = 1")
+	_write("nested/outer.door", "include \"inner.door\"\nconst OUTER = 2")
+	var source_path := TEST_ROOT.path_join("nested_main.gatepp")
+	var result: Dictionary = DoorHeaderProcessor.expand(
+		"include \"nested/outer.door\"",
+		source_path
+	)
+	var output := String(result.get("output", ""))
+	var dependencies: PackedStringArray = result.get("dependencies", PackedStringArray())
+	return _report(
+		"supports nested relative includes and tracks dependencies",
+		bool(result.get("success", false))
+		and output == "const INNER = 1\nconst OUTER = 2"
+		and dependencies.has(TEST_ROOT.path_join("nested/outer.door"))
+		and dependencies.has(TEST_ROOT.path_join("nested/inner.door"))
+	)
+
+
+func _test_rejects_extends_and_class_name() -> bool:
+	_write("invalid_extends.door", "extends Node")
+	_write("invalid_class.door", "class_name InvalidHeader")
+	var extends_result: Dictionary = DoorHeaderProcessor.expand(
+		"include \"invalid_extends.door\"",
+		TEST_ROOT.path_join("main.gatepp")
+	)
+	var class_result: Dictionary = DoorHeaderProcessor.expand(
+		"include \"invalid_class.door\"",
+		TEST_ROOT.path_join("main.gatepp")
+	)
+	return _report(
+		"rejects extends and class_name in Door Headers",
+		not bool(extends_result.get("success", false))
+		and not bool(class_result.get("success", false))
+		and String(extends_result.get("message", "")).contains("cannot declare")
+		and String(class_result.get("message", "")).contains("cannot declare")
+	)
+
+
+func _test_missing_and_circular_headers() -> bool:
+	var missing := DoorHeaderProcessor.expand(
+		"include \"missing.door\"",
+		TEST_ROOT.path_join("main.gatepp")
+	)
+	_write("cycle_a.door", "include \"cycle_b.door\"")
+	_write("cycle_b.door", "include \"cycle_a.door\"")
+	var circular := DoorHeaderProcessor.expand(
+		"include \"cycle_a.door\"",
+		TEST_ROOT.path_join("main.gatepp")
+	)
+	return _report(
+		"reports missing and circular Door Headers",
+		not bool(missing.get("success", false))
+		and not bool(circular.get("success", false))
+		and String(missing.get("message", "")).contains("not found")
+		and String(circular.get("message", "")).contains("Circular")
+	)
+
+
+func _write(relative_path: String, content: String) -> void:
+	var path := TEST_ROOT.path_join(relative_path)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write test file: %s" % path)
+		return
+	file.store_string(content)
+	file.close()
+
+
+func _remove_test_directory() -> void:
+	var absolute := ProjectSettings.globalize_path(TEST_ROOT)
+	if not DirAccess.dir_exists_absolute(absolute):
+		return
+	_remove_directory_contents(absolute)
+	DirAccess.remove_absolute(absolute)
+
+
+func _remove_directory_contents(directory: String) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while not entry.is_empty():
+		var path := directory.path_join(entry)
+		if dir.current_is_dir():
+			_remove_directory_contents(path)
+			DirAccess.remove_absolute(path)
+		else:
+			DirAccess.remove_absolute(path)
+		entry = dir.get_next()
+	dir.list_dir_end()
+
+
+func _report(test_name: String, success: bool) -> bool:
+	if success:
+		print("PASS: ", test_name)
+	else:
+		push_error("FAIL: ", test_name)
+	return success
