@@ -40,7 +40,12 @@ static func convert(source: String) -> Dictionary:
 
 		var declaration_start := offset + match_result.get_start(0)
 		var declaration_end := offset + match_result.get_end(0)
-		var replacement := match_result.get_string(1) + "func _tick_" + function_name + "("
+		var generated_name := "_tick_" + function_name
+		if function_name == "process":
+			generated_name = "_process"
+		elif function_name == "physics_process":
+			generated_name = "_physics_process"
+		var replacement := match_result.get_string(1) + "func " + generated_name + "("
 		edits.append({
 			"start": declaration_start,
 			"length": declaration_end - declaration_start,
