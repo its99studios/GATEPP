@@ -55,7 +55,7 @@ func _test_nested_headers() -> bool:
 		source_path
 	)
 	var output := String(result.get("output", ""))
-	var dependencies: PackedStringArray = result.get("dependencies", PackedStringArray())
+	var dependencies: Array[String] = result.get("dependencies", [])
 	return _report(
 		"supports nested relative includes and tracks dependencies",
 		bool(result.get("success", false))
