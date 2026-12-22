@@ -16,8 +16,8 @@ func _run() -> void:
 	))
 	failures += int(not _expect(
 		"ignores tick APIs inside multiline strings",
-		'var doc = """\\ntotal_ticks(@"ignored")\\n"""\\nvar count = total_ticks(@"real")',
-		'var doc = """\\ntotal_ticks(@"ignored")\\n"""\\nvar count = GATEPPTickScheduler.total_ticks(&"real")'
+		'var doc = """\ntotal_ticks(@"ignored")\n"""\nvar count = total_ticks(@"real")',
+		'var doc = """\ntotal_ticks(@"ignored")\n"""\nvar count = GATEPPTickScheduler.total_ticks(&"real")'
 	))
 	failures += int(not _expect(
 		"preserves member calls, declarations, strings, and comments",
