@@ -5,6 +5,7 @@ const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
+const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
@@ -31,6 +32,11 @@ var _last_tick_cycle_limit_error := -1
 
 func _enter_tree() -> void:
 	_register_settings()
+	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
+	var persisted_registry := _tick_cycle_registry.load_from_file(TICK_CYCLE_REGISTRY_PATH)
+	if not bool(persisted_registry.get("success", false)):
+		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
+	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
 	_lsp_server = LSPServer.new()
 	add_child(_lsp_server)
@@ -226,6 +232,10 @@ func _build_project() -> void:
 
 
 func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray) -> void:
+	# A failed build must not replace declarations from the last successful build.
+	if not failed.is_empty():
+		return
+
 	var configured_limit := int(
 		ProjectSettings.get_setting(
 			"gatepp/max_tick_cycles",
@@ -238,27 +248,11 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			if _last_tick_cycle_limit_error != configured_limit:
 				push_error("GATE++: %s" % String(limit_result.get("message", "Invalid Max Tick Cycles setting.")))
 				_last_tick_cycle_limit_error = configured_limit
-		else:
-			_last_tick_cycle_limit_error = -1
+			return
+		_last_tick_cycle_limit_error = -1
 
-	var source_files := Builder.find_gatepp_files("res://")
-	var registered_files := _tick_cycle_registry.get_registered_files()
-	var file_set_changed := registered_files.size() != source_files.size()
-	if not file_set_changed:
-		for source_path in source_files:
-			if not registered_files.has(source_path):
-				file_set_changed = true
-				break
-
-	if _tick_cycle_registry_initialized and built.is_empty() and not file_set_changed:
-		return
-
-	# A failed build must not replace declarations from the last successful build.
-	if not failed.is_empty():
-		return
-
-	var current_files := {}
-	for source_path in source_files:
+	var resources: Dictionary = {}
+	for source_path in Builder.find_gatepp_files("res://"):
 		var source_file := FileAccess.open(source_path, FileAccess.READ)
 		if source_file == null:
 			push_error("GATE++: Could not read tick cycle declarations from %s." % source_path)
@@ -278,18 +272,40 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			)
 			return
 
-		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
-		var names_array: Array = []
-		for cycle_name in names:
-			names_array.append(String(cycle_name))
-		current_files[source_path] = names_array
-
-	if not _tick_cycle_registry_initialized or file_set_changed or not built.is_empty():
-		var rebuild_result: Dictionary = _tick_cycle_registry.rebuild(current_files)
-		if not bool(rebuild_result.get("success", false)):
-			push_error("GATE++: %s" % String(rebuild_result.get("message", "Could not rebuild the tick cycle registry.")))
+		var gate_path := Builder.get_output_path(source_path, "res://")
+		if gate_path.is_empty():
+			push_error("GATE++: Could not determine generated output for %s." % source_path)
 			return
-		_tick_cycle_registry_initialized = true
+		var generated_script := gate_path.get_basename() + ".gd"
+		if not FileAccess.file_exists(generated_script):
+			# GATE may not have generated the .gd yet. Keep the last good registry
+			# and retry on the next editor poll.
+			return
+		var uid := ResourceLoader.get_resource_uid(generated_script)
+		if uid == ResourceUID.INVALID_ID:
+			return
+
+		var identity := ResourceUID.id_to_text(uid)
+		if not resources.has(identity):
+			resources[identity] = {
+				"source_path": source_path,
+				"cycle_names": []
+			}
+		var entry: Dictionary = resources[identity]
+		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
+		for cycle_name in names:
+			entry["cycle_names"].append(String(cycle_name))
+
+	var rebuild_result: Dictionary = _tick_cycle_registry.rebuild_resources(resources)
+	if not bool(rebuild_result.get("success", false)):
+		push_error("GATE++: %s" % String(rebuild_result.get("message", "Could not rebuild the tick cycle registry.")))
+		return
+
+	var save_error := _tick_cycle_registry.save_to_file(TICK_CYCLE_REGISTRY_PATH)
+	if save_error != OK:
+		push_error("GATE++: Could not persist tick-cycle registry: %s" % error_string(save_error))
+		return
+	_tick_cycle_registry_initialized = true
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
