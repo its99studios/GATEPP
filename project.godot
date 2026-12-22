@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.8")
 [autoload]
 
 GATEPPErrorAnnotations="*res://addons/gatepp/runtime/error_annotations.gd"
+GATEPPTickScheduler="*res://addons/gatepp/runtime/tick_scheduler.gd"
 
 [dotnet]
 
