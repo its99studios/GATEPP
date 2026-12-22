@@ -6,6 +6,7 @@ const MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 
 var _cycles: Dictionary = {}
 var _participants: Dictionary = {}
+var _script_cycles: Dictionary = {}
 var _current_cycle_name: StringName = &""
 
 
@@ -96,15 +97,17 @@ func _load_manifest() -> void:
 		push_error("GATE++: Tick-cycle runtime manifest version is unsupported.")
 		return
 	var declarations: Variant = json.data.get("cycles", [])
-	if not declarations is Array:
+	var scripts: Variant = json.data.get("scripts", {})
+	if not declarations is Array or not scripts is Dictionary:
 		push_error("GATE++: Tick-cycle runtime manifest has an invalid cycles list.")
 		return
-	_configure_cycles(declarations)
+	_configure_cycles(declarations, scripts)
 
 
-func _configure_cycles(declarations: Array) -> void:
+func _configure_cycles(declarations: Array, scripts: Dictionary = {}) -> void:
 	_cycles.clear()
 	_participants.clear()
+	_script_cycles = scripts.duplicate(true)
 	for declaration in declarations:
 		if not declaration is Dictionary:
 			continue
@@ -176,7 +179,13 @@ func _on_node_removed(node: Node) -> void:
 
 
 func _register_node(node: Node) -> void:
-	for cycle_name in _cycles:
-		var method_name := "_tick_" + String(cycle_name)
-		if node.has_method(method_name):
-			_participants[cycle_name][node] = true
+	var script := node.get_script() as Script
+	while script != null:
+		var script_path := script.resource_path
+		var declared_cycles: Array = _script_cycles.get(script_path, [])
+		for cycle_name in declared_cycles:
+			var cycle_key := StringName(String(cycle_name))
+			var method_name := "_tick_" + String(cycle_key)
+			if _cycles.has(cycle_key) and node.has_method(method_name):
+				_participants[cycle_key][node] = true
+		script = script.get_base_script()
