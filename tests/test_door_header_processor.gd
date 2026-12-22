@@ -33,11 +33,12 @@ func _test_expansion_and_origins() -> bool:
 	var origins: Array = result.get("line_origins", [])
 	var valid := (
 		bool(result.get("success", false))
-		and lines.size() == 4
+		and lines.size() == 5
 		and lines[0] == "extends Node"
 		and lines[1] == "const COPPEN = 10"
 		and lines[2] == "const ORO = 20"
 		and lines[3] == "func purchase():"
+		and lines[4] == "\treturn COPPEN"
 		and origins.size() == lines.size()
 		and origins[1].get("source") == TEST_ROOT.path_join("currencies.door")
 		and origins[1].get("line") == 1
