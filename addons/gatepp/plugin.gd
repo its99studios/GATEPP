@@ -15,7 +15,7 @@ const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_con
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const LSPServer := preload("res://addons/gatepp/editor/lsp_server.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
-const SOURCE_POLL_INTERVAL := 0.5
+const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
 
@@ -28,6 +28,8 @@ var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
+var _lsp_server_pending := false
+var _last_source_snapshot: Dictionary = {}
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
@@ -43,8 +45,7 @@ func _enter_tree() -> void:
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
 	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
-	_lsp_server = LSPServer.new()
-	add_child(_lsp_server)
+	_ensure_lsp_server()
 	Registry.set_active(true)
 	_source_editor_integration = SourceEditorIntegration.new()
 	_source_editor_integration.attach()
@@ -184,6 +185,7 @@ func _register_settings() -> void:
 
 
 func _process(delta: float) -> void:
+	_ensure_lsp_server()
 	_poll_elapsed += delta
 	if _poll_elapsed < SOURCE_POLL_INTERVAL:
 		return
@@ -191,12 +193,40 @@ func _process(delta: float) -> void:
 	_poll_elapsed = 0.0
 
 	# Godot may not emit filesystem_changed for unrecognized source extensions.
-	# Scan the source tree periodically so edits, additions, and deletions are
-	# detected even when the editor filesystem does not track .gatepp files.
+	# Compare inexpensive file metadata before requesting a full build.
 	if _file_system != null and _file_system.is_scanning():
 		return
 
-	_build_project()
+	var snapshot := _source_snapshot(Builder.find_gatepp_files("res://"))
+	if snapshot != _last_source_snapshot:
+		_build_project(snapshot)
+
+
+func _ensure_lsp_server() -> void:
+	if _lsp_server != null or _lsp_server_pending:
+		return
+	if not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
+		return
+	_lsp_server_pending = true
+	_create_lsp_server.call_deferred()
+
+
+func _create_lsp_server() -> void:
+	_lsp_server_pending = false
+	if _lsp_server != null or not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
+		return
+	_lsp_server = LSPServer.new()
+	add_child(_lsp_server)
+
+
+func _source_snapshot(files: PackedStringArray) -> Dictionary:
+	var snapshot: Dictionary = {}
+	for source_path in files:
+		snapshot[source_path] = "%d:%d" % [
+			FileAccess.get_modified_time(source_path),
+			FileAccess.get_length(source_path)
+		]
+	return snapshot
 
 
 func _on_filesystem_changed() -> void:
@@ -207,13 +237,14 @@ func _on_filesystem_changed() -> void:
 	_build_project()
 
 
-func _build_project() -> void:
+func _build_project(snapshot: Dictionary = {}) -> void:
 	if _compiling:
 		return
 
 	_compiling = true
 	var result: Dictionary = Builder.build_all("res://", false)
 	_compiling = false
+	_last_source_snapshot = _source_snapshot(result.get("files", PackedStringArray()))
 
 	var built: PackedStringArray = result.get("built", PackedStringArray())
 	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
@@ -223,7 +254,7 @@ func _build_project() -> void:
 	_removed_paths.append_array(removed)
 	_forget_removed.call_deferred()
 
-	_sync_tick_cycle_registry(built, failed)
+	_sync_tick_cycle_registry(built, failed, result.get("source_index", {}))
 
 	if not failed.is_empty():
 		push_error(
@@ -250,7 +281,7 @@ func _build_project() -> void:
 			_file_system.scan.call_deferred()
 
 
-func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray) -> void:
+func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray, source_index: Dictionary) -> void:
 	# A failed build must not replace declarations from the last successful build.
 	if not failed.is_empty():
 		return
@@ -273,13 +304,8 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	var resources: Dictionary = {}
 	var runtime_cycles: Dictionary = {}
 	var runtime_scripts: Dictionary = {}
-	for source_path in Builder.find_gatepp_files("res://"):
-		var source_file := FileAccess.open(source_path, FileAccess.READ)
-		if source_file == null:
-			push_error("GATE++: Could not read tick cycle declarations from %s." % source_path)
-			return
-		var source := source_file.get_as_text()
-		source_file.close()
+	for source_path in source_index.get("files", PackedStringArray()):
+		var source := String(source_index.get("texts", {}).get(source_path, ""))
 
 		var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
 		if not bool(parsed.get("success", false)):
@@ -306,7 +332,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 		if names.is_empty() and tick_functions.is_empty():
 			continue
 
-		var gate_path := Builder.get_output_path(source_path, "res://")
+		var gate_path := Builder.get_output_path(source_path, "res://", source_index)
 		if gate_path.is_empty():
 			push_error("GATE++: Could not determine generated output for %s." % source_path)
 			return
