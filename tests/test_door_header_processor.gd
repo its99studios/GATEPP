@@ -145,5 +145,5 @@ func _report(test_name: String, success: bool) -> bool:
 	if success:
 		print("PASS: ", test_name)
 	else:
-		push_error("FAIL: ", test_name)
+		push_error("FAIL: %s" % test_name)
 	return success
