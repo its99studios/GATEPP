@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_multiline_and_nested_arguments())
 	failures += int(not _test_ignores_comments_strings_and_functions())
 	failures += int(not _test_rejects_malformed_declarations())
+	failures += int(not _test_strips_annotations_and_preserves_lines())
 
 	if failures == 0:
 		print("GATE++ tick cycle declaration parser: all tests passed.")
@@ -77,6 +78,27 @@ func _test_rejects_malformed_declarations() -> bool:
 		and not bool(empty_name.get("success", false))
 		and not bool(missing_duration.get("success", false))
 		and not bool(unclosed.get("success", false))
+	)
+
+
+func _test_strips_annotations_and_preserves_lines() -> bool:
+	var source := 'extends Node\n@tick_cycle(0.1, "first")\nvar health := 100\n@tick_cycle(\n\t20hz,\n\t"second"\n)\nfunc run():\n\tpass\n'
+	var result: Dictionary = Parser.parse(source)
+	var output := String(result.get("output", ""))
+	var output_lines := output.split("\n", true)
+	var source_lines := source.split("\n", true)
+	return _report(
+		"removes class tick-cycle annotations while preserving source line positions",
+		bool(result.get("success", false))
+		and output_lines.size() == source_lines.size()
+		and output_lines[0] == "extends Node"
+		and output_lines[1].is_empty()
+		and output_lines[2] == "var health := 100"
+		and output_lines[3].is_empty()
+		and output_lines[4].is_empty()
+		and output_lines[5].is_empty()
+		and output_lines[6].is_empty()
+		and output_lines[7] == "func run():"
 	)
 
 
