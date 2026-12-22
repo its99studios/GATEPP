@@ -146,8 +146,8 @@ func _process_cycle(cycle_name: StringName, frame_delta: float) -> void:
 		_cycles[cycle_name]["elapsed"] = elapsed - interval
 		_cycles[cycle_name]["total_ticks"] = int(_cycles[cycle_name]["total_ticks"]) + 1
 		var total := int(_cycles[cycle_name]["total_ticks"])
-		_dispatch_cycle(cycle_name, interval)
 		cycle_ticked.emit(cycle_name, total)
+		_dispatch_cycle(cycle_name, interval)
 
 
 func _dispatch_cycle(cycle_name: StringName, interval: float) -> void:
