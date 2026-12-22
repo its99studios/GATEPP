@@ -10,6 +10,7 @@ const SOURCE := "gatepp"
 const SEVERITY_ERROR := 1
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
@@ -174,7 +175,7 @@ static func of_document(source_path: String, overlays: Dictionary = {}) -> Array
 			"code": "GATEPP_MULTI",
 			"message": String(build_source.get("error", "Could not prepare @multi source."))
 		}]
-	var door_result: Dictionary = Builder.DoorHeaderProcessor.expand(
+	var door_result: Dictionary = DoorHeaderProcessor.expand(
 		String(build_source.get("source", "")),
 		String(build_source.get("primary", source_path)),
 		overlays,
