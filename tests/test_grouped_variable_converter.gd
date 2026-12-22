@@ -111,7 +111,7 @@ func _test_builder_pipeline() -> bool:
 	var file := FileAccess.open(TEST_SOURCE, FileAccess.WRITE)
 	if file == null:
 		return _report("builder compiles grouped variable declarations", false)
-	file.store_string("@explicit\nvar float(walk_speed: 60.0, run_speed: 180.0)\nvar \\"is_\\" bool(dead, sleeping: false)\n")
+	file.store_string("@explicit\nvar float(walk_speed: 60.0, run_speed: 180.0)\nvar \"is_\" bool(dead, sleeping: false)\n")
 	file.close()
 	var error := Builder.build_file(TEST_SOURCE, "res://", false)
 	if error != OK:
