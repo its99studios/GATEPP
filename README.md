@@ -132,6 +132,23 @@ func _on_rust_cycle() -> void:	# Runs when "rust_cycle" tick signal is emitted
 
 Tick cycles can be defined using the `@tick_cycle(duration, name)` annotation and can be referenced using `@"name"`. Files can define what happens during each tick using a tick function declared by the `tick` keyword. Signals can be emitted for a tick cycle using `give_tick_signal()`. Functions named `_on_[TICK CYCLE NAME]()` will activate when the corresponding signal is emitted.
 
+## Door Headers (`.door`)
+```GDScript
+# currencies.door
+const COPPEN: PackedScene = ^uid://67676767
+const ORO: PackedScene = ^uid://51512903
+
+# shop.gatepp
+extends Node
+
+include "res://currencies.door"
+
+func purchase() -> void:
+    var currency = COPPEN
+```
+
+`.door` headers allow reusable GATE++ declarations and definitions to be shared across multiple `.gatepp` files. Door Headers are inserted directly into the source file at the location of the include statement, similar to C/C++ header files. You can include a door header by using its path or UID.
+
 ## Return-type First Functions
 ```GDScript
 # GATE/GDScript
@@ -186,16 +203,16 @@ var speed: float
 The `@autoinit` annotation finds the specified variables and creates an `_init()` function into the generated `.gate`. The annotation will produce a compilation error if the specified variables aren't declared in the file. A file with this annotation cannot define `_init()` later in the file.
 
 ## Spread 1 Class Across Multiple Files
-`player.gatepp`
 ```GDScript
+# player.gatepp
 class_name Player
 extends Node
 @multi
 
 var health: int
-```
-`player_combat.gatepp`
-```GDScript
+
+
+# player_combat.gatepp
 class_name Player
 
 func void attack():
