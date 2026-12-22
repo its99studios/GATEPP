@@ -214,7 +214,7 @@ func _rebuild() -> void:
 	_re_node_reference = RegEx.create_from_string(
 		"\\$\\([ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*,[ \\t]*([^,()\\n]+?)(?:[ \\t]*,[ \\t]*([A-Za-z_][A-Za-z_0-9]*))?[ \\t]*\\)")
 
-\t_re_grouped_variable = RegEx.create_from_string(
+	_re_grouped_variable = RegEx.create_from_string(
 		"(?m)^([ \\t]*)var[ \\t]+(?:("(?:\\\\.|[^"\\\\])*")[ \\t]+)?([A-Za-z_][A-Za-z_0-9]*(?:\\[[^()\\n]*\\])?\\??)[ \\t]*\\(([^()\\n]*)\\)")
 
 	_user_types.clear()
