@@ -33,11 +33,13 @@ func get_source_path(cycle_name: String) -> String:
 func get_cycle_names(source_path: String) -> PackedStringArray:
 	var names := PackedStringArray()
 	for entry in _files.values():
-		var source_paths: Array = entry.get("source_paths", [String(entry.get("source_path", ""))])
-		if not source_paths.has(source_path):
-			continue
-		for cycle_name in entry.get("cycle_names", []):
-			names.append(String(cycle_name))
+		var source_declarations: Dictionary = entry.get("source_declarations", {})
+		if source_declarations.has(source_path):
+			for cycle_name in source_declarations[source_path]:
+				names.append(String(cycle_name))
+		elif source_declarations.is_empty() and String(entry.get("source_path", "")) == source_path:
+			for cycle_name in entry.get("cycle_names", []):
+				names.append(String(cycle_name))
 	return names
 
 
@@ -111,20 +113,21 @@ func rebuild_resources(resources: Dictionary) -> Dictionary:
 		if identity.is_empty() or not entry is Dictionary:
 			return _failure("GATEPP_TICK_CYCLE_RESOURCE", "Every tick-cycle resource requires a UID and metadata.")
 		var source_path := String(entry.get("source_path", ""))
-		var source_paths: Variant = entry.get("source_paths", [source_path])
+		var source_declarations: Variant = entry.get("source_declarations", {})
 		var declarations: Variant = entry.get("cycle_names", [])
 		if source_path.is_empty():
 			return _failure("GATEPP_TICK_CYCLE_SOURCE", "A source path is required for resource %s." % identity)
 		if not declarations is Array:
 			return _failure("GATEPP_TICK_CYCLE_DECLARATIONS", "Tick cycle declarations for %s must be an Array." % source_path)
-		if not source_paths is Array or source_paths.is_empty():
-			return _failure("GATEPP_TICK_CYCLE_SOURCE", "At least one source path is required for resource %s." % identity)
-		for registered_path in source_paths:
-			if not registered_path is String or String(registered_path).is_empty():
-				return _failure("GATEPP_TICK_CYCLE_SOURCE", "Invalid source path for resource %s." % identity)
+		if source_declarations is Dictionary and not source_declarations.is_empty():
+			for registered_path in source_declarations:
+				if String(registered_path).is_empty() or not source_declarations[registered_path] is Array:
+					return _failure("GATEPP_TICK_CYCLE_SOURCE", "Invalid source declarations for resource %s." % identity)
+		elif source_path.is_empty():
+			return _failure("GATEPP_TICK_CYCLE_SOURCE", "A source path is required for resource %s." % identity)
 		proposed[identity] = {
-			"source_path": source_path if not source_path.is_empty() else String(source_paths[0]),
-			"source_paths": source_paths.duplicate(),
+			"source_path": source_path,
+			"source_declarations": source_declarations.duplicate(true) if source_declarations is Dictionary else {},
 			"cycle_names": declarations.duplicate()
 		}
 	return _replace_all(proposed)
@@ -184,19 +187,24 @@ func _validate_files(files: Dictionary) -> Dictionary:
 		var entry: Variant = files[identity]
 		if not entry is Dictionary or not entry.get("cycle_names", []) is Array:
 			return _failure("GATEPP_TICK_CYCLE_DECLARATIONS", "Invalid tick-cycle registry entry: %s" % String(identity))
-		for declaration in entry["cycle_names"]:
-			if not declaration is String or String(declaration).is_empty():
-				return _failure("GATEPP_TICK_CYCLE_NAME", "Every tick cycle declaration must have a non-empty String name.")
-			var cycle_name := String(declaration)
-			if proposed_cycles.has(cycle_name):
-				var first: Dictionary = proposed_cycles[cycle_name]
-				return _failure(
-					"GATEPP_TICK_CYCLE_DUPLICATE",
-					"Tick cycle name '%s' is already declared in %s (also found in %s)."
-					% [cycle_name, String(first.get("source_path", "")), String(entry.get("source_path", ""))],
-					{"cycle_name": cycle_name, "first_source": String(first.get("source_path", "")), "duplicate_source": String(entry.get("source_path", ""))}
-				)
-			proposed_cycles[cycle_name] = {"source_path": String(entry.get("source_path", "")), "identity": String(identity)}
+		var source_declarations: Dictionary = entry.get("source_declarations", {})
+		var declarations_by_source: Dictionary = source_declarations
+		if declarations_by_source.is_empty():
+			declarations_by_source[String(entry.get("source_path", ""))] = entry["cycle_names"]
+		for declaration_source in declarations_by_source:
+			for declaration in declarations_by_source[declaration_source]:
+				if not declaration is String or String(declaration).is_empty():
+					return _failure("GATEPP_TICK_CYCLE_NAME", "Every tick cycle declaration must have a non-empty String name.")
+				var cycle_name := String(declaration)
+				if proposed_cycles.has(cycle_name):
+					var first: Dictionary = proposed_cycles[cycle_name]
+					return _failure(
+						"GATEPP_TICK_CYCLE_DUPLICATE",
+						"Tick cycle name '%s' is already declared in %s (also found in %s)."
+						% [cycle_name, String(first.get("source_path", "")), String(declaration_source)],
+						{"cycle_name": cycle_name, "first_source": String(first.get("source_path", "")), "duplicate_source": String(declaration_source)}
+					)
+				proposed_cycles[cycle_name] = {"source_path": String(declaration_source), "identity": String(identity)}
 	if proposed_cycles.size() > max_tick_cycles:
 		return _failure(
 			"GATEPP_TICK_CYCLE_LIMIT",
@@ -212,12 +220,15 @@ func _commit_files(files: Dictionary) -> void:
 	_cycles = {}
 	for identity in _files:
 		var entry: Dictionary = _files[identity]
-		for cycle_name in entry.get("cycle_names", []):
-			_cycles[String(cycle_name)] = {
-				"source_path": String(entry.get("source_path", "")),
-				"source_paths": entry.get("source_paths", [String(entry.get("source_path", ""))]).duplicate(),
-				"identity": String(identity)
-			}
+		var source_declarations: Dictionary = entry.get("source_declarations", {})
+		if source_declarations.is_empty():
+			source_declarations[String(entry.get("source_path", ""))] = entry.get("cycle_names", [])
+		for declaration_source in source_declarations:
+			for cycle_name in source_declarations[declaration_source]:
+				_cycles[String(cycle_name)] = {
+					"source_path": String(declaration_source),
+					"identity": String(identity)
+				}
 
 
 static func _success(data: Dictionary = {}) -> Dictionary:
