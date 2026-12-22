@@ -31,6 +31,11 @@ func _run() -> void:
 		"var items: Dictionary[String, Array[int]] = make_items(1, 2)\nvar backup: Dictionary[String, Array[int]] = {}"
 	))
 	failures += int(not _expect(
+		"multi-value dictionary type syntax",
+		"var Dictionary[String: int, bool](inventory: {})",
+		"var inventory: Dictionary[String: int, bool] = {}"
+	))
+	failures += int(not _expect(
 		"multiline groups",
 		"var float(\n\twalk_speed: 60.0,\n\trun_speed: 180.0\n)",
 		"var walk_speed: float = 60.0\nvar run_speed: float = 180.0"
