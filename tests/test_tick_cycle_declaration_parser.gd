@@ -72,12 +72,14 @@ func _test_ignores_comments_strings_and_functions() -> bool:
 func _test_rejects_malformed_declarations() -> bool:
 	var missing_name: Dictionary = Parser.parse("@tick_cycle(0.1)")
 	var empty_name: Dictionary = Parser.parse('@tick_cycle(0.1, "")')
+	var invalid_name: Dictionary = Parser.parse('@tick_cycle(0.1, "not a method")')
 	var missing_duration: Dictionary = Parser.parse('@tick_cycle(, "missing_duration")')
 	var unclosed: Dictionary = Parser.parse('@tick_cycle(0.1, "unclosed"')
 	return _report(
 		"rejects missing arguments, empty names, and unclosed annotations",
 		not bool(missing_name.get("success", false))
 		and not bool(empty_name.get("success", false))
+		and not bool(invalid_name.get("success", false))
 		and not bool(missing_duration.get("success", false))
 		and not bool(unclosed.get("success", false))
 	)
