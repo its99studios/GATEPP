@@ -1,11 +1,25 @@
 @tool
 extends EditorExportPlugin
 
+const REMOVE_SOURCE_FILES_OPTION := "GATE++/Remove source files from exports"
+
 var _added_paths: Dictionary = {}
 
 
 func _get_name() -> String:
 	return "GATEPPErrorAnnotationMaps"
+
+
+func _get_export_options(_platform: EditorExportPlatform) -> Array[Dictionary]:
+	return [
+		{
+			"option": {
+				"name": REMOVE_SOURCE_FILES_OPTION,
+				"type": TYPE_BOOL
+			},
+			"default_value": true
+		}
+	]
 
 
 func _export_begin(
@@ -19,9 +33,10 @@ func _export_begin(
 
 func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
 	var extension := path.get_extension().to_lower()
-	if extension == "gatepp" or extension == "door":
-		skip()
-		return
+	if bool(get_option(REMOVE_SOURCE_FILES_OPTION)):
+		if extension == "gatepp" or extension == "door":
+			skip()
+			return
 	_add_file_if_present("res://gatepp_build/tick_cycles.json")
 	if path.get_extension().to_lower() != "gd":
 		return
