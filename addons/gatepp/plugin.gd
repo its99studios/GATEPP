@@ -30,6 +30,7 @@ var _poll_elapsed := 0.0
 var _lsp_server: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
+var _initial_build_complete := false
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
@@ -186,6 +187,8 @@ func _register_settings() -> void:
 
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
+	if not _initial_build_complete:
+		return
 	_poll_elapsed += delta
 	if _poll_elapsed < SOURCE_POLL_INTERVAL:
 		return
@@ -199,7 +202,7 @@ func _process(delta: float) -> void:
 
 	var snapshot := _source_snapshot(Builder.find_gatepp_files("res://"))
 	if snapshot != _last_source_snapshot:
-		_build_project(snapshot)
+		_build_project()
 
 
 func _ensure_lsp_server() -> void:
@@ -237,7 +240,7 @@ func _on_filesystem_changed() -> void:
 	_build_project()
 
 
-func _build_project(snapshot: Dictionary = {}) -> void:
+func _build_project() -> void:
 	if _compiling:
 		return
 
@@ -245,6 +248,7 @@ func _build_project(snapshot: Dictionary = {}) -> void:
 	var result: Dictionary = Builder.build_all("res://", false)
 	_compiling = false
 	_last_source_snapshot = _source_snapshot(result.get("files", PackedStringArray()))
+	_initial_build_complete = true
 
 	var built: PackedStringArray = result.get("built", PackedStringArray())
 	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
