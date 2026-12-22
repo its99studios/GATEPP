@@ -272,6 +272,10 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			)
 			return
 
+	var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
+		if names.is_empty():
+			continue
+
 		var gate_path := Builder.get_output_path(source_path, "res://")
 		if gate_path.is_empty():
 			push_error("GATE++: Could not determine generated output for %s." % source_path)
@@ -292,7 +296,6 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 				"cycle_names": []
 			}
 		var entry: Dictionary = resources[identity]
-		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
 		for cycle_name in names:
 			entry["cycle_names"].append(String(cycle_name))
 
