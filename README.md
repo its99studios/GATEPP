@@ -37,6 +37,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 - [Documentation](#documentation)
 - [Tests](#tests)
 - [License](#license)
+- [AI Disclosure](#ai-disclosure)
 
 # Installation
 Download GATEPP.zip from a [GitHub release](https://github.com/its99studios/GATEPP/releases) or copy `addons/gatepp` and `addons/gate` into your Godot project. **GATE++ comes shipped with GATE, so installing GATE separately is not required.** You can enable GATE++ in *Project Settings -> Plugins*.
@@ -497,3 +498,6 @@ The runner executes the block converter, builder, resource loader, editor-integr
 
 # License
 MIT. See [LICENSE](LICENSE).
+
+# AI Disclosure
+**GATE++ contains AI generated code, but all features are manually designed and tested to ensure that they work.**
