@@ -132,13 +132,13 @@ func _refresh_display() -> void:
 			_slow_ticks, tick_length(@"slow"), total_ticks(@"slow")
 		]
 	_probe_label.text = "Probe A: fast %d / slow %d     Probe B: fast %d / slow %d" % [
-			_probe_a.fast_ticks, _probe_a.slow_ticks,
-			_probe_b.fast_ticks, _probe_b.slow_ticks
+			int(_probe_a.get("fast_ticks")), int(_probe_a.get("slow_ticks")),
+			int(_probe_b.get("fast_ticks")), int(_probe_b.get("slow_ticks"))
 		]
 	_signal_label.text = "Root queued callbacks: fast %d / slow %d  |  Probe A: fast %d / slow %d  |  Probe B: fast %d / slow %d" % [
 			_fast_signals, _slow_signals,
-			_probe_a.fast_signals, _probe_a.slow_signals,
-			_probe_b.fast_signals, _probe_b.slow_signals
+			int(_probe_a.get("fast_signals")), int(_probe_a.get("slow_signals")),
+			int(_probe_b.get("fast_signals")), int(_probe_b.get("slow_signals"))
 		]
 	_status_label.text = "Immediate _on_function() calls: %d  |  Queue burst: %s" % [
 			_function_signals, "pending" if _queue_burst_requested else "idle"
