@@ -78,6 +78,14 @@ func reset_tick_cycle(cycle_name: StringName) -> void:
 	_cycles[cycle_name]["total_ticks"] = 0
 
 
+func restart_cycle(cycle_name: StringName) -> void:
+	if not _cycles.has(cycle_name):
+		return
+	_cycles[cycle_name]["elapsed"] = 0.0
+	_cycles[cycle_name]["total_ticks"] = 0
+	_cycles[cycle_name]["paused"] = false
+
+
 func _load_manifest() -> void:
 	_cycles.clear()
 	_participants.clear()
