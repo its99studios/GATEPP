@@ -8,6 +8,9 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 
 *GATE++ supports Godot 4.8+*
 
+# Installation
+Download GATEPP.zip from a [GitHub release](https://github.com/its99studios/GATEPP/releases) or copy `addons/gatepp` and `addons/gate` into your Godot project. **GATE++ comes shipped with GATE, so installing GATE separately is not required.** You can enable GATE++ in *Project Settings -> Plugins*.
+
 # Usage
 **Your `.gatepp` files will automatically output `.gate` and `.gate.map` files into a `gatepp_build` folder. GATE will handle the rest.**
 
