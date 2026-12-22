@@ -8,15 +8,23 @@ static func parse(source: String) -> Dictionary:
 	var cycle_names := PackedStringArray()
 	var cycle_declarations: Array[Dictionary] = []
 	var output_lines := lines.duplicate()
+	var multiline_quote := ""
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
+		if not multiline_quote.is_empty():
+			if line.contains(multiline_quote):
+				multiline_quote = ""
+			continue
 		var trimmed := line.strip_edges()
 		if trimmed.begins_with("#") or trimmed.is_empty():
+			multiline_quote = _find_unclosed_multiline_quote(line)
 			continue
 		if line.length() != line.lstrip(" \t").length():
+			multiline_quote = _find_unclosed_multiline_quote(line)
 			continue
 		if not trimmed.begins_with("@tick_cycle"):
+			multiline_quote = _find_unclosed_multiline_quote(line)
 			continue
 		if trimmed.length() > "@tick_cycle".length():
 			var next_character := trimmed["@tick_cycle".length()]
@@ -63,6 +71,37 @@ static func parse(source: String) -> Dictionary:
 		"line": 0,
 		"message": ""
 	}
+
+
+static func _find_unclosed_multiline_quote(line: String) -> String:
+	var index := 0
+	var quote := ""
+	var escaped := false
+	while index < line.length():
+		var character := line[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			index += 1
+			continue
+		if character == "#":
+			break
+		if index + 2 < line.length():
+			var triple := line.substr(index, 3)
+			if triple == "\"\"\"" or triple == "'''":
+				var closing := line.find(triple, index + 3)
+				if closing < 0:
+					return triple
+				index = closing + 3
+				continue
+		if character == "\"" or character == "'":
+			quote = character
+		index += 1
+	return ""
 
 
 static func _parse_interval(argument: String) -> Dictionary:
