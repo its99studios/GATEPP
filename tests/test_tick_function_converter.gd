@@ -15,6 +15,16 @@ func _run() -> void:
 		"func _tick_farming_cycle(delta: float) -> void:\n\tpass"
 	))
 	failures += int(not _expect(
+		"maps process tick to the Node process callback",
+		"tick void process(delta: float):\n\tpass",
+		"func _process(delta: float) -> void:\n\tpass"
+	))
+	failures += int(not _expect(
+		"maps physics_process tick to the Node physics callback",
+		"tick void physics_process(delta: float):\n\tpass",
+		"func _physics_process(delta: float) -> void:\n\tpass"
+	))
+	failures += int(not _expect(
 		"accepts _delta",
 		"tick void process_cycle(_delta: float):\n\tpass",
 		"func _tick_process_cycle(_delta: float) -> void:\n\tpass"
