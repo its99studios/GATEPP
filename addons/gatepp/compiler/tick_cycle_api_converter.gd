@@ -47,6 +47,10 @@ static func convert(source: String) -> String:
 			in_comment = true
 			index += 1
 			continue
+		if index + 2 < source.length() and source.substr(index, 3) in ["\"\"\"", "'''"]:
+			quote = source.substr(index, 3)
+			index += 3
+			continue
 		if character == "\"" or character == "'":
 			quote = character
 			index += 1
