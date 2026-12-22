@@ -316,11 +316,16 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			# and retry on the next editor poll.
 			return
 		if not tick_functions.is_empty():
-			if not runtime_scripts.has(generated_script):
-				runtime_scripts[generated_script] = []
-			for function_name in tick_functions:
-				if function_name not in runtime_scripts[generated_script]:
-					runtime_scripts[generated_script].append(function_name)
+			# Runtime loading of a .gatepp resource can leave the Script's
+			# resource_path pointing at the source file rather than the generated
+			# .gd file. Register both identities so the scheduler can recognize
+			# the participant regardless of which path Godot assigns.
+			for script_path in [generated_script, source_path]:
+				if not runtime_scripts.has(script_path):
+					runtime_scripts[script_path] = []
+				for function_name in tick_functions:
+					if function_name not in runtime_scripts[script_path]:
+						runtime_scripts[script_path].append(function_name)
 		if names.is_empty():
 			continue
 		var uid := ResourceLoader.get_resource_uid(generated_script)
