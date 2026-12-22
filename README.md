@@ -14,6 +14,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 - [Usage](#usage)
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
+  - [Door Headers (`.door`)](#door-headers-door)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -32,6 +33,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [UID Literals](#uid-literals)
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
+- [Editor Support](#editor-support)
 - [Tests](#tests)
 
 # Installation
@@ -458,6 +460,19 @@ var "is_" bool(
 ```
 
 Variables declarations can be grouped by type and prefixes can be defined. Inside the declaration group, variables with the same value can be grouped.
+
+# Editor Support
+**GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
+
+The GATE++ LSP provides language features for .gatepp files, including:
+
+- Diagnostics and error reporting.
+- Code completion.
+- Hover information.
+
+**Note:** The GATE++ LSP server runs through the Godot Editor. The Godot project must be open for external editor support to work.
+
+**A VSCode extension for GATE/GATE++ is currently in development.**
 
 # Tests
 
