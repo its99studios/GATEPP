@@ -57,6 +57,8 @@ func _run() -> void:
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 0, "restart clears elapsed time"))
 	scheduler.call("_process", 0.05)
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 1, "restart unpauses the cycle and starts a fresh interval"))
+	scheduler.call("pause_cycle", &"other_cycle")
+	scheduler.call("reset_tick_cycle", &"other_cycle")
 	ProjectSettings.set_setting("gatepp/max_ticks_in_queue", 2)
 	scheduler.set("_current_cycle_name", &"test_cycle")
 	scheduler.call("give_tick_signal", probe)
@@ -66,6 +68,7 @@ func _run() -> void:
 	scheduler.set("_current_cycle_name", &"other_cycle")
 	scheduler.call("give_tick_signal", probe)
 	scheduler.set("_current_cycle_name", &"")
+	scheduler.call("unpause_cycle", &"other_cycle")
 
 	scheduler.call("_process", 0.1)
 	failures += int(not _expect(probe.get("test_signal_count") == 1, "drains one queued signal per instance and cycle tick"))
@@ -77,10 +80,14 @@ func _run() -> void:
 
 	scheduler.set("_current_cycle_name", &"test_cycle")
 	scheduler.call("give_tick_signal", probe)
+	scheduler.set("_current_cycle_name", &"other_cycle")
+	scheduler.call("give_tick_signal", probe)
 	scheduler.set("_current_cycle_name", &"")
 	scheduler.call("reset_queue", probe, &"test_cycle")
 	scheduler.call("_process", 0.1)
 	failures += int(not _expect(probe.get("test_signal_count") == 2, "reset_queue clears only the selected instance's selected cycle queue"))
+	scheduler.call("_process", 0.1)
+	failures += int(not _expect(probe.get("other_signal_count") == 2, "reset_queue preserves the instance's queues for other cycles"))
 
 	scheduler.queue_free()
 	if failures == 0:
