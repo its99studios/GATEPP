@@ -16,7 +16,7 @@ class AsyncWaitProbe extends Node:
 	var next_tick_completed := false
 	var interval_wait_completed := false
 
-	func begin_next_tick_wait(scheduler: Node, cycle_name: StringName) -> void:
+	func begin_next_tick_wait(scheduler: Variant, cycle_name: StringName) -> void:
 		await scheduler.next_tick(cycle_name)
 		next_tick_completed = true
 
