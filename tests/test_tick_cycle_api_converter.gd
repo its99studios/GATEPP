@@ -1,0 +1,37 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _expect(
+		"rewrites tick-cycle API calls and literals",
+		'var count = total_ticks(@"farming_cycle")\nawait next_tick(@"farming_cycle")\nvar interval = tick_length()\npause_cycle(@"farming_cycle")\nunpause_cycle(@"farming_cycle")\nreset_tick_cycle(@"farming_cycle")',
+		'var count = GATEPPTickScheduler.total_ticks(&"farming_cycle")\nawait GATEPPTickScheduler.next_tick(&"farming_cycle")\nvar interval = GATEPPTickScheduler.tick_length()\nGATEPPTickScheduler.pause_cycle(&"farming_cycle")\nGATEPPTickScheduler.unpause_cycle(&"farming_cycle")\nGATEPPTickScheduler.reset_tick_cycle(&"farming_cycle")'
+	))
+	failures += int(not _expect(
+		"preserves member calls, declarations, strings, and comments",
+		'func total_ticks(name):\n\tpass\nvar text = "total_ticks(@\\"x\\")"\n# next_tick(@"ignored")\nnode.total_ticks(@"member")',
+		'func total_ticks(name):\n\tpass\nvar text = "total_ticks(@\\"x\\")"\n# next_tick(@"ignored")\nnode.total_ticks(&"member")'
+	))
+	if failures == 0:
+		print("GATE++ tick-cycle API converter: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ tick-cycle API converter: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _expect(description: String, source: String, expected: String) -> bool:
+	var actual := Converter.convert(source)
+	var passed := actual == expected
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: %s\nExpected: %s\nActual: %s" % [description, expected, actual])
+	return passed
