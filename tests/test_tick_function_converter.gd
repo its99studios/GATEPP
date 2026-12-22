@@ -14,6 +14,7 @@ func _run() -> void:
 		"tick void farming_cycle(delta: float):\n\tpass",
 		"func _tick_farming_cycle(delta: float) -> void:\n\tpass"
 	))
+	failures += int(not _expect_tick_metadata())
 	failures += int(not _expect(
 		"maps process tick to the Node process callback",
 		"tick void process(delta: float):\n\tpass",
@@ -80,3 +81,16 @@ func _report(description: String, passed: bool, actual: String = "", expected: S
 	else:
 		push_error("FAIL: %s\nExpected: %s\nActual: %s" % [description, expected, actual])
 	return passed
+
+
+
+func _expect_tick_metadata() -> bool:
+	var result: Dictionary = Converter.convert(
+		"tick void farming_cycle(delta: float):\n\tpass\ntick void process(delta: float):\n\tpass"
+	)
+	var functions: PackedStringArray = result.get("tick_functions", PackedStringArray())
+	return _report(
+		"reports only custom tick callbacks as scheduler metadata",
+		bool(result.get("success", false))
+		and functions == PackedStringArray(["farming_cycle"])
+	)
