@@ -6,6 +6,7 @@ const MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 
 var _cycles: Dictionary = {}
 var _participants: Dictionary = {}
+var _signal_queues: Dictionary = {}
 var _script_cycles: Dictionary = {}
 var _current_cycle_name: StringName = &""
 
@@ -32,6 +33,33 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	for cycle_name in _cycles.keys():
 		_process_cycle(StringName(cycle_name), delta)
+
+
+func give_tick_signal(instance: Node) -> void:
+	if not is_instance_valid(instance) or _current_cycle_name.is_empty():
+		return
+	var instance_queues: Dictionary = _signal_queues.get(instance, {})
+	var queued := int(instance_queues.get(_current_cycle_name, 0))
+	var queue_limit := maxi(1, int(ProjectSettings.get_setting("gatepp/max_ticks_in_queue", 256)))
+	if queued >= queue_limit:
+		push_warning(
+			"GATE++ TICK OVERFLOW: Instance '%s' exceeded the queue limit for cycle '%s'."
+			% [instance.name, String(_current_cycle_name)]
+		)
+		return
+	instance_queues[_current_cycle_name] = queued + 1
+	_signal_queues[instance] = instance_queues
+
+
+func reset_queue(instance: Node, cycle_name: StringName) -> void:
+	if not is_instance_valid(instance) or not _signal_queues.has(instance):
+		return
+	var instance_queues: Dictionary = _signal_queues[instance]
+	instance_queues.erase(cycle_name)
+	if instance_queues.is_empty():
+		_signal_queues.erase(instance)
+	else:
+		_signal_queues[instance] = instance_queues
 
 
 func total_ticks(cycle_name: StringName) -> int:
@@ -166,9 +194,30 @@ func _dispatch_cycle(cycle_name: StringName, interval: float) -> void:
 	for node in nodes:
 		if not is_instance_valid(node) or not node.is_inside_tree() or not node.can_process():
 			continue
+		_drain_signal_queue(node, cycle_name)
 		if node.has_method(method_name):
 			node.call(method_name, interval)
 	_current_cycle_name = previous_cycle
+
+
+func _drain_signal_queue(node: Node, cycle_name: StringName) -> void:
+	if not _signal_queues.has(node):
+		return
+	var instance_queues: Dictionary = _signal_queues[node]
+	var queued := int(instance_queues.get(cycle_name, 0))
+	if queued <= 0:
+		return
+	if queued == 1:
+		instance_queues.erase(cycle_name)
+	else:
+		instance_queues[cycle_name] = queued - 1
+	if instance_queues.is_empty():
+		_signal_queues.erase(node)
+	else:
+		_signal_queues[node] = instance_queues
+	var signal_method := "_on_" + String(cycle_name)
+	if node.has_method(signal_method):
+		node.call(signal_method)
 
 
 func _register_subtree(node: Node) -> void:
@@ -182,6 +231,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _on_node_removed(node: Node) -> void:
+	_signal_queues.erase(node)
 	for cycle_name in _participants:
 		_participants[cycle_name].erase(node)
 
