@@ -293,9 +293,12 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 		if not resources.has(identity):
 			resources[identity] = {
 				"source_path": source_path,
+				"source_paths": [],
 				"cycle_names": []
 			}
 		var entry: Dictionary = resources[identity]
+		if not entry["source_paths"].has(source_path):
+			entry["source_paths"].append(source_path)
 		for cycle_name in names:
 			entry["cycle_names"].append(String(cycle_name))
 
