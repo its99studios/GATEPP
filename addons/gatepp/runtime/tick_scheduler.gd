@@ -47,6 +47,12 @@ func next_tick(cycle_name: StringName) -> void:
 		tick_event = await cycle_ticked
 
 
+func wait_tick_length(cycle_name: StringName = &"") -> void:
+	var interval := tick_length(cycle_name)
+	if interval > 0.0:
+		await get_tree().create_timer(interval).timeout
+
+
 func tick_length(cycle_name: StringName = &"") -> float:
 	var resolved_name := cycle_name if not cycle_name.is_empty() else _current_cycle_name
 	if resolved_name.is_empty() or not _cycles.has(resolved_name):
