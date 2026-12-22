@@ -4,7 +4,6 @@
 
 ## Table of Contents
 
-- [GATE++](#gate)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Features](#features)
