@@ -32,3 +32,4 @@ lsp/enabled=true
 [gatepp]
 
 lsp/enabled=true
+max_tick_cycles=10

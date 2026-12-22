@@ -1,5 +1,17 @@
 @explicit
 
+@tick_cycle(0.3, "name1")
+@tick_cycle(0.3, "name2")
+@tick_cycle(0.3, "name3")
+@tick_cycle(0.3, "name4")
+@tick_cycle(0.3, "name5")
+@tick_cycle(0.3, "name6")
+@tick_cycle(0.3, "name7")
+@tick_cycle(0.3, "name8")
+@tick_cycle(0.3, "name9")
+@tick_cycle(0.3, "name10")
+@tick_cycle(0.3, "name11")
+
 func void greet() {
 	print("Hello from GATE++ yet again!")
 }
