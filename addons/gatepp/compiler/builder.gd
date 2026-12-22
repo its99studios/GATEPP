@@ -54,9 +54,9 @@ static func _build_source_index(files: PackedStringArray) -> Dictionary:
 		var class_name_value := String(declarations.get("class_name", ""))
 		if class_name_value.is_empty():
 			continue
-		if not source_index["classes"].has(class_name_value):
-			source_index["classes"][class_name_value] = PackedStringArray()
-		source_index["classes"][class_name_value].append(source_path)
+		var class_files: PackedStringArray = source_index["classes"].get(class_name_value, PackedStringArray())
+		class_files.append(source_path)
+		source_index["classes"][class_name_value] = class_files
 	return source_index
 
 
