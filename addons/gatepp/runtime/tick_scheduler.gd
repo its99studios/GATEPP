@@ -36,7 +36,11 @@ func _process(delta: float) -> void:
 
 
 func give_tick_signal(instance: Node) -> void:
-	if not is_instance_valid(instance) or _current_cycle_name.is_empty():
+	if not is_instance_valid(instance):
+		return
+	if _current_cycle_name.is_empty():
+		if instance.has_method("_on_function"):
+			instance.call("_on_function")
 		return
 	var instance_queues: Dictionary = _signal_queues.get(instance, {})
 	var queued := int(instance_queues.get(_current_cycle_name, 0))
