@@ -215,7 +215,7 @@ func _rebuild() -> void:
 		"\\$\\([ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*,[ \\t]*([^,()\\n]+?)(?:[ \\t]*,[ \\t]*([A-Za-z_][A-Za-z_0-9]*))?[ \\t]*\\)")
 
 	_re_grouped_variable = RegEx.create_from_string(
-		"(?m)^([ \\t]*)var[ \\t]+(?:("(?:\\\\.|[^"\\\\])*")[ \\t]+)?([A-Za-z_][A-Za-z_0-9]*(?:\\[[^()\\n]*\\])?\\??)[ \\t]*\\(([^()\\n]*)\\)")
+		"(?m)^([ \\t]*)var[ \\t]+(?:\"[^\"]*\"[ \\t]+)?([A-Za-z_][A-Za-z_0-9]*(?:\\[[^()\\n]*\\])?\\??)[ \\t]*\\(([^()\\n]*)\\)")
 
 	_user_types.clear()
 	for entry in ProjectSettings.get_global_class_list():
