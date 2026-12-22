@@ -1,0 +1,500 @@
+# GATE++ syntax reference
+
+GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is itself a superset of [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html).
+
+**Every valid GDScript and GATE construct is valid GATE++.** This document describes the syntax added by GATE++ and the GATE features exposed by the project. For syntax inherited directly from GATE, see the [GATE syntax reference](https://github.com/Blade67/GATE/blob/main/SYNTAX.md).
+
+GATE++ source files use the `.gatepp` extension. GATE++ transpiles them into GATE-compatible `.gate` files; GATE then compiles those into GDScript.
+
+GATE++ supports Godot 4.8 and later.
+
+## Table of Contents
+
+- [Declarations](#declarations)
+  - [Return-type First Functions](#return-type-first-functions)
+  - [Inferred Variable Declarations](#inferred-variable-declarations)
+  - [Grouped Variable Declarations](#grouped-variable-declarations)
+  - [Node Reference Shorthand](#node-reference-shorthand)
+- [Annotations](#annotations)
+  - [Custom Tick Cycles](#custom-tick-cycles)
+  - [Explicit Declaration](#explicit-declaration)
+  - [Automatic `_init()` Generation](#automatic-_init-generation)
+  - [Export Stats](#export-stats)
+- [Classes and Members](#classes-and-members)
+  - [Access Modifiers](#access-modifiers)
+  - [Spread One Class Across Multiple Files](#spread-one-class-across-multiple-files)
+- [Statements and Expressions](#statements-and-expressions)
+  - [C-Style Block Syntax](#c-style-block-syntax)
+  - [Strict Equality](#strict-equality)
+  - [Parameter Type Grouping](#parameter-type-grouping)
+  - [Multi-Value Dictionaries](#multi-value-dictionaries)
+  - [BigInt](#bigint)
+  - [Vector Shorthands](#vector-shorthands)
+  - [UID Literals](#uid-literals)
+  - [Incomplete Functions](#incomplete-functions)
+- [Door Headers](#door-headers)
+- [Error Annotations](#error-annotations)
+- [GATE Syntax](#gate-syntax)
+
+## Declarations
+
+GATE++ accepts ordinary GDScript and GATE declarations. The following sections describe additional declaration forms.
+
+### Return-type First Functions
+
+A function's return type can be written before its name instead of after `->`.
+
+```gdscript
+# GDScript / GATE
+func health(amount: int) -> void:
+    pass
+
+# GATE++
+func void health(amount: int):
+    pass
+```
+
+This is an alternative spelling. It does not change the function's behavior or return type.
+
+### Inferred Variable Declarations
+
+Use `let` to declare a variable with an inferred type.
+
+```gdscript
+# GDScript / GATE
+var health := 100
+
+# GATE++
+let health = 100
+```
+
+This is equivalent to GDScript's inferred variable declaration using `:=`. It cannot be used in a file with `@explicit`, because that annotation requires explicit types.
+
+### Grouped Variable Declarations
+
+Declare multiple variables of the same type in one group.
+
+```gdscript
+var float(
+    walk_speed: 60.0,
+    run_speed: 180.0,
+    gravity: 2500.0,
+    friction: 0.97
+)
+```
+
+This generates the equivalent individual declarations:
+
+```gdscript
+var walk_speed: float = 60.0
+var run_speed: float = 180.0
+var gravity: float = 2500.0
+var friction: float = 0.97
+```
+
+A variable can be listed without an initializer. A value can also be shared by consecutive names:
+
+```gdscript
+var bool(dead, sleeping: false, passive: true)
+```
+
+Equivalent declarations:
+
+```gdscript
+var dead: bool
+var sleeping: bool = false
+var passive: bool = true
+```
+
+A string prefix can be applied to every variable name in the group:
+
+```gdscript
+var "is_" bool(
+    dead,
+    sleeping: false,
+    passive: true
+)
+```
+
+This generates `is_dead`, `is_sleeping`, and `is_passive`.
+
+The group type is shared by every declaration in the group. Each variable may have its own initializer.
+
+### Node Reference Shorthand
+
+Use `$(variable, node_path)` to declare an inferred on-ready node reference, or provide a third argument to declare its type.
+
+```gdscript
+# GATE++: inferred node type
+$(sprite, Sprite)
+
+# GATE++: explicit node type
+$(animated_sprite, Sprite, AnimatedSprite2D)
+```
+
+Equivalent GDScript:
+
+```gdscript
+@onready var sprite := $Sprite
+@onready var animated_sprite: AnimatedSprite2D = $Sprite
+```
+
+The second argument is the node path relative to the current node. A path may include multiple path segments. A leading `$` is optional.
+
+When `@explicit` is enabled, provide the node type as the third argument.
+
+## Annotations
+
+GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
+
+### Custom Tick Cycles
+
+Declare a named tick cycle with `@tick_cycle(duration, name)`. The duration may be expressed in seconds or as a frequency.
+
+```gdscript
+@tick_cycle(0.1, "rust_cycle")
+@tick_cycle(20hz, "farming_cycle")
+```
+
+Use the `tick` keyword to declare a function that runs on a cycle:
+
+```gdscript
+tick rust_cycle(delta: float) -> void:
+    rust_time += delta
+
+tick farming_cycle(_delta: float):
+    if randf() > 0.5:
+        give_tick_signal()
+```
+
+The `delta` argument represents the duration of one cycle. A cycle declared with `20hz`, for example, has a tick duration of 0.05 seconds.
+
+The `tick` keyword can also be used with Godot's process callbacks:
+
+```gdscript
+tick process(delta: float) -> void:
+    update_game(delta)
+
+tick physics_process(delta: float) -> void:
+    move_character(delta)
+```
+
+Use the tick-cycle functions to interact with cycles:
+
+| Function | Purpose |
+|---|---|
+| `give_tick_signal()` | Emit a tick signal for the current cycle, or the ordinary function signal outside a tick function. |
+| `pause_cycle(name)` | Pause a cycle. |
+| `unpause_cycle(name)` | Unpause a cycle. |
+| `reset_queue(name)` | Clear queued signals for a cycle. |
+| `reset_tick_cycle(name)` | Reset a cycle's tick state. |
+| `restart_cycle(name)` | Reset and unpause a cycle. |
+| `next_tick(name)` | Await the next tick of a cycle. |
+| `tick_length(name)` | Get the cycle's duration in seconds. |
+| `total_ticks(name)` | Get the total number of ticks for a cycle. |
+
+Reference a cycle by its name using a string name literal:
+
+```gdscript
+await next_tick(@"farming_cycle")
+print(tick_length(@"rust_cycle"))
+print(total_ticks(@"farming_cycle"))
+```
+
+A function named `_on_[cycle_name]()` runs when the corresponding tick signal is emitted.
+
+### Explicit Declaration
+
+The `@explicit` annotation requires variables in the file to have explicit types.
+
+```gdscript
+@explicit
+
+var health: int
+var name: String = "Player"
+bool is_dead = false
+
+# Invalid in an @explicit file:
+var age := 100
+var time = 3.0
+let score = 10
+```
+
+### Automatic `_init()` Generation
+
+Use `@autoinit` to generate an `_init()` function that assigns constructor parameters to existing variables.
+
+```gdscript
+@autoinit(health: int, speed: float)
+
+var health: int
+var speed: float
+```
+
+This generates the equivalent of:
+
+```gdscript
+func _init(health: int, speed: float):
+    self.health = health
+    self.speed = speed
+```
+
+Every variable named in `@autoinit` must be declared in the file. A file using this annotation cannot declare another `_init()` function.
+
+### Export Stats
+
+Use `@export_stats` to declare exported variables as a group of stats.
+
+```gdscript
+@export_stats(
+    max_health: int = 6,
+    damage: int = 1,
+    float move_speed = 150.0,
+    int walk_range = 300
+)
+
+print(get_stats())  # Returns all stat values.
+print(get_stat(2))  # Returns the stat at index 2.
+```
+
+The values are available through `get_stats()` and `get_stat(index)`.
+
+## Classes and Members
+
+### Access Modifiers
+
+GATE++ accepts `public` and `private` as alternatives to GATE's `pub` and `priv`.
+
+```gdscript
+public int health = 100
+private var _target: Node2D? = null
+```
+
+These spellings have the same behavior as their shorter GATE equivalents.
+
+### Spread One Class Across Multiple Files
+
+Use `@multi` to combine multiple source files into one class. Each contributing file uses the same `class_name`.
+
+```gdscript
+# player.gatepp
+class_name Player
+extends Node
+@multi
+
+var health: int
+```
+
+```gdscript
+# player_combat.gatepp
+class_name Player
+
+func void attack():
+    pass
+```
+
+Only one contributing file needs to declare the inheritance and `@multi`. The files are compiled together into a single generated `.gate` file.
+
+## Statements and Expressions
+
+### C-Style Block Syntax
+
+Curly braces can be used as an alternative to indentation-based blocks.
+
+```gdscript
+func increase(amount: int) -> void {
+    total += amount
+}
+```
+
+This is equivalent to:
+
+```gdscript
+func increase(amount: int) -> void:
+    total += amount
+```
+
+### Strict Equality
+
+Use `===` and `!==` to compare both type and value.
+
+```gdscript
+if a === b:
+    print("Same type and value")
+
+if a !== b:
+    print("Different type or value")
+```
+
+These operators check whether two values have the same type, value, and memory reference.
+
+### Parameter Type Grouping
+
+When neighboring function parameters share a type, the type can be written once for the group.
+
+```gdscript
+# GDScript / GATE
+func damage(amount: int, bonus: int, damage_type: String) -> void:
+    pass
+
+# GATE++
+func damage(amount, bonus, damage_type: String) -> void:
+    pass
+```
+
+The type applies to the parameters in the group that precedes it.
+
+### Multi-Value Dictionaries
+
+GATE++ supports dictionaries with multiple typed values per key.
+
+```gdscript
+var collectibles: Dictionary[String: int, bool] = {
+    "Gold": 10, true,
+    "HealthPotion": 2, false
+}
+```
+
+Access the first value using the key alone, or access another value by specifying its index:
+
+```gdscript
+var gold_amount: int = collectibles["Gold"]
+var gold_parse_result: bool = collectibles["Gold", 1]
+```
+
+Use `.all()` to retrieve all values associated with a key:
+
+```gdscript
+var gold_data: Array = collectibles["Gold"].all()
+```
+
+Values can be modified by key and index:
+
+```gdscript
+collectibles["Gold", 0] = 15
+```
+
+### BigInt
+
+GATE++ provides `BigInt` for integers larger than the range supported by GDScript's built-in `int`.
+
+```gdscript
+var population: BigInt = 9007199254740993123456789n
+var additional: int = 100
+var total: BigInt = population + additional
+```
+
+BigInt literals use the `n` suffix. A `BigInt` can be combined with an `int`, but cannot be converted back to `int`.
+
+### Vector Shorthands
+
+Use `f()`, `i()`, or `v()` to construct vectors. The number of arguments determines the vector dimension.
+
+```gdscript
+f(3, 2)          # Vector2
+i(3, 2)          # Vector2i
+v(3, 2)          # Vector2i
+
+f(3.0, 2.0)      # Vector2
+i(3, 2, 1)       # Vector3i
+v(3.5, 2.0)      # Vector2
+
+f(1, 2, 3, 4)    # Vector4
+v(1, 2, 3, 4)    # Vector4i
+```
+
+- `f()` constructs a floating-point vector.
+- `i()` constructs an integer vector.
+- `v()` infers the vector's component type from the arguments.
+
+### UID Literals
+
+UID literals provide shorthand for loading resources by UID.
+
+```gdscript
+# GDScript / GATE
+var currency: PackedScene = preload("uid://67676767")
+var icon: Texture2D = load("uid://67676767")
+
+# GATE++
+var currency: PackedScene = ^uid://67676767
+var icon: Texture2D = uid://67676767
+```
+
+The `^uid://...` form is equivalent to `preload()`, while `uid://...` is equivalent to `load()`.
+
+### Incomplete Functions
+
+Use `incomplete` or `...` to mark unfinished code.
+
+```gdscript
+func _process(_delta: float) -> void:
+    ...
+
+incomplete func die() -> void:
+    pass
+```
+
+An incomplete function returns `null` when called, or no value when its return type is `void`.
+
+### Other GATE Syntax
+
+GATE++ accepts all valid GATE syntax. This includes GATE's additional type forms, nullable types, unions and tuples, typed callables, type aliases, typed scenes, narrowing and casts, match type patterns, signals, structs, interfaces, traits, namespaces, generics, operators, member modifiers, and annotations.
+
+For their detailed syntax and semantics, consult the [GATE syntax reference](https://github.com/Blade67/GATE/blob/main/SYNTAX.md). GATE++ does not replace or redefine those constructs.
+
+## Door Headers
+
+A Door Header is a reusable source file with the `.door` extension. Its syntax is the same as GATE++ source syntax, and it is inserted into the including `.gatepp` file at the exact location of the `include` statement.
+
+```gdscript
+# currencies.door
+const COPPEN: PackedScene = ^uid://67676767
+const ORO: PackedScene = ^uid://51512903
+```
+
+Include a header by path:
+
+```gdscript
+# shop.gatepp
+extends Node
+
+include "res://headers/currencies.door"
+
+func purchase() -> void:
+    var currency = COPPEN
+```
+
+A header can also be included by UID:
+
+```gdscript
+include "uid://67676767"
+```
+
+Door Headers can include other Door Headers. Include paths are resolved relative to the including file when using relative paths.
+
+A `.door` file cannot declare `extends` or `class_name`. These declarations are invalid in Door Headers.
+
+## Error Annotations
+
+Use `###` to attach a custom error annotation to the following code.
+
+```gdscript
+### Player initialization is incomplete.
+func initialize_player() -> void:
+    load_player_data()
+    create_player()
+    spawn_player()
+```
+
+The custom message is included alongside the original error message:
+
+```text
+NOTE: Player initialization is incomplete.
+```
+
+## GATE Syntax
+
+GATE++ is built on top of GATE. In addition to the GATE++ constructs documented above, all valid GATE syntax is accepted in `.gatepp` files.
+
+For the full reference to GATE's own syntax, see [GATE's SYNTAX.md](https://github.com/Blade67/GATE/blob/main/SYNTAX.md). For standard language behavior, see the [GDScript documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html).
