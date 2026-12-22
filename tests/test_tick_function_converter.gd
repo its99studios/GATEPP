@@ -35,6 +35,10 @@ func _run() -> void:
 		"class Inner:\n\t func _tick_cycle(\n\t\tdelta: float\n\t) -> int:\n\t\tpass"
 	))
 	failures += int(not _expect_failure(
+		"rejects non-void process aliases",
+		"tick int process(delta: float):\n\tpass"
+	))
+	failures += int(not _expect_failure(
 		"rejects missing delta",
 		"tick void cycle():\n\tpass"
 	))
