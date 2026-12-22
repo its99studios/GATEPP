@@ -366,7 +366,7 @@ static func build_file(
 
 	var source := String(build_source["source"])
 	var line_origins: Array = build_source.get("line_origins", [])
-	var door_result: Dictionary = DoorHeaderProcessor.expand(source, resolved_source)
+	var door_result: Dictionary = DoorHeaderProcessor.expand(source, resolved_source, {}, line_origins)
 	if not bool(door_result.get("success", false)):
 		if report_errors:
 			push_error("GATE++: %s (line %d)" % [String(door_result.get("message", "Door Header expansion failed.")), int(door_result.get("line", 1))])
