@@ -24,6 +24,7 @@ const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_ch
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
+const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -374,7 +375,14 @@ static func build_file(
 
 	var access_converted := AccessModifierConverter.convert(source)
 	line_origins = _remap_line_origins(source, access_converted, line_origins)
-	var incomplete_converted := IncompleteFunctionConverter.convert(access_converted)
+	var tick_function_result: Dictionary = TickFunctionConverter.convert(access_converted)
+	if not bool(tick_function_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(tick_function_result.get("message", "Tick function conversion failed.")), int(tick_function_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var tick_function_output := String(tick_function_result.get("output", access_converted))
+	line_origins = _remap_line_origins(access_converted, tick_function_output, line_origins)
+	var incomplete_converted := IncompleteFunctionConverter.convert(tick_function_output)
 	line_origins = _remap_line_origins(access_converted, incomplete_converted, line_origins)
 	var parameter_result: Dictionary = ParameterTypeGroupingConverter.convert(incomplete_converted)
 	if not bool(parameter_result.get("success", false)):
