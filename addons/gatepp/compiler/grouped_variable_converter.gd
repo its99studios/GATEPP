@@ -20,8 +20,8 @@ static func convert(source: String) -> Dictionary:
 		if closing < 0:
 			return _error(source, opening, "Grouped variable declaration is missing its closing ')'.")
 		var type_name := match_.get_string(3).strip_edges()
-		if type_name.is_empty():
-			return _error(source, var_position, "Grouped variable declaration requires a type.")
+		if not _is_type_expression(type_name):
+			continue
 		var prefix := _decode_prefix(match_.get_string(2))
 		var entries := _split_top_level(source.substr(opening + 1, closing - opening - 1))
 		var declarations: Array[String] = []
@@ -250,7 +250,7 @@ static func _mask_strings_and_comments(source: String) -> String:
 		if in_comment:
 			if character == "\n":
 				in_comment = false
-				output += "\\n"
+				output += "\n"
 			else:
 				output += " "
 			continue
@@ -272,6 +272,47 @@ static func _mask_strings_and_comments(source: String) -> String:
 		else:
 			output += character
 	return output
+
+
+
+static func _is_type_expression(value: String) -> bool:
+	if value.is_empty():
+		return false
+	var depth := 0
+	var expecting_identifier := true
+	for index in range(value.length()):
+		var character := value[index]
+		if character in [" ", "\\t"]:
+			continue
+		if _is_identifier_start(character):
+			expecting_identifier = false
+		elif character >= "0" and character <= "9":
+			if expecting_identifier:
+				return false
+		elif character == ".":
+			if expecting_identifier:
+				return false
+			expecting_identifier = true
+		elif character == "[":
+			if expecting_identifier:
+				return false
+			depth += 1
+			expecting_identifier = true
+		elif character == "]":
+			if depth <= 0 or expecting_identifier:
+				return false
+			depth -= 1
+			expecting_identifier = false
+		elif character == ",":
+			if depth <= 0 or expecting_identifier:
+				return false
+			expecting_identifier = true
+		elif character == "?":
+			if expecting_identifier or index != value.length() - 1:
+				return false
+		else:
+			return false
+	return depth == 0 and not expecting_identifier
 
 
 static func _is_identifier(value: String) -> bool:
