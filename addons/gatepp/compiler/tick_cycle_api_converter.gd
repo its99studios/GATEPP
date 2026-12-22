@@ -10,7 +10,9 @@ const API_FUNCTIONS := [
 	"pause_cycle",
 	"unpause_cycle",
 	"reset_tick_cycle",
-	"restart_cycle"
+	"restart_cycle",
+	"give_tick_signal",
+	"reset_queue"
 ]
 
 
@@ -89,6 +91,17 @@ static func convert(source: String) -> String:
 		if next_index >= source.length() or source[next_index] != "(":
 			continue
 		var scheduler_method := identifier
+		var insert_arguments := ""
+		if identifier == "give_tick_signal":
+			insert_arguments = "self"
+		elif identifier == "reset_queue":
+			insert_arguments = "self, "
+		if not insert_arguments.is_empty():
+			edits.append({
+				"start": next_index + 1,
+				"length": 0,
+				"text": insert_arguments
+			})
 		if identifier == "tick_length" and prefix.ends_with("await"):
 			scheduler_method = "wait_tick_length"
 		edits.append({
