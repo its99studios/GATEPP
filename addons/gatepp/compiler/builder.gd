@@ -22,6 +22,7 @@ const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
+const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -285,6 +286,13 @@ static func build_file(
 
 	var source := String(build_source["source"])
 	var line_origins: Array = build_source.get("line_origins", [])
+
+	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
+	if not bool(tick_cycle_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(tick_cycle_result.get("message", "Invalid @tick_cycle() declaration.")), int(tick_cycle_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	source = String(tick_cycle_result.get("output", source))
 
 	var uid_result: Dictionary = UIDLiteralConverter.convert(source)
 	if not bool(uid_result.get("success", false)):
