@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "3"
+const BUILD_PIPELINE_VERSION := "4"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -25,6 +25,7 @@ const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/mul
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
+const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -382,8 +383,10 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	var tick_function_output := String(tick_function_result.get("output", access_converted))
 	line_origins = _remap_line_origins(access_converted, tick_function_output, line_origins)
-	var incomplete_converted := IncompleteFunctionConverter.convert(tick_function_output)
-	line_origins = _remap_line_origins(tick_function_output, incomplete_converted, line_origins)
+	var tick_api_output := TickCycleApiConverter.convert(tick_function_output)
+	line_origins = _remap_line_origins(tick_function_output, tick_api_output, line_origins)
+	var incomplete_converted := IncompleteFunctionConverter.convert(tick_api_output)
+	line_origins = _remap_line_origins(tick_api_output, incomplete_converted, line_origins)
 	var parameter_result: Dictionary = ParameterTypeGroupingConverter.convert(incomplete_converted)
 	if not bool(parameter_result.get("success", false)):
 		if report_errors:
