@@ -1,4 +1,4 @@
-*This project is not affiliated with Blade67 (the original creator of GATE) or Godot.*
+**This project is not affiliated with [Blade67](https://github.com/Blade67) (the original creator of GATE) or Godot.**
 
 ![GATE++ Logo](gatepp_logo.svg)
 
