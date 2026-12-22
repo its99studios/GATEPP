@@ -34,7 +34,9 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
 - [Editor Support](#editor-support)
+- [Documentation](#documentation)
 - [Tests](#tests)
+- [License](#license)
 
 # Installation
 Download GATEPP.zip from a [GitHub release](https://github.com/its99studios/GATEPP/releases) or copy `addons/gatepp` and `addons/gate` into your Godot project. **GATE++ comes shipped with GATE, so installing GATE separately is not required.** You can enable GATE++ in *Project Settings -> Plugins*.
@@ -474,6 +476,9 @@ The GATE++ LSP provides language features for .gatepp files, including:
 
 **A VSCode extension for GATE/GATE++ is currently in development.**
 
+# Documentation
+All syntax introduced in GATE++ is located in [SYNTAX.md](SYNTAX.md). SYNTAX.md has been written by AI but manually checked to ensure accuracy.
+
 # Tests
 
 Run the complete headless test suite from the repository root:
@@ -489,3 +494,6 @@ GODOT_BIN=godot-mono bash tests/run_tests.sh
 ```
 
 The runner executes the block converter, builder, resource loader, editor-integration, and editor-restart test suites. The integration suite verifies UID-based loading, generated-script inheritance, scene attachment, and loader registration lifecycle semantics. The restart smoke test launches the headless editor twice and checks that the GATE++ plugin starts and shuts down in both sessions. Each suite exits with a non-zero status when a test fails.
+
+# License
+MIT. See [LICENSE](LICENSE).
