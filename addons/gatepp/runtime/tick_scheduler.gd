@@ -147,7 +147,7 @@ func _dispatch_cycle(cycle_name: StringName, interval: float) -> void:
 	var previous_cycle := _current_cycle_name
 	_current_cycle_name = cycle_name
 	for node in nodes:
-		if not is_instance_valid(node) or not node.is_inside_tree():
+		if not is_instance_valid(node) or not node.is_inside_tree() or not node.can_process():
 			continue
 		if node.has_method(method_name):
 			node.call(method_name, interval)
