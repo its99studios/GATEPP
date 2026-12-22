@@ -177,7 +177,8 @@ static func of_document(source_path: String, overlays: Dictionary = {}) -> Array
 	var door_result: Dictionary = Builder.DoorHeaderProcessor.expand(
 		String(build_source.get("source", "")),
 		String(build_source.get("primary", source_path)),
-		overlays
+		overlays,
+		Array(build_source.get("line_origins", []))
 	)
 	if not bool(door_result.get("success", false)):
 		return [{
