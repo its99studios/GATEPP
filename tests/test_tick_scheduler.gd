@@ -2,6 +2,7 @@ extends SceneTree
 
 const SchedulerScript := preload("res://addons/gatepp/runtime/tick_scheduler.gd")
 const TickProbeScript := preload("res://tests/fixtures/tick_probe.gd")
+const DerivedTickProbeScript := preload("res://tests/fixtures/derived_tick_probe.gd")
 
 
 class ManualProbe extends Node:
@@ -21,7 +22,7 @@ func _run() -> void:
 	scheduler.set_process(false)
 	scheduler.call("_configure_cycles", [{"name": "test_cycle", "interval": 0.1}], {"res://tests/fixtures/tick_probe.gd": ["test_cycle"]})
 	var probe: Node = TickProbeScript.new()
-	var second_probe: Node = TickProbeScript.new()
+	var second_probe: Node = DerivedTickProbeScript.new()
 	var manual_probe := ManualProbe.new()
 	root.add_child(probe)
 	root.add_child(second_probe)
@@ -32,7 +33,7 @@ func _run() -> void:
 	failures += int(not _expect(Array(probe.get("received_deltas")).is_empty(), "does not tick before interval"))
 	scheduler.call("_process", 0.05)
 	failures += int(not _expect(Array(probe.get("received_deltas")).size() == 1, "dispatches a global cycle tick"))
-	failures += int(not _expect(Array(second_probe.get("received_deltas")).size() == 1, "dispatches the same global tick to every participating node"))
+	failures += int(not _expect(Array(second_probe.get("received_deltas")).size() == 1, "dispatches inherited tick callbacks to derived Nodes"))
 	failures += int(not _expect(is_equal_approx(Array(probe.get("received_deltas"))[0], 0.1), "passes configured interval as delta"))
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 1, "maintains a shared tick count"))
 	failures += int(not _expect(Array(manual_probe.get("received_deltas")).is_empty(), "does not dispatch a hand-written method without the tick keyword"))
