@@ -77,10 +77,21 @@ func _test_recognized_extensions() -> bool:
 
 func _test_disabled_state() -> bool:
 	Registry.set_active(false)
+	if Engine.is_editor_hint():
+		return _report(
+			"does not claim resources while the editor plugin is disabled",
+			not _loader._handles_type(&"Script")
+			and _loader._get_resource_type(SOURCE_PATH).is_empty()
+		)
+
+	# A headless game/runtime process must not inherit the editor plugin's
+	# activation state. With generated output present, it still owns .gatepp
+	# resource loading even while the editor Registry is inactive.
 	return _report(
-		"does not claim resources while the plugin is disabled",
-		not _loader._handles_type(&"Script")
-		and _loader._get_resource_type(SOURCE_PATH).is_empty()
+		"claims generated .gatepp resources in runtime without editor plugin state",
+		_loader._handles_type(&"Script")
+		and _loader._recognize_path(SOURCE_PATH, &"Script")
+		and _loader._get_resource_type(SOURCE_PATH) == "GDScript"
 	)
 
 
@@ -226,7 +237,15 @@ func _test_disabled_load() -> bool:
 		false,
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
-	return _report("refuses to load resources while disabled", result == ERR_UNAVAILABLE)
+	if Engine.is_editor_hint():
+		return _report(
+			"refuses to load resources while the editor plugin is disabled",
+			result == ERR_UNAVAILABLE
+		)
+	return _report(
+		"loads generated .gatepp scripts in runtime without editor plugin state",
+		result is GDScript
+	)
 
 
 func _remove_generated_file() -> void:
