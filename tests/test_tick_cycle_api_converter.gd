@@ -15,6 +15,11 @@ func _run() -> void:
 		'var count = GATEPPTickScheduler.total_ticks(&"farming_cycle")\nawait GATEPPTickScheduler.next_tick(&"farming_cycle")\nawait GATEPPTickScheduler.wait_tick_length(&"farming_cycle")\nawait GATEPPTickScheduler.wait_tick_length()\nvar interval = GATEPPTickScheduler.tick_length()\nGATEPPTickScheduler.pause_cycle(&"farming_cycle")\nGATEPPTickScheduler.unpause_cycle(&"farming_cycle")\nGATEPPTickScheduler.reset_tick_cycle(&"farming_cycle")'
 	))
 	failures += int(not _expect(
+		"ignores tick APIs inside multiline strings",
+		'var doc = """\\ntotal_ticks(@"ignored")\\n"""\\nvar count = total_ticks(@"real")',
+		'var doc = """\\ntotal_ticks(@"ignored")\\n"""\\nvar count = GATEPPTickScheduler.total_ticks(&"real")'
+	))
+	failures += int(not _expect(
 		"preserves member calls, declarations, strings, and comments",
 		'func total_ticks(name):\n\tpass\nvar text = "total_ticks(@\\"x\\")"\n# next_tick(@"ignored")\nnode.total_ticks(@"member")',
 		'func total_ticks(name):\n\tpass\nvar text = "total_ticks(@\\"x\\")"\n# next_tick(@"ignored")\nnode.total_ticks(&"member")'
