@@ -24,6 +24,7 @@ static func convert(source: String) -> Dictionary:
 			continue
 		var match_result := regex.search(line)
 		if match_result == null:
+			multiline_quote = _find_unclosed_multiline_quote(line)
 			offset += line.length() + 1
 			continue
 
@@ -96,7 +97,7 @@ static func _find_unclosed_multiline_quote(line: String) -> String:
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -106,12 +107,13 @@ static func _find_unclosed_multiline_quote(line: String) -> String:
 			break
 		if index + 2 < line.length():
 			var triple := line.substr(index, 3)
-			if triple == "\\\"\\\"" or triple == "'''":
-				if line.find(triple, index + 3) < 0:
+			if triple == "\"\"\"" or triple == "'''":
+				var closing := line.find(triple, index + 3)
+				if closing < 0:
 					return triple
-				index = line.find(triple, index + 3) + 3
+				index = closing + 3
 				continue
-		if character == "\\\"" or character == "'":
+		if character == "\"" or character == "'":
 			quote = character
 		index += 1
 	return ""
