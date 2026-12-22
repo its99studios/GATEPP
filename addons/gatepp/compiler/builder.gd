@@ -14,6 +14,7 @@ const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/pa
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
+const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
@@ -370,6 +371,21 @@ static func build_file(
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	line_origins = _remap_line_origins(source, bigint_output, line_origins)
 	source = bigint_output
+
+	var node_reference_result: Dictionary = NodeReferenceShorthandConverter.convert(source)
+	if not bool(node_reference_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [
+					String(node_reference_result.get("message", "Node Reference Shorthand conversion failed.")),
+					int(node_reference_result.get("line", 0))
+				]
+			)
+		return ERR_PARSE_ERROR
+	var node_reference_output := String(node_reference_result.get("output", source))
+	line_origins = _remap_line_origins(source, node_reference_output, line_origins)
+	source = node_reference_output
 
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
