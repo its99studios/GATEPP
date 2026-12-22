@@ -82,6 +82,12 @@ func _load_manifest() -> void:
 	if not declarations is Array:
 		push_error("GATE++: Tick-cycle runtime manifest has an invalid cycles list.")
 		return
+	_configure_cycles(declarations)
+
+
+func _configure_cycles(declarations: Array) -> void:
+	_cycles.clear()
+	_participants.clear()
 	for declaration in declarations:
 		if not declaration is Dictionary:
 			continue
@@ -93,6 +99,7 @@ func _load_manifest() -> void:
 		if _cycles.has(cycle_name):
 			push_error("GATE++: Duplicate runtime tick cycle '%s'." % String(cycle_name))
 			_cycles.clear()
+			_participants.clear()
 			return
 		_cycles[cycle_name] = {
 			"interval": interval,
@@ -101,6 +108,7 @@ func _load_manifest() -> void:
 			"paused": false
 		}
 		_participants[cycle_name] = {}
+	_register_subtree(get_tree().root)
 
 
 func _process_cycle(cycle_name: StringName, frame_delta: float) -> void:
