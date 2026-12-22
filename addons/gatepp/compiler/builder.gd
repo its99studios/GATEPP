@@ -383,7 +383,7 @@ static func build_file(
 	var tick_function_output := String(tick_function_result.get("output", access_converted))
 	line_origins = _remap_line_origins(access_converted, tick_function_output, line_origins)
 	var incomplete_converted := IncompleteFunctionConverter.convert(tick_function_output)
-	line_origins = _remap_line_origins(access_converted, incomplete_converted, line_origins)
+	line_origins = _remap_line_origins(tick_function_output, incomplete_converted, line_origins)
 	var parameter_result: Dictionary = ParameterTypeGroupingConverter.convert(incomplete_converted)
 	if not bool(parameter_result.get("success", false)):
 		if report_errors:
