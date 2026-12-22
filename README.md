@@ -87,7 +87,9 @@ func ordinary_function() -> void:
 	# Tick cycles are referenced using @"cycle_name"
 	await next_tick(@"farming_cycle")	# Waits to execute further code until the next tick of the cycle
 
-	print(tick_length(@"rust_cycle")	# Outputs the tick's length in seconds (0.1)
+	print(tick_length(@"rust_cycle"))	# Outputs the tick's length in seconds (0.1)
+
+ print(total_ticks(@"farming_cycle")) # Outputs the total ticks of a cycle
 	
 	give_tick_signal()	# Emits "function" tick signal for all non-tick functions
 
