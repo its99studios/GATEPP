@@ -68,6 +68,8 @@ func _run() -> void:
 	scheduler.set("_current_cycle_name", &"other_cycle")
 	scheduler.call("give_tick_signal", probe)
 	scheduler.set("_current_cycle_name", &"")
+	scheduler.call("give_tick_signal", probe)
+	failures += int(not _expect(probe.get("function_signal_count") == 1, "invokes _on_function immediately outside a tick function"))
 	scheduler.call("unpause_cycle", &"other_cycle")
 
 	scheduler.call("_process", 0.1)
