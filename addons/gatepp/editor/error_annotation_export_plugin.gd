@@ -18,6 +18,10 @@ func _export_begin(
 
 
 func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
+	var extension := path.get_extension().to_lower()
+	if extension == "gatepp" or extension == "door":
+		skip()
+		return
 	_add_file_if_present("res://gatepp_build/tick_cycles.json")
 	if path.get_extension().to_lower() != "gd":
 		return
