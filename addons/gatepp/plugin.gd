@@ -110,7 +110,7 @@ func _handles(object: Object) -> bool:
 	if object == null or object.get_class() != "TextFile":
 		return false
 	var resource := object as Resource
-	return resource.resource_path.get_extension().to_lower() == "gatepp"
+	return resource.resource_path.get_extension().to_lower() in ["gatepp", "door"]
 
 
 func _edit(object: Object) -> void:
