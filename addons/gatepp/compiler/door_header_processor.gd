@@ -50,13 +50,13 @@ static func _expand_file(
 			line_source_path = String(origin.get("source", normalized_path))
 			source_line = int(origin.get("line", index + 1))
 		var trimmed := line.strip_edges()
-		if trimmed.begins_with("#"):
-			output_lines.append(line)
-			origins.append(origin)
-			continue
 		if not multiline_delimiter.is_empty():
 			if line.contains(multiline_delimiter):
 				multiline_delimiter = ""
+			output_lines.append(line)
+			origins.append(origin)
+			continue
+		if trimmed.begins_with("#"):
 			output_lines.append(line)
 			origins.append(origin)
 			continue
