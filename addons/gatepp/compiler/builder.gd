@@ -5,7 +5,9 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "7"
+const BUILD_PIPELINE_VERSION := "8"
+
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -34,11 +36,33 @@ static func find_gatepp_files(root: String) -> PackedStringArray:
 	var files := PackedStringArray()
 	var ignore := GATEPPIgnore.new()
 	ignore.load_file(root)
-
 	_find_gatepp_files(root, files, ignore, root)
-
 	files.sort()
 	return files
+
+
+static func find_door_files(root: String) -> PackedStringArray:
+	var files := PackedStringArray()
+	_find_files_with_extension(root, "door", files)
+	files.sort()
+	return files
+
+
+static func _find_files_with_extension(directory: String, extension: String, files: PackedStringArray) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while not entry.is_empty():
+		var path := directory.path_join(entry)
+		if dir.current_is_dir():
+			if not entry.begins_with(".") and entry not in IGNORE_DIRS and _can_walk_into(path):
+				_find_files_with_extension(path, extension, files)
+		elif entry.get_extension().to_lower() == extension:
+			files.append(path)
+		entry = dir.get_next()
+	dir.list_dir_end()
 
 
 static func _build_source_index(files: PackedStringArray) -> Dictionary:
@@ -342,6 +366,13 @@ static func build_file(
 
 	var source := String(build_source["source"])
 	var line_origins: Array = build_source.get("line_origins", [])
+	var door_result: Dictionary = DoorHeaderProcessor.expand(source, resolved_source)
+	if not bool(door_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(door_result.get("message", "Door Header expansion failed.")), int(door_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	source = String(door_result.get("output", source))
+	line_origins = door_result.get("line_origins", line_origins)
 
 	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
 	if not bool(tick_cycle_result.get("success", false)):
@@ -509,6 +540,9 @@ static func build_file(
 	output_file.close()
 
 	var source_files: PackedStringArray = build_source.get("files", PackedStringArray())
+	for dependency in door_result.get("dependencies", PackedStringArray()):
+		if not source_files.has(dependency):
+			source_files.append(dependency)
 	var map_error := _write_source_map(
 		output_path,
 		output,
@@ -610,8 +644,14 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 	var source_index := _build_source_index(files)
 	var previous_hashes := _load_cache(project_root)
 	_preserve_renamed_uids(files, previous_hashes, project_root)
+	var door_files := find_door_files(project_root)
+	var door_fingerprint_parts := PackedStringArray()
+	for door_path in door_files:
+		door_fingerprint_parts.append(_relative_generic_path(door_path, project_root) + ":" + FileAccess.get_md5(door_path))
+	var door_fingerprint := "\n".join(door_fingerprint_parts).sha256_text()
 	var current_hashes: Dictionary = {
-		"__pipeline_version__": BUILD_PIPELINE_VERSION
+		"__pipeline_version__": BUILD_PIPELINE_VERSION,
+		"__door_headers__": door_fingerprint
 	}
 	var built := PackedStringArray()
 	var unchanged := PackedStringArray()
@@ -640,7 +680,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			continue
 		processed_groups[primary] = true
 
-		var group_unchanged: bool = previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION
+		var group_unchanged: bool = previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION and previous_hashes.get("__door_headers__", "") == door_fingerprint
 		var group_relatives := PackedStringArray()
 		for member in group_files:
 			group_relatives.append(_relative_source_path(member, project_root))
@@ -808,6 +848,14 @@ static func _source_map_has_annotations(map_path: String) -> bool:
 		return false
 	var annotations: Variant = json.data.get("annotations")
 	return annotations is Array
+
+
+static func _relative_generic_path(source_path: String, project_root: String) -> String:
+	var normalized_root := project_root.simplify_path().trim_suffix("/") + "/"
+	var normalized_source := source_path.simplify_path()
+	if not normalized_source.begins_with(normalized_root):
+		return ""
+	return normalized_source.trim_prefix(normalized_root)
 
 
 static func _relative_source_path(source_path: String, project_root: String) -> String:
