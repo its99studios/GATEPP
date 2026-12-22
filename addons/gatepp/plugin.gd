@@ -157,6 +157,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_tick_cycles_setting, true)
 
+	const max_ticks_in_queue_setting := "gatepp/max_ticks_in_queue"
+	const default_max_ticks_in_queue := 256
+	if not ProjectSettings.has_setting(max_ticks_in_queue_setting):
+		ProjectSettings.set_setting(max_ticks_in_queue_setting, default_max_ticks_in_queue)
+	ProjectSettings.set_initial_value(max_ticks_in_queue_setting, default_max_ticks_in_queue)
+	ProjectSettings.add_property_info({
+		"name": max_ticks_in_queue_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
+
 	const auto_explicit_setting := "gatepp/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
