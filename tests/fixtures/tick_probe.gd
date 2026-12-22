@@ -21,3 +21,10 @@ func _on_test_cycle() -> void:
 
 func _on_other_cycle() -> void:
 	other_signal_count += 1
+
+
+var function_signal_count := 0
+
+
+func _on_function() -> void:
+	function_signal_count += 1
