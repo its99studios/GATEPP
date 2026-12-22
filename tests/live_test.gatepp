@@ -23,6 +23,13 @@ private var _target: Node2D? = null
 pub int score = 0
 priv var _state: int = 0
 
+Vector2 vector_test = v(1.0, 2.0)
+
+var "test_" Vector3i(
+	one, two: i(3, 1, 2),
+	three: i(3, 1, 4)
+)
+
 # Incomplete function
 incomplete func die() -> void:
 	pass
