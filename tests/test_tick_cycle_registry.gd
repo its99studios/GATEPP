@@ -125,7 +125,10 @@ func _test_uid_registry_persistence() -> bool:
 	var registered: Dictionary = registry.rebuild_resources({
 		uid: {
 			"source_path": "res://scripts/player.gatepp",
-			"source_paths": ["res://scripts/player.gatepp", "res://scripts/player_parts.gatepp"],
+			"source_declarations": {
+				"res://scripts/player.gatepp": ["player_cycle"],
+				"res://scripts/player_parts.gatepp": ["regen_cycle"]
+			},
 			"cycle_names": ["player_cycle", "regen_cycle"]
 		}
 	})
@@ -143,7 +146,8 @@ func _test_uid_registry_persistence() -> bool:
 		and restored.get_cycle_count() == 2
 		and restored.get_cycle_names("res://scripts/player.gatepp") == PackedStringArray(["player_cycle", "regen_cycle"])
 		and restored.get_source_path("regen_cycle") == "res://scripts/player.gatepp"
-		and restored.get_cycle_names("res://scripts/player_parts.gatepp") == PackedStringArray(["player_cycle", "regen_cycle"])
+		and restored.get_cycle_names("res://scripts/player_parts.gatepp") == PackedStringArray(["regen_cycle"])
+		and restored.get_source_path("regen_cycle") == "res://scripts/player_parts.gatepp"
 		and restored.get_registered_files() == PackedStringArray([uid])
 		and (removed == OK or not FileAccess.file_exists(path))
 	)
