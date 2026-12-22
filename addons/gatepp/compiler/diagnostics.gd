@@ -76,9 +76,9 @@ static func of_text(
 	var grouped_variable_result: Dictionary = GroupedVariableConverter.convert(source)
 	if not _succeeded(grouped_variable_result):
 		return _one_diagnostic(grouped_variable_result, source_path, origins, "grouped-variable")
-	converted = String(grouped_variable_result.get("output", source))
-	origins = Builder._remap_line_origins(source, converted, origins)
-	source = converted
+	var grouped_variable_output := String(grouped_variable_result.get("output", source))
+	origins = Builder._remap_line_origins(source, grouped_variable_output, origins)
+	source = grouped_variable_output
 
 	var result: Dictionary = ExplicitConverter.convert(source)
 	if not _succeeded(result):
