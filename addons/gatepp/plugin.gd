@@ -32,6 +32,7 @@ var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
 var _last_tick_cycle_limit_error := -1
+var _last_tick_cycle_registry_error := ""
 
 
 func _enter_tree() -> void:
@@ -340,8 +341,14 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 
 	var rebuild_result: Dictionary = _tick_cycle_registry.rebuild_resources(resources)
 	if not bool(rebuild_result.get("success", false)):
-		push_error("GATE++: %s" % String(rebuild_result.get("message", "Could not rebuild the tick cycle registry.")))
+		var registry_error := String(
+			rebuild_result.get("message", "Could not rebuild the tick cycle registry.")
+		)
+		if registry_error != _last_tick_cycle_registry_error:
+			push_error("GATE++: %s" % registry_error)
+			_last_tick_cycle_registry_error = registry_error
 		return
+	_last_tick_cycle_registry_error = ""
 
 	var save_error := _tick_cycle_registry.save_to_file(TICK_CYCLE_REGISTRY_PATH)
 	if save_error != OK:
