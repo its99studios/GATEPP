@@ -158,6 +158,7 @@ func _show_source(source_path: String) -> void:
 	for open_script in editors.get_open_scripts():
 		if open_script.resource_path == source_path and open_script.get_script() == SourceScript:
 			EditorInterface.edit_script(open_script)
+			_apply_source_highlighter.call_deferred(source_path)
 			return
 
 	var source_file := FileAccess.open(source_path, FileAccess.READ)
@@ -175,6 +176,36 @@ func _show_source(source_path: String) -> void:
 	source_script.set_path_cache(source_path)
 	source_script.source_code = source_text
 	EditorInterface.edit_script(source_script)
+	_apply_source_highlighter.call_deferred(source_path)
+
+
+func _apply_source_highlighter(source_path: String) -> void:
+	if not _attached:
+		return
+
+	var editors: ScriptEditor = EditorInterface.get_script_editor()
+	if editors == null:
+		return
+
+	var open_scripts: Array[Script] = editors.get_open_scripts()
+	var panes: Array[ScriptEditorBase] = editors.get_open_script_editors()
+	for index in mini(open_scripts.size(), panes.size()):
+		var script := open_scripts[index]
+		if script.resource_path != source_path or script.get_script() != SourceScript:
+			continue
+
+		var editor := panes[index].get_base_editor() as CodeEdit
+		if editor == null:
+			return
+
+		var current := editor.syntax_highlighter
+		if current != null and current.get_script() == Highlighter:
+			return
+
+		# Registration makes the highlighter available in Godot's menu. Assigning
+		# it here is what makes GATE++ highlighting automatic for this source file.
+		editor.syntax_highlighter = Highlighter.new()
+		return
 
 
 func _add_textfile_extension() -> void:
