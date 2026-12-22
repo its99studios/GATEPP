@@ -11,6 +11,7 @@ static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output := source
 	var edits: Array[Dictionary] = []
+	var tick_functions := PackedStringArray()
 	var offset := 0
 
 	for line_index in range(lines.size()):
@@ -22,6 +23,8 @@ static func convert(source: String) -> Dictionary:
 
 		var return_type := match_result.get_string(2)
 		var function_name := match_result.get_string(3)
+		if function_name not in ["process", "physics_process"]:
+			tick_functions.append(function_name)
 		if function_name in ["process", "physics_process"] and return_type != "void":
 			return _failure(line_index + 1, "The process and physics_process tick aliases must return void.")
 		var open_position := offset + match_result.get_end(0) - 1
@@ -72,6 +75,7 @@ static func convert(source: String) -> Dictionary:
 	return {
 		"success": true,
 		"output": output,
+		"tick_functions": tick_functions,
 		"line": 0,
 		"message": ""
 	}
