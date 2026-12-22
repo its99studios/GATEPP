@@ -39,6 +39,14 @@ func total_ticks(cycle_name: StringName) -> int:
 	return int(_cycles[cycle_name].get("total_ticks", 0))
 
 
+func next_tick(cycle_name: StringName) -> void:
+	if not _cycles.has(cycle_name):
+		return
+	var tick_event: Array = await cycle_ticked
+	while tick_event.size() < 1 or StringName(tick_event[0]) != cycle_name:
+		tick_event = await cycle_ticked
+
+
 func tick_length(cycle_name: StringName = &"") -> float:
 	var resolved_name := cycle_name if not cycle_name.is_empty() else _current_cycle_name
 	if resolved_name.is_empty() or not _cycles.has(resolved_name):
@@ -77,6 +85,9 @@ func _load_manifest() -> void:
 	file.close()
 	if parse_error != OK or not json.data is Dictionary:
 		push_error("GATE++: Tick-cycle runtime manifest is invalid.")
+		return
+	if int(json.data.get("version", 0)) != 1:
+		push_error("GATE++: Tick-cycle runtime manifest version is unsupported.")
 		return
 	var declarations: Variant = json.data.get("cycles", [])
 	if not declarations is Array:
