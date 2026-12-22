@@ -228,6 +228,8 @@ func _source_snapshot(files: PackedStringArray) -> Dictionary:
 	var snapshot: Dictionary = {}
 	for source_path in files:
 		snapshot[source_path] = FileAccess.get_md5(source_path)
+	for header_path in Builder.find_door_files("res://"):
+		snapshot[header_path] = FileAccess.get_md5(header_path)
 	return snapshot
 
 
