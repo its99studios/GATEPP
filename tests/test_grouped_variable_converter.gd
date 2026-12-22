@@ -132,6 +132,14 @@ func _cleanup() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
+func _report(description: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: ", description)
+	return passed
+
+
 func _expect(test_name: String, source: String, expected: String) -> bool:
 	var result: Dictionary = Converter.convert(source)
 	if bool(result.get("success", false)) and String(result.get("output", "")) == expected:
