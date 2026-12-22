@@ -75,7 +75,7 @@ static func _expand_file(
 			output_lines.append(line)
 			origins.append(origin)
 			continue
-		if line_source_path.ends_with(".door") and not line.begins_with(" ") and not line.begins_with("\t"):
+		if line_source_path.ends_with(".door"):
 			if trimmed.begins_with("extends ") or trimmed.begins_with("class_name "):
 				return {
 					"success": false,
