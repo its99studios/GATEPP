@@ -409,12 +409,25 @@ func _spans(text: String, prose: Array) -> Array:
 				type_color = _base_type_color
 			out.append([match_.get_start(3), match_.get_end(3), type_color, true])
 	for match_ in _re_shorthand.search_all(text):
-		out.append([match_.get_start(), match_.get_end(), _base_type_color, false])
+		var in_node_path := false
+		for node_match in _re_node_reference.search_all(text):
+			if match_.get_start() >= node_match.get_start(2) and match_.get_end() <= node_match.get_end(2):
+				in_node_path = true
+				break
+		if not in_node_path:
+			out.append([match_.get_start(), match_.get_end(), _base_type_color, false])
 	for match_ in _re_gate_keyword.search_all(text):
 		out.append([match_.get_start(), match_.get_end(), _keyword_color, true])
 	for match_ in _re_dim.search_all(text):
 		out.append([match_.get_start(), match_.get_end(), _dim_color, false])
 	for match_ in _re_capitalised.search_all(text):
+		var in_node_path := false
+		for node_match in _re_node_reference.search_all(text):
+			if match_.get_start() >= node_match.get_start(2) and match_.get_end() <= node_match.get_end(2):
+				in_node_path = true
+				break
+		if in_node_path:
+			continue
 		var word: String = match_.get_string()
 		var bare: String = word.trim_suffix("?").replace("[]", "")
 		var decorated: bool = word != bare
