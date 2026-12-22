@@ -27,6 +27,7 @@ const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_ch
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
+const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 
 
@@ -93,6 +94,13 @@ static func of_text(
 	source = converted
 
 	converted = AccessModifierConverter.convert(source)
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	result = TickFunctionConverter.convert(source)
+	if not _succeeded(result):
+		return _one_diagnostic(result, source_path, origins, "tick-function")
+	converted = String(result.get("output", source))
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
 
