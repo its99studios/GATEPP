@@ -282,7 +282,7 @@ static func _is_type_expression(value: String) -> bool:
 	var expecting_identifier := true
 	for index in range(value.length()):
 		var character := value[index]
-		if character in [" ", "\\t"]:
+		if character in [" ", "\t"]:
 			continue
 		if _is_identifier_start(character):
 			expecting_identifier = false
