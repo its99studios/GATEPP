@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "6"
+const BUILD_PIPELINE_VERSION := "7"
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -15,6 +15,7 @@ const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_conver
 const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
+const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
@@ -386,6 +387,21 @@ static func build_file(
 	var node_reference_output := String(node_reference_result.get("output", source))
 	line_origins = _remap_line_origins(source, node_reference_output, line_origins)
 	source = node_reference_output
+
+	var grouped_variable_result: Dictionary = GroupedVariableConverter.convert(source)
+	if not bool(grouped_variable_result.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [
+					String(grouped_variable_result.get("message", "Grouped variable declaration conversion failed.")),
+					int(grouped_variable_result.get("line", 0))
+				]
+			)
+		return ERR_PARSE_ERROR
+	var grouped_variable_output := String(grouped_variable_result.get("output", source))
+	line_origins = _remap_line_origins(source, grouped_variable_output, line_origins)
+	source = grouped_variable_output
 
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
