@@ -5,6 +5,7 @@ const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
+const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
 const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
@@ -257,6 +258,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 
 	var resources: Dictionary = {}
 	var runtime_cycles: Dictionary = {}
+	var runtime_scripts: Dictionary = {}
 	for source_path in Builder.find_gatepp_files("res://"):
 		var source_file := FileAccess.open(source_path, FileAccess.READ)
 		if source_file == null:
@@ -279,10 +281,15 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 
 		var names: PackedStringArray = parsed.get("cycle_names", PackedStringArray())
 		var declarations: Array = parsed.get("cycle_declarations", [])
+		var tick_functions_result: Dictionary = TickFunctionConverter.convert(source)
+		if not bool(tick_functions_result.get("success", false)):
+			push_error("GATE++: %s (line %d) in %s" % [String(tick_functions_result.get("message", "Tick function parsing failed.")), int(tick_functions_result.get("line", 0)), source_path])
+			return
+		var tick_functions: PackedStringArray = tick_functions_result.get("tick_functions", PackedStringArray())
 		for declaration in declarations:
 			var cycle_name := String(declaration.get("name", ""))
 			runtime_cycles[cycle_name] = float(declaration.get("interval", 0.0))
-		if names.is_empty():
+		if names.is_empty() and tick_functions.is_empty():
 			continue
 
 		var gate_path := Builder.get_output_path(source_path, "res://")
@@ -294,6 +301,14 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			# GATE may not have generated the .gd yet. Keep the last good registry
 			# and retry on the next editor poll.
 			return
+		if not tick_functions.is_empty():
+			if not runtime_scripts.has(generated_script):
+				runtime_scripts[generated_script] = []
+			for function_name in tick_functions:
+				if function_name not in runtime_scripts[generated_script]:
+					runtime_scripts[generated_script].append(function_name)
+		if names.is_empty():
+			continue
 		var uid := ResourceLoader.get_resource_uid(generated_script)
 		if uid == ResourceUID.INVALID_ID:
 			return
@@ -336,7 +351,16 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	if manifest_directory_error != OK:
 		push_error("GATE++: Could not create the tick-cycle runtime manifest directory.")
 		return
-	var manifest_content := JSON.stringify({"version": 1, "cycles": runtime_declarations}, "\t")
+	var runtime_script_data: Dictionary = {}
+	var script_paths := PackedStringArray()
+	for script_path in runtime_scripts:
+		script_paths.append(String(script_path))
+	script_paths.sort()
+	for script_path in script_paths:
+		var function_names: Array = runtime_scripts[script_path]
+		function_names.sort()
+		runtime_script_data[script_path] = function_names
+	var manifest_content := JSON.stringify({"version": 1, "cycles": runtime_declarations, "scripts": runtime_script_data}, "\t")
 	if FileAccess.file_exists(TICK_CYCLE_RUNTIME_MANIFEST_PATH):
 		if FileAccess.get_file_as_string(TICK_CYCLE_RUNTIME_MANIFEST_PATH) == manifest_content:
 			return
