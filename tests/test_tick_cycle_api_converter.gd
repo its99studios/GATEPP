@@ -11,8 +11,8 @@ func _run() -> void:
 	var failures := 0
 	failures += int(not _expect(
 		"rewrites tick-cycle API calls and literals",
-		'var count = total_ticks(@"farming_cycle")\nawait next_tick(@"farming_cycle")\nvar interval = tick_length()\npause_cycle(@"farming_cycle")\nunpause_cycle(@"farming_cycle")\nreset_tick_cycle(@"farming_cycle")',
-		'var count = GATEPPTickScheduler.total_ticks(&"farming_cycle")\nawait GATEPPTickScheduler.next_tick(&"farming_cycle")\nvar interval = GATEPPTickScheduler.tick_length()\nGATEPPTickScheduler.pause_cycle(&"farming_cycle")\nGATEPPTickScheduler.unpause_cycle(&"farming_cycle")\nGATEPPTickScheduler.reset_tick_cycle(&"farming_cycle")'
+		'var count = total_ticks(@"farming_cycle")\nawait next_tick(@"farming_cycle")\nawait tick_length(@"farming_cycle")\nvar interval = tick_length()\npause_cycle(@"farming_cycle")\nunpause_cycle(@"farming_cycle")\nreset_tick_cycle(@"farming_cycle")',
+		'var count = GATEPPTickScheduler.total_ticks(&"farming_cycle")\nawait GATEPPTickScheduler.next_tick(&"farming_cycle")\nawait GATEPPTickScheduler.wait_tick_length(&"farming_cycle")\nvar interval = GATEPPTickScheduler.tick_length()\nGATEPPTickScheduler.pause_cycle(&"farming_cycle")\nGATEPPTickScheduler.unpause_cycle(&"farming_cycle")\nGATEPPTickScheduler.reset_tick_cycle(&"farming_cycle")'
 	))
 	failures += int(not _expect(
 		"preserves member calls, declarations, strings, and comments",
