@@ -55,7 +55,7 @@ static func convert(source: String) -> Dictionary:
 		edits.append({
 			"start": match_.get_start(),
 			"end": closing + 1,
-			"text": "\\n".join(declarations)
+			"text": "\n".join(declarations)
 		})
 
 	edits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -95,13 +95,13 @@ static func _find_matching_parenthesis(source: String, opening: int) -> int:
 	for index in range(opening, source.length()):
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -131,13 +131,13 @@ static func _split_top_level(value: String) -> PackedStringArray:
 	for index in range(value.length()):
 		var character := value[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -175,13 +175,13 @@ static func _find_top_level_character(value: String, wanted: String) -> int:
 	for index in range(value.length()):
 		var character := value[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -215,7 +215,7 @@ static func _without_comments(value: String) -> String:
 	for index in range(value.length()):
 		var character := value[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 				output += character
 			else:
@@ -225,7 +225,7 @@ static func _without_comments(value: String) -> String:
 			output += character
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -248,7 +248,7 @@ static func _mask_strings_and_comments(source: String) -> String:
 	for index in range(source.length()):
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 				output += "\\n"
 			else:
@@ -258,7 +258,7 @@ static func _mask_strings_and_comments(source: String) -> String:
 			output += " "
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -282,7 +282,7 @@ static func _is_identifier(value: String) -> bool:
 		return false
 	for index in range(1, value.length()):
 		var character := value[index]
-		if not _is_identifier_start(character) and not character.is_valid_int():
+		if not _is_identifier_start(character) and not (character >= "0" and character <= "9"):
 			return false
 	return true
 
@@ -295,6 +295,6 @@ static func _error(source: String, position: int, message: String) -> Dictionary
 	return {
 		"success": false,
 		"output": "",
-		"line": source.substr(0, position).count("\\n") + 1,
+		"line": source.substr(0, position).count("\n") + 1,
 		"message": message
 	}
