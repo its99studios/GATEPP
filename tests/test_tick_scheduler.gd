@@ -34,7 +34,8 @@ func _run() -> void:
 	scheduler.call("_process", 0.05)
 	failures += int(not _expect(Array(probe.get("received_deltas")).size() == 1, "dispatches a global cycle tick"))
 	failures += int(not _expect(Array(second_probe.get("received_deltas")).size() == 1, "dispatches inherited tick callbacks to derived Nodes"))
-	failures += int(not _expect(is_equal_approx(Array(probe.get("received_deltas"))[0], 0.1), "passes configured interval as delta"))
+	var probe_deltas: Array = Array(probe.get("received_deltas"))
+	failures += int(not _expect(not probe_deltas.is_empty() and is_equal_approx(float(probe_deltas[0]), 0.1), "passes configured interval as delta"))
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 1, "maintains a shared tick count"))
 	failures += int(not _expect(Array(manual_probe.get("received_deltas")).is_empty(), "does not dispatch a hand-written method without the tick keyword"))
 
