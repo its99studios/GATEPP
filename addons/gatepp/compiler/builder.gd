@@ -127,11 +127,13 @@ static func _get_multi_group(
 	overlays: Dictionary = {},
 	source_index: Dictionary = {}
 ) -> Dictionary:
-	var source_text := String(source_index.get("texts", {}).get(source_path, _source_text(source_path, overlays)))
+	var source_text := _indexed_source_text(source_path, overlays, source_index)
 	if source_text.is_empty() and not overlays.has(source_path) and not FileAccess.file_exists(source_path):
 		return {"success": true, "is_multi": false, "primary": source_path, "files": PackedStringArray([source_path])}
 
-	var source_info: Dictionary = source_index.get("declarations", {}).get(source_path, _read_multi_declarations(source_text))
+	var source_info: Dictionary = source_index.get("declarations", {}).get(source_path, {})
+	if source_info.is_empty():
+		source_info = _read_multi_declarations(source_text)
 	var class_name_value := String(source_info.get("class_name", ""))
 	var source_has_multi := bool(source_info.get("has_multi", false))
 	if class_name_value.is_empty():
@@ -190,13 +192,22 @@ static func _get_multi_group(
 	}
 
 
-## Reads the client's unsaved overlay when one exists, otherwise the project file.
+## Reads the client's unsaved overlay when one exists, otherwise the indexed project file.
 static func _source_text(path: String, overlays: Dictionary) -> String:
 	if overlays.has(path):
 		return String(overlays[path])
 	if not FileAccess.file_exists(path):
 		return ""
 	return FileAccess.get_file_as_string(path)
+
+
+static func _indexed_source_text(path: String, overlays: Dictionary, source_index: Dictionary) -> String:
+	if overlays.has(path):
+		return String(overlays[path])
+	var indexed_texts: Dictionary = source_index.get("texts", {})
+	if indexed_texts.has(path):
+		return String(indexed_texts[path])
+	return _source_text(path, overlays)
 
 
 static func _read_multi_declarations(source: String) -> Dictionary:
@@ -233,7 +244,7 @@ static func _get_build_source(
 	if not bool(group.get("success", false)):
 		return group
 	if not bool(group.get("is_multi", false)):
-		var plain_source := _source_text(source_path, overlays)
+		var plain_source := _indexed_source_text(source_path, overlays, source_index)
 		if plain_source.is_empty() and not overlays.has(source_path) and not FileAccess.file_exists(source_path):
 			return {"success": false, "error": "Could not read source file: %s" % source_path}
 		var plain_origins: Array = []
@@ -252,7 +263,7 @@ static func _get_build_source(
 	var contributors: PackedStringArray = group["files"]
 	for index in range(contributors.size()):
 		var contributor := contributors[index]
-		var contributor_source := _source_text(contributor, overlays)
+		var contributor_source := _indexed_source_text(contributor, overlays, source_index)
 		if contributor_source.is_empty() and not overlays.has(contributor) and not FileAccess.file_exists(contributor):
 			return {"success": false, "error": "Could not read source file: %s" % contributor}
 		var output_lines := PackedStringArray()
