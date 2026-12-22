@@ -593,10 +593,10 @@ func _report(test_name: String, passed: bool) -> bool:
 
 
 func _test_door_header_build() -> bool:
-	_write("headers/currencies.door", "const COPPEN = 10\\nconst ORO = 20")
+	_write("headers/currencies.door", "const COPPEN = 10\nconst ORO = 20")
 	_write(
 		"door_header_consumer.gatepp",
-		"extends Node\\ninclude \\"headers/currencies.door\\"\\nvar price = COPPEN"
+		"extends Node\ninclude \"headers/currencies.door\"\nvar price = COPPEN"
 	)
 	var source_path := TEST_ROOT.path_join("door_header_consumer.gatepp")
 	var output_path := TEST_ROOT.path_join("gatepp_build/door_header_consumer.gate")
