@@ -33,7 +33,8 @@ func get_source_path(cycle_name: String) -> String:
 func get_cycle_names(source_path: String) -> PackedStringArray:
 	var names := PackedStringArray()
 	for entry in _files.values():
-		if String(entry.get("source_path", "")) != source_path:
+		var source_paths: Array = entry.get("source_paths", [String(entry.get("source_path", ""))])
+		if not source_paths.has(source_path):
 			continue
 		for cycle_name in entry.get("cycle_names", []):
 			names.append(String(cycle_name))
@@ -110,12 +111,22 @@ func rebuild_resources(resources: Dictionary) -> Dictionary:
 		if identity.is_empty() or not entry is Dictionary:
 			return _failure("GATEPP_TICK_CYCLE_RESOURCE", "Every tick-cycle resource requires a UID and metadata.")
 		var source_path := String(entry.get("source_path", ""))
+		var source_paths: Variant = entry.get("source_paths", [source_path])
 		var declarations: Variant = entry.get("cycle_names", [])
 		if source_path.is_empty():
 			return _failure("GATEPP_TICK_CYCLE_SOURCE", "A source path is required for resource %s." % identity)
 		if not declarations is Array:
 			return _failure("GATEPP_TICK_CYCLE_DECLARATIONS", "Tick cycle declarations for %s must be an Array." % source_path)
-		proposed[identity] = {"source_path": source_path, "cycle_names": declarations.duplicate()}
+		if not source_paths is Array or source_paths.is_empty():
+			return _failure("GATEPP_TICK_CYCLE_SOURCE", "At least one source path is required for resource %s." % identity)
+		for registered_path in source_paths:
+			if not registered_path is String or String(registered_path).is_empty():
+				return _failure("GATEPP_TICK_CYCLE_SOURCE", "Invalid source path for resource %s." % identity)
+		proposed[identity] = {
+			"source_path": source_path if not source_path.is_empty() else String(source_paths[0]),
+			"source_paths": source_paths.duplicate(),
+			"cycle_names": declarations.duplicate()
+		}
 	return _replace_all(proposed)
 
 
@@ -204,6 +215,7 @@ func _commit_files(files: Dictionary) -> void:
 		for cycle_name in entry.get("cycle_names", []):
 			_cycles[String(cycle_name)] = {
 				"source_path": String(entry.get("source_path", "")),
+				"source_paths": entry.get("source_paths", [String(entry.get("source_path", ""))]).duplicate(),
 				"identity": String(identity)
 			}
 
