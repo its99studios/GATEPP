@@ -17,15 +17,19 @@ func _initialize() -> void:
 func _run() -> void:
 	var scheduler := SchedulerScript.new()
 	root.add_child(scheduler)
+	scheduler.set_process(false)
 	scheduler.call("_configure_cycles", [{"name": "test_cycle", "interval": 0.1}])
 	var probe := TickProbe.new()
+	var second_probe := TickProbe.new()
 	root.add_child(probe)
+	root.add_child(second_probe)
 
 	var failures := 0
 	scheduler.call("_process", 0.05)
 	failures += int(not _expect(probe.received_deltas.is_empty(), "does not tick before interval"))
 	scheduler.call("_process", 0.05)
 	failures += int(not _expect(probe.received_deltas.size() == 1, "dispatches a global cycle tick"))
+	failures += int(not _expect(second_probe.received_deltas.size() == 1, "dispatches the same global tick to every participating node"))
 	failures += int(not _expect(is_equal_approx(probe.received_deltas[0], 0.1), "passes configured interval as delta"))
 	failures += int(not _expect(scheduler.call("total_ticks", &"test_cycle") == 1, "maintains a shared tick count"))
 
