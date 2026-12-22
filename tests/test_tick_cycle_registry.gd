@@ -15,6 +15,7 @@ func _run() -> void:
 	failures += int(not _test_project_limit())
 	failures += int(not _test_unregister_and_rebuild())
 	failures += int(not _test_invalid_declarations())
+	failures += int(not _test_uid_registry_persistence())
 
 	if failures == 0:
 		print("GATE++ tick cycle registry: all tests passed.")
@@ -115,6 +116,34 @@ func _test_invalid_declarations() -> bool:
 		and not bool(non_string.get("success", false))
 		and not bool(invalid_rebuild.get("success", false))
 		and registry.get_file_count() == 0
+	)
+
+
+func _test_uid_registry_persistence() -> bool:
+	var registry = Registry.new()
+	var uid := "uid://generated_script_identity"
+	var registered: Dictionary = registry.rebuild_resources({
+		uid: {
+			"source_path": "res://scripts/player.gatepp",
+			"cycle_names": ["player_cycle", "regen_cycle"]
+		}
+	})
+	var path := "user://gatepp_tick_cycle_registry_test.json"
+	var saved := registry.save_to_file(path) == OK
+	var restored = Registry.new()
+	var loaded: Dictionary = restored.load_from_file(path)
+	var removed := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return _report(
+		"persists and restores declarations keyed by generated script UID",
+		bool(registered.get("success", false))
+		and saved
+		and bool(loaded.get("success", false))
+		and bool(loaded.get("loaded", false))
+		and restored.get_cycle_count() == 2
+		and restored.get_cycle_names("res://scripts/player.gatepp") == PackedStringArray(["player_cycle", "regen_cycle"])
+		and restored.get_source_path("regen_cycle") == "res://scripts/player.gatepp"
+		and restored.get_registered_files() == PackedStringArray([uid])
+		and (removed == OK or not FileAccess.file_exists(path))
 	)
 
 
