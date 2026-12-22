@@ -1,0 +1,157 @@
+extends Node
+
+signal cycle_ticked(cycle_name: StringName, total: int)
+
+const MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
+
+var _cycles: Dictionary = {}
+var _participants: Dictionary = {}
+var _current_cycle_name: StringName = &""
+
+
+func _ready() -> void:
+	_load_manifest()
+	var tree := get_tree()
+	if not tree.node_added.is_connected(_on_node_added):
+		tree.node_added.connect(_on_node_added)
+	if not tree.node_removed.is_connected(_on_node_removed):
+		tree.node_removed.connect(_on_node_removed)
+	_register_subtree(tree.root)
+
+
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null:
+		if tree.node_added.is_connected(_on_node_added):
+			tree.node_added.disconnect(_on_node_added)
+		if tree.node_removed.is_connected(_on_node_removed):
+			tree.node_removed.disconnect(_on_node_removed)
+
+
+func _process(delta: float) -> void:
+	for cycle_name in _cycles.keys():
+		_process_cycle(StringName(cycle_name), delta)
+
+
+func total_ticks(cycle_name: StringName) -> int:
+	if not _cycles.has(cycle_name):
+		return 0
+	return int(_cycles[cycle_name].get("total_ticks", 0))
+
+
+func tick_length(cycle_name: StringName = &"") -> float:
+	var resolved_name := cycle_name if not cycle_name.is_empty() else _current_cycle_name
+	if resolved_name.is_empty() or not _cycles.has(resolved_name):
+		return 0.0
+	return float(_cycles[resolved_name].get("interval", 0.0))
+
+
+func pause_cycle(cycle_name: StringName) -> void:
+	if _cycles.has(cycle_name):
+		_cycles[cycle_name]["paused"] = true
+
+
+func unpause_cycle(cycle_name: StringName) -> void:
+	if _cycles.has(cycle_name):
+		_cycles[cycle_name]["paused"] = false
+
+
+func reset_tick_cycle(cycle_name: StringName) -> void:
+	if not _cycles.has(cycle_name):
+		return
+	_cycles[cycle_name]["elapsed"] = 0.0
+	_cycles[cycle_name]["total_ticks"] = 0
+
+
+func _load_manifest() -> void:
+	_cycles.clear()
+	_participants.clear()
+	if not FileAccess.file_exists(MANIFEST_PATH):
+		return
+	var file := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
+	if file == null:
+		push_error("GATE++: Could not read tick-cycle runtime manifest.")
+		return
+	var json := JSON.new()
+	var parse_error := json.parse(file.get_as_text())
+	file.close()
+	if parse_error != OK or not json.data is Dictionary:
+		push_error("GATE++: Tick-cycle runtime manifest is invalid.")
+		return
+	var declarations: Variant = json.data.get("cycles", [])
+	if not declarations is Array:
+		push_error("GATE++: Tick-cycle runtime manifest has an invalid cycles list.")
+		return
+	for declaration in declarations:
+		if not declaration is Dictionary:
+			continue
+		var cycle_name := StringName(String(declaration.get("name", "")))
+		var interval := float(declaration.get("interval", 0.0))
+		if cycle_name.is_empty() or not is_finite(interval) or interval <= 0.0:
+			push_error("GATE++: Ignoring an invalid tick-cycle manifest entry.")
+			continue
+		if _cycles.has(cycle_name):
+			push_error("GATE++: Duplicate runtime tick cycle '%s'." % String(cycle_name))
+			_cycles.clear()
+			return
+		_cycles[cycle_name] = {
+			"interval": interval,
+			"elapsed": 0.0,
+			"total_ticks": 0,
+			"paused": false
+		}
+		_participants[cycle_name] = {}
+
+
+func _process_cycle(cycle_name: StringName, frame_delta: float) -> void:
+	if not _cycles.has(cycle_name):
+		return
+	if bool(_cycles[cycle_name].get("paused", false)):
+		return
+
+	_cycles[cycle_name]["elapsed"] = float(_cycles[cycle_name]["elapsed"]) + frame_delta
+	var interval := float(_cycles[cycle_name]["interval"])
+	while _cycles.has(cycle_name) and not bool(_cycles[cycle_name].get("paused", false)):
+		var elapsed := float(_cycles[cycle_name].get("elapsed", 0.0))
+		if elapsed < interval:
+			break
+		_cycles[cycle_name]["elapsed"] = elapsed - interval
+		_cycles[cycle_name]["total_ticks"] = int(_cycles[cycle_name]["total_ticks"]) + 1
+		var total := int(_cycles[cycle_name]["total_ticks"])
+		_dispatch_cycle(cycle_name, interval)
+		cycle_ticked.emit(cycle_name, total)
+
+
+func _dispatch_cycle(cycle_name: StringName, interval: float) -> void:
+	var method_name := "_tick_" + String(cycle_name)
+	var nodes: Array = _participants.get(cycle_name, {}).keys()
+	var previous_cycle := _current_cycle_name
+	_current_cycle_name = cycle_name
+	for node in nodes:
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			continue
+		if node.has_method(method_name):
+			node.call(method_name, interval)
+	_current_cycle_name = previous_cycle
+
+
+func _register_subtree(node: Node) -> void:
+	_register_node(node)
+	for child in node.get_children():
+		_register_subtree(child)
+
+
+func _on_node_added(node: Node) -> void:
+	_register_node(node)
+
+
+func _on_node_removed(node: Node) -> void:
+	for cycle_name in _participants:
+		_participants[cycle_name].erase(node)
+
+
+func _register_node(node: Node) -> void:
+	for cycle_name in _cycles:
+		var method_name := "_tick_" + String(cycle_name)
+		if node.has_method(method_name):
+			_participants[cycle_name][node] = true
