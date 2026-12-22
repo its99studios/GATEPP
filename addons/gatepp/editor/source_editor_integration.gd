@@ -22,7 +22,7 @@ var _highlighter: EditorSyntaxHighlighter
 var _create_dialog: RefCounted
 var _base_control: Control
 var _refresh_pending := false
-var _added_textfile_extension := false
+var _added_textfile_extensions := PackedStringArray()
 var _attached := false
 
 
@@ -213,30 +213,33 @@ func _add_textfile_extension() -> void:
 	if settings == null:
 		return
 
-	var extensions := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING))
-	var entries := extensions.split(",", false)
-	for entry in entries:
-		if entry.strip_edges().to_lower() == "gatepp":
-			return
-
-	entries.append("gatepp")
+	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
+	for extension in ["gatepp", "door"]:
+		var already_registered := false
+		for entry in entries:
+			if entry.strip_edges().to_lower() == extension:
+				already_registered = true
+				break
+		if already_registered:
+			continue
+		entries.append(extension)
+		_added_textfile_extensions.append(extension)
 	settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
-	_added_textfile_extension = true
 
 
 func _remove_textfile_extension() -> void:
-	if not _added_textfile_extension:
+	if _added_textfile_extensions.is_empty():
 		return
 
 	var settings := EditorInterface.get_editor_settings()
 	if settings != null:
 		var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
 		for index in range(entries.size() - 1, -1, -1):
-			if entries[index].strip_edges().to_lower() == "gatepp":
+			if entries[index].strip_edges().to_lower() in _added_textfile_extensions:
 				entries.remove_at(index)
 		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
-	_added_textfile_extension = false
+	_added_textfile_extensions.clear()
 
 
 
