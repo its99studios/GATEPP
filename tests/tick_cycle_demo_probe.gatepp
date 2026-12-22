@@ -1,0 +1,26 @@
+extends Node
+
+var fast_ticks := 0
+var slow_ticks := 0
+var fast_signals := 0
+var slow_signals := 0
+
+
+tick void fast(delta: float):
+	fast_ticks += 1
+	if fast_ticks % 3 == 0:
+		give_tick_signal()
+
+
+tick void slow(delta: float):
+	slow_ticks += 1
+	if slow_ticks % 2 == 0:
+		give_tick_signal()
+
+
+func _on_fast() -> void:
+	fast_signals += 1
+
+
+func _on_slow() -> void:
+	slow_signals += 1
