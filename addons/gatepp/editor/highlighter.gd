@@ -104,6 +104,7 @@ var _re_dim: RegEx = null
 var _re_declares: RegEx = null
 var _re_function_decl: RegEx = null
 var _re_node_reference: RegEx = null
+var _re_grouped_variable: RegEx = null
 var _user_types: Dictionary = {}
 var _file_types: Dictionary = {}
 var _builtin_types: Dictionary = {}
@@ -212,6 +213,9 @@ func _rebuild() -> void:
 	# the shorthand reads like a declaration rather than one undifferentiated call.
 	_re_node_reference = RegEx.create_from_string(
 		"\\$\\([ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*,[ \\t]*([^,()\\n]+?)(?:[ \\t]*,[ \\t]*([A-Za-z_][A-Za-z_0-9]*))?[ \\t]*\\)")
+
+\t_re_grouped_variable = RegEx.create_from_string(
+		"(?m)^([ \\t]*)var[ \\t]+(?:("(?:\\\\.|[^"\\\\])*")[ \\t]+)?([A-Za-z_][A-Za-z_0-9]*(?:\\[[^()\\n]*\\])?\\??)[ \\t]*\\(([^()\\n]*)\\)")
 
 	_user_types.clear()
 	for entry in ProjectSettings.get_global_class_list():
@@ -395,6 +399,25 @@ func _spans(text: String, prose: Array) -> Array:
 		out.append([match_.get_start(1), match_.get_end(1), _function_color, true])
 	for match_ in _re_fstring.search_all(text):
 		out.append([match_.get_start(), match_.get_end(), _string_color, true])
+	for match_ in _re_grouped_variable.search_all(text):
+		if match_.get_string(2) != "":
+			out.append([match_.get_start(2), match_.get_end(2), _string_color, true])
+		var grouped_type: String = match_.get_string(3)
+		var grouped_type_color: Color = _user_type_color
+		if ClassDB.class_exists(grouped_type):
+			grouped_type_color = _engine_type_color
+		elif _builtin_types.has(grouped_type):
+			grouped_type_color = _base_type_color
+		out.append([match_.get_start(3), match_.get_end(3), grouped_type_color, true])
+		var name_regex := RegEx.create_from_string("(?:^|,)[ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*(?=:|,|$)")
+		var body_start := match_.get_start(4)
+		for name_match in name_regex.search_all(match_.get_string(4)):
+			out.append([
+				body_start + name_match.get_start(1),
+				body_start + name_match.get_end(1),
+				_member_color,
+				true
+			])
 	for match_ in _re_node_reference.search_all(text):
 		# Variable name: member colour, node path: string colour, optional type:
 		# the same engine/user type colours used everywhere else in GATE++.
