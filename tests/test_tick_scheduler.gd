@@ -86,13 +86,15 @@ func _run() -> void:
 
 	# next_tick() must ignore ticks from other cycles and resume on the
 	# next execution of the requested cycle.
-	async_probe.begin_next_tick_wait(scheduler, &"test_cycle")
+	async_probe.call_deferred("begin_next_tick_wait", scheduler, &"test_cycle")
+	await process_frame
 	scheduler.call("_process_cycle", &"other_cycle", 0.2)
 	failures += int(not _expect(not async_probe.next_tick_completed, "next_tick() ignores ticks from other cycles"))
 	scheduler.call("_process_cycle", &"test_cycle", 0.1)
 	failures += int(not _expect(async_probe.next_tick_completed, "next_tick() resumes on the next matching cycle execution"))
 
-	async_probe.begin_interval_wait(scheduler, &"test_cycle")
+	async_probe.call_deferred("begin_interval_wait", scheduler, &"test_cycle")
+	await process_frame
 	failures += int(not _expect(not async_probe.interval_wait_completed, "tick_length() wait does not complete immediately"))
 	await create_timer(0.15).timeout
 	failures += int(not _expect(async_probe.interval_wait_completed, "await tick_length() resumes after the configured interval"))
