@@ -13,6 +13,7 @@ func _run() -> void:
 	failures += int(not _test_multiple_declarations())
 	failures += int(not _test_multiline_and_nested_arguments())
 	failures += int(not _test_ignores_comments_strings_and_functions())
+	failures += int(not _test_ignores_multiline_strings())
 	failures += int(not _test_rejects_malformed_declarations())
 	failures += int(not _test_strips_annotations_and_preserves_lines())
 	failures += int(not _test_parses_intervals())
@@ -138,3 +139,15 @@ func _report(description: String, passed: bool) -> bool:
 	else:
 		push_error("FAIL: ", description)
 	return passed
+
+
+
+func _test_ignores_multiline_strings() -> bool:
+	var source := 'var text = """\n@tick_cycle(0.1, "fake_cycle")\n"""\n@tick_cycle(0.2, "real_cycle")'
+	var result: Dictionary = Parser.parse(source)
+	var names: PackedStringArray = result.get("cycle_names", PackedStringArray())
+	return _report(
+		"ignores class-level-looking annotations inside multiline strings",
+		bool(result.get("success", false))
+		and names == PackedStringArray(["real_cycle"])
+	)
