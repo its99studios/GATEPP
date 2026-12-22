@@ -31,7 +31,7 @@ func _test_expansion_and_origins() -> bool:
 	var result: Dictionary = DoorHeaderProcessor.expand(source, source_path)
 	var lines := String(result.get("output", "")).split("\n", true)
 	var origins: Array = result.get("line_origins", [])
-	var valid := (
+	var valid: bool = (
 		bool(result.get("success", false))
 		and lines.size() == 5
 		and lines[0] == "extends Node"
