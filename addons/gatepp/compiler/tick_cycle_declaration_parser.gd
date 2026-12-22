@@ -6,6 +6,7 @@ extends RefCounted
 static func parse(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var cycle_names := PackedStringArray()
+	var output_lines := lines.duplicate()
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
@@ -43,11 +44,15 @@ static func parse(source: String) -> Dictionary:
 			)
 
 		cycle_names.append(cycle_name)
-		line_index = int(parsed.get("end_line_index", line_index))
+		var end_line_index := int(parsed.get("end_line_index", line_index))
+		for declaration_line in range(line_index, end_line_index + 1):
+			output_lines[declaration_line] = ""
+		line_index = end_line_index
 
 	return {
 		"success": true,
 		"cycle_names": cycle_names,
+		"output": "\n".join(output_lines),
 		"line": 0,
 		"message": ""
 	}
