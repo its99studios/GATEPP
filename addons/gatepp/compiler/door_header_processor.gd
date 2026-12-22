@@ -45,7 +45,7 @@ static func _expand_file(
 	for index in range(lines.size()):
 		var line: String = lines[index]
 		var trimmed := line.strip_edges()
-		if normalized_path.ends_with(".door") and not line.begins_with(" ") and not line.begins_with("\\t"):
+		if normalized_path.ends_with(".door") and not line.begins_with(" ") and not line.begins_with("\t"):
 			if trimmed.begins_with("extends ") or trimmed.begins_with("class_name "):
 				return {
 					"success": false,
