@@ -174,10 +174,25 @@ static func of_document(source_path: String, overlays: Dictionary = {}) -> Array
 			"code": "GATEPP_MULTI",
 			"message": String(build_source.get("error", "Could not prepare @multi source."))
 		}]
-	return of_text(
+	var door_result: Dictionary = Builder.DoorHeaderProcessor.expand(
 		String(build_source.get("source", "")),
 		String(build_source.get("primary", source_path)),
-		Array(build_source.get("line_origins", []))
+		overlays
+	)
+	if not bool(door_result.get("success", false)):
+		return [{
+			"source": SOURCE,
+			"path": String(door_result.get("source", source_path)),
+			"line": int(door_result.get("line", 1)),
+			"column": 1,
+			"severity": SEVERITY_ERROR,
+			"code": "GATEPP_DOOR_HEADER",
+			"message": String(door_result.get("message", "Door Header expansion failed."))
+		}]
+	return of_text(
+		String(door_result.get("output", "")),
+		String(build_source.get("primary", source_path)),
+		Array(door_result.get("line_origins", []))
 	)
 
 
