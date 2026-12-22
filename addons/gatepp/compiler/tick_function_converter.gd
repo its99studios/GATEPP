@@ -13,9 +13,15 @@ static func convert(source: String) -> Dictionary:
 	var edits: Array[Dictionary] = []
 	var tick_functions := PackedStringArray()
 	var offset := 0
+	var multiline_quote := ""
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
+		if not multiline_quote.is_empty():
+			if line.contains(multiline_quote):
+				multiline_quote = ""
+			offset += line.length() + 1
+			continue
 		var match_result := regex.search(line)
 		if match_result == null:
 			offset += line.length() + 1
@@ -79,6 +85,36 @@ static func convert(source: String) -> Dictionary:
 		"line": 0,
 		"message": ""
 	}
+
+
+static func _find_unclosed_multiline_quote(line: String) -> String:
+	var index := 0
+	var quote := ""
+	var escaped := false
+	while index < line.length():
+		var character := line[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			index += 1
+			continue
+		if character == "#":
+			break
+		if index + 2 < line.length():
+			var triple := line.substr(index, 3)
+			if triple == "\\\"\\\"" or triple == "'''":
+				if line.find(triple, index + 3) < 0:
+					return triple
+				index = line.find(triple, index + 3) + 3
+				continue
+		if character == "\\\"" or character == "'":
+			quote = character
+		index += 1
+	return ""
 
 
 static func _get_declaration_regex() -> RegEx:
