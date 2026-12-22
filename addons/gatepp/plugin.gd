@@ -193,7 +193,8 @@ func _process(delta: float) -> void:
 	_poll_elapsed = 0.0
 
 	# Godot may not emit filesystem_changed for unrecognized source extensions.
-	# Compare inexpensive file metadata before requesting a full build.
+	# Compare source fingerprints before requesting a full build. This also catches
+	# same-size edits made within the filesystem timestamp's resolution.
 	if _file_system != null and _file_system.is_scanning():
 		return
 
@@ -231,6 +232,8 @@ func _source_snapshot(files: PackedStringArray) -> Dictionary:
 
 
 func _on_filesystem_changed() -> void:
+	if not _initial_build_complete:
+		return
 	if _compiling:
 		_rescan_pending = true
 		return
