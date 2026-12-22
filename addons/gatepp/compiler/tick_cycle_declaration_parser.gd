@@ -106,7 +106,7 @@ static func _parse_annotation(lines: PackedStringArray, line_index: int) -> Dict
 		elif character == ")" or character == "]" or character == "}":
 			if character == ")" and depth == 0:
 				var start_line := line_index
-				var end_line := source.left(cursor).count("\n") + start_line
+				var end_line := source.left(cursor).count("\n")
 				return {
 					"success": true,
 					"arguments": _split_arguments(body),
