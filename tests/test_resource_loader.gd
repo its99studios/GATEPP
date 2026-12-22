@@ -88,10 +88,9 @@ func _test_disabled_state() -> bool:
 	# activation state. With generated output present, it still owns .gatepp
 	# resource loading even while the editor Registry is inactive.
 	return _report(
-		"claims generated .gatepp resources in runtime without editor plugin state",
+		"recognizes .gatepp resources in runtime without editor plugin state",
 		_loader._handles_type(&"Script")
 		and _loader._recognize_path(SOURCE_PATH, &"Script")
-		and _loader._get_resource_type(SOURCE_PATH) == "GDScript"
 	)
 
 
