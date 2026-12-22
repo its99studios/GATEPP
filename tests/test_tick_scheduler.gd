@@ -33,7 +33,7 @@ func _run() -> void:
 	var scheduler := SchedulerScript.new()
 	root.add_child(scheduler)
 	scheduler.set_process(false)
-	scheduler.call("_configure_cycles", [{"name": "test_cycle", "interval": 0.1}, {"name": "other_cycle", "interval": 0.2}], {"res://tests/fixtures/tick_probe.gd": ["test_cycle", "other_cycle"]})
+	scheduler.call("_configure_cycles", [{"name": "test_cycle", "interval": 0.1}, {"name": "other_cycle", "interval": 0.2}, {"name": "wait_cycle", "interval": 0.5}], {"res://tests/fixtures/tick_probe.gd": ["test_cycle", "other_cycle"]})
 	var probe: Node = TickProbeScript.new()
 	var second_probe: Node = DerivedTickProbeScript.new()
 	var manual_probe := ManualProbe.new()
@@ -93,10 +93,10 @@ func _run() -> void:
 	scheduler.call("_process_cycle", &"test_cycle", 0.1)
 	failures += int(not _expect(async_probe.next_tick_completed, "next_tick() resumes on the next matching cycle execution"))
 
-	async_probe.call_deferred("begin_interval_wait", scheduler, &"test_cycle")
+	async_probe.call_deferred("begin_interval_wait", scheduler, &"wait_cycle")
 	await process_frame
 	failures += int(not _expect(not async_probe.interval_wait_completed, "tick_length() wait does not complete immediately"))
-	await create_timer(0.15).timeout
+	await create_timer(0.6).timeout
 	failures += int(not _expect(async_probe.interval_wait_completed, "await tick_length() resumes after the configured interval"))
 
 	scheduler.call("pause_cycle", &"other_cycle")
