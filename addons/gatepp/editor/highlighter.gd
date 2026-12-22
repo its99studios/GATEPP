@@ -103,6 +103,7 @@ var _re_gate_keyword: RegEx = null
 var _re_dim: RegEx = null
 var _re_declares: RegEx = null
 var _re_function_decl: RegEx = null
+var _re_node_reference: RegEx = null
 var _user_types: Dictionary = {}
 var _file_types: Dictionary = {}
 var _builtin_types: Dictionary = {}
@@ -207,6 +208,10 @@ func _rebuild() -> void:
 	# Also accept an optional static modifier and generic/array/nullable return types.
 	_re_function_decl = RegEx.create_from_string(
 		"(?m)^[ \\t]*(?:static[ \\t]+)?func[ \\t]+(?:[A-Za-z_][A-Za-z_0-9]*(?:\\[\\])*\\??[ \\t]+)?([A-Za-z_][A-Za-z_0-9]*)[ \\t]*\\(")
+	# `$(variable, node_path[, node_type])`. Capture each argument separately so
+	# the shorthand reads like a declaration rather than one undifferentiated call.
+	_re_node_reference = RegEx.create_from_string(
+		"\\$\\([ \\t]*([A-Za-z_][A-Za-z_0-9]*)[ \\t]*,[ \\t]*([^,()\\n]+?)(?:[ \\t]*,[ \\t]*([A-Za-z_][A-Za-z_0-9]*))?[ \\t]*\\)")
 
 	_user_types.clear()
 	for entry in ProjectSettings.get_global_class_list():
@@ -390,6 +395,19 @@ func _spans(text: String, prose: Array) -> Array:
 		out.append([match_.get_start(1), match_.get_end(1), _function_color, true])
 	for match_ in _re_fstring.search_all(text):
 		out.append([match_.get_start(), match_.get_end(), _string_color, true])
+	for match_ in _re_node_reference.search_all(text):
+		# Variable name: member colour, node path: string colour, optional type:
+		# the same engine/user type colours used everywhere else in GATE++.
+		out.append([match_.get_start(1), match_.get_end(1), _member_color, true])
+		out.append([match_.get_start(2), match_.get_end(2), _string_color, true])
+		if match_.get_string(3) != "":
+			var node_type: String = match_.get_string(3)
+			var type_color: Color = _user_type_color
+			if ClassDB.class_exists(node_type):
+				type_color = _engine_type_color
+			elif _builtin_types.has(node_type):
+				type_color = _base_type_color
+			out.append([match_.get_start(3), match_.get_end(3), type_color, true])
 	for match_ in _re_shorthand.search_all(text):
 		out.append([match_.get_start(), match_.get_end(), _base_type_color, false])
 	for match_ in _re_gate_keyword.search_all(text):
