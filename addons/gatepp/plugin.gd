@@ -158,7 +158,7 @@ func _register_settings() -> void:
 	ProjectSettings.set_as_basic(max_tick_cycles_setting, true)
 
 	const max_ticks_in_queue_setting := "gatepp/max_ticks_in_queue"
-	const default_max_ticks_in_queue := 256
+	const default_max_ticks_in_queue := 64
 	if not ProjectSettings.has_setting(max_ticks_in_queue_setting):
 		ProjectSettings.set_setting(max_ticks_in_queue_setting, default_max_ticks_in_queue)
 	ProjectSettings.set_initial_value(max_ticks_in_queue_setting, default_max_ticks_in_queue)
