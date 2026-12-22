@@ -22,6 +22,8 @@ static func convert(source: String) -> Dictionary:
 
 		var return_type := match_result.get_string(2)
 		var function_name := match_result.get_string(3)
+		if function_name in ["process", "physics_process"] and return_type != "void":
+			return _failure(line_index + 1, "The process and physics_process tick aliases must return void.")
 		var open_position := offset + match_result.get_end(0) - 1
 		var close_position := _find_matching_parenthesis(source, open_position)
 		if close_position < 0:
