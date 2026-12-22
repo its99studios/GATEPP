@@ -11,6 +11,8 @@ var _slow_ticks := 0
 var _fast_signals := 0
 var _slow_signals := 0
 var _function_signals := 0
+var _next_tick_waits := 0
+var _interval_waits := 0
 var _queue_burst_requested := false
 
 var _status_label: Label
@@ -83,6 +85,10 @@ func _build_interface() -> void:
 		["Clear slow queue", Callable(self, "_clear_slow_queue")],
 		["Queue 65 signals", Callable(self, "_request_queue_burst")]
 	])
+	_add_button_row(layout, [
+		["Await next fast tick", Callable(self, "_wait_next_fast_tick")],
+		["Await fast interval", Callable(self, "_wait_fast_interval")]
+	])
 
 	_status_label = _make_label()
 	layout.add_child(_status_label)
@@ -140,8 +146,9 @@ func _refresh_display() -> void:
 			int(_probe_a.get("fast_signals")), int(_probe_a.get("slow_signals")),
 			int(_probe_b.get("fast_signals")), int(_probe_b.get("slow_signals"))
 		]
-	_status_label.text = "Immediate _on_function() calls: %d  |  Queue burst: %s" % [
-			_function_signals, "pending" if _queue_burst_requested else "idle"
+	_status_label.text = "Immediate calls: %d  |  next_tick() waits: %d  |  tick_length() waits: %d  |  Queue burst: %s" % [
+			_function_signals, _next_tick_waits, _interval_waits,
+			"pending" if _queue_burst_requested else "idle"
 		]
 
 
@@ -219,3 +226,13 @@ func _clear_slow_queue() -> void:
 
 func _request_queue_burst() -> void:
 	_queue_burst_requested = true
+
+
+func _wait_next_fast_tick() -> void:
+	await next_tick(@"fast")
+	_next_tick_waits += 1
+
+
+func _wait_fast_interval() -> void:
+	await tick_length(@"fast")
+	_interval_waits += 1
