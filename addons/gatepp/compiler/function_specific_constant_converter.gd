@@ -105,7 +105,7 @@ static func _get_function_ranges(source: String, mask: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var offset := 0
 	var declarations: Array[Dictionary] = []
-	var function_regex := RegEx.create_from_string("^([ \\t]*)(?:static[ \\t]+)?func[ \\t]+(?:(?:[A-Za-z_][A-Za-z0-9_:.\\[\\], ]*)[ \\t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \\t]*\\(")
+	var function_regex := RegEx.create_from_string("^([ \\t]*)(?:static[ \\t]+)?func[ \\t]+(?:.+[ \\t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \\t]*\\(")
 	for line in lines:
 		var masked_line := mask.substr(offset, line.length())
 		var match_ := function_regex.search(masked_line)
