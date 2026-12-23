@@ -101,7 +101,7 @@ func _run() -> void:
 
 	scheduler.call("pause_cycle", &"other_cycle")
 	scheduler.call("reset_tick_cycle", &"other_cycle")
-	ProjectSettings.set_setting("gatepp/max_ticks_in_queue", 2)
+	ProjectSettings.set_setting("gatepp/features/max_ticks_in_queue", 2)
 	scheduler.set("_current_cycle_name", &"test_cycle")
 	scheduler.call("give_tick_signal", probe)
 	scheduler.call("give_tick_signal", probe)
