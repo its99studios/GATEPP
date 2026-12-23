@@ -3,7 +3,6 @@ extends "res://addons/gatepp/editor/source_language.gd"
 
 ## Editor language identity and validation for .door header files.
 
-const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
 func _get_name() -> String:
 	return "GATE++ Door Header"
