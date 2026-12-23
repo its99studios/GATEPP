@@ -17,10 +17,12 @@ const DOOR_ICON_KEY: StringName = &"GATEDoorHeader"
 const ICON_TYPE: StringName = &"EditorIcons"
 const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
 const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
+const DoorHeaderLoader := preload("res://addons/gatepp/editor/door_header_resource_loader.gd")
 
 var _language: ScriptLanguageExtension
 var _door_language: ScriptLanguageExtension
 var _source_saver: ResourceFormatSaver
+var _door_loader: ResourceFormatLoader
 var _script_editor: ScriptEditor
 var _highlighter: EditorSyntaxHighlighter
 var _create_dialog: RefCounted
@@ -63,6 +65,9 @@ func attach() -> Error:
 		push_error("GATE++: Godot could not register the Door Header source language.")
 		return error
 
+	_door_loader = DoorHeaderLoader.new()
+	ResourceLoader.add_resource_format_loader(_door_loader, true)
+
 	_source_saver = SourceSaver.new()
 	ResourceSaver.add_resource_format_saver(_source_saver, true)
 
@@ -104,6 +109,9 @@ func detach() -> void:
 		_create_dialog.remove_language()
 		_create_dialog = null
 
+	if _door_loader != null:
+		ResourceLoader.remove_resource_format_loader(_door_loader)
+		_door_loader = null
 	Registry.set_active(false)
 	if _source_saver != null:
 		ResourceSaver.remove_resource_format_saver(_source_saver)
@@ -201,18 +209,26 @@ func _show_source(source_path: String) -> void:
 			_apply_source_highlighter.call_deferred(source_path)
 			return
 
-	var source_file := FileAccess.open(source_path, FileAccess.READ)
-	if source_file == null:
-		push_error("GATE++: Could not read source file: " + source_path)
-		return
-	var source_text := source_file.get_as_text()
-	source_file.close()
-
 	editors.close_file(source_path)
 
-	var source_script := SourceScript.new() as Script
-	source_script.set_path_cache(source_path)
-	source_script.source_code = source_text
+	var source_script: Script
+	if source_path.get_extension().to_lower() == "door":
+		source_script = ResourceLoader.load(source_path, "GATEDoorHeader") as Script
+		if source_script == null:
+			push_error("GATE++: Could not load Door Header: " + source_path)
+			return
+	else:
+		var source_file := FileAccess.open(source_path, FileAccess.READ)
+		if source_file == null:
+			push_error("GATE++: Could not read source file: " + source_path)
+			return
+		var source_text := source_file.get_as_text()
+		source_file.close()
+
+		source_script = SourceScript.new() as Script
+		source_script.set_path_cache(source_path)
+		source_script.source_code = source_text
+
 	EditorInterface.edit_script(source_script)
 	_apply_source_highlighter.call_deferred(source_path)
 
