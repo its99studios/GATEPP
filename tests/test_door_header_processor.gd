@@ -3,6 +3,9 @@ extends SceneTree
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const SourceLanguage := preload("res://addons/gatepp/editor/source_language.gd")
 const DoorHeaderLanguage := preload("res://addons/gatepp/editor/door_header_language.gd")
+const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
+const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 
 const TEST_ROOT := "res://tests/.door_header_processor_test"
 
@@ -15,6 +18,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
 	var passed := true
 	passed = _test_editor_language_recognizes_door_headers() and passed
+	passed = _test_source_saver_saves_door_headers() and passed
 	passed = _test_expansion_and_origins() and passed
 	passed = _test_nested_headers() and passed
 	passed = _test_allows_reusable_declarations() and passed
@@ -79,6 +83,24 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 		and int(class_error.get("line", 0)) == 1
 		and String(extends_error.get("code", "")) == "GATEPP_DOOR_HEADER"
 		and String(class_error.get("code", "")) == "GATEPP_DOOR_HEADER"
+	)
+
+
+func _test_source_saver_saves_door_headers() -> bool:
+	var path := TEST_ROOT.path_join("saved_header.door")
+	var source := "const HEADER_VALUE = 42"
+	SourceRegistry.set_active(true)
+	var script := SourceScript.new() as Script
+	script.set_path_cache(path)
+	script.source_code = source
+	var saver := SourceSaver.new()
+	var saved: Error = saver._save(script, path, 0)
+	var actual := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	SourceRegistry.set_active(false)
+	script = null
+	return _report(
+		"saves .door source through the GATE++ source saver",
+		saved == OK and actual == source
 	)
 
 
