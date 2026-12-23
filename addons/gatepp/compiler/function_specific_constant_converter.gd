@@ -188,7 +188,7 @@ static func _find_matching_parenthesis(source: String, opening: int) -> int:
 			continue
 		if character == "#":
 			in_comment = true
-		elif character == "\\"" or character == "'":
+		elif character == "\"" or character == "'":
 			quote = character
 		elif character == "(":
 			depth += 1
@@ -224,7 +224,7 @@ static func _split_top_level(value: String) -> PackedStringArray:
 			continue
 		if character == "#":
 			in_comment = true
-		elif character == "\\"" or character == "'":
+		elif character == "\"" or character == "'":
 			quote = character
 		elif character == "(":
 			round_depth += 1
@@ -266,7 +266,7 @@ static func _find_top_level_character(value: String, wanted: String) -> int:
 			continue
 		if character == "#":
 			in_comment = true
-		elif character == "\\"" or character == "'":
+		elif character == "\"" or character == "'":
 			quote = character
 		elif character == "(":
 			depth += 1
@@ -304,7 +304,7 @@ static func _without_comments(value: String) -> String:
 			output += " "
 		else:
 			output += character
-			if character == "\\"" or character == "'":
+			if character == "\"" or character == "'":
 				quote = character
 	return output
 
@@ -334,7 +334,7 @@ static func _mask_strings_and_comments(source: String) -> String:
 		if character == "#":
 			in_comment = true
 			output += " "
-		elif character == "\\"" or character == "'":
+		elif character == "\"" or character == "'":
 			quote = character
 			output += " "
 		else:
