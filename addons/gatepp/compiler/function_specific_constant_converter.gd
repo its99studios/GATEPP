@@ -10,6 +10,7 @@ static func convert(source: String) -> Dictionary:
 	)
 	var edits: Array[Dictionary] = []
 	var generated_names := {}
+	var function_replacements := {}
 	var function_ranges := _get_function_ranges(source, mask)
 
 	for match_ in declaration_regex.search_all(source):
@@ -71,19 +72,25 @@ static func convert(source: String) -> Dictionary:
 				replacement += ": " + type_name
 			replacement += " = " + String(specialization.value)
 			var function_range: Dictionary = specialization.range
-			var body_start := int(function_range.start)
-			var body_end := int(function_range.end)
-			var body := source.substr(body_start, body_end - body_start)
-			var rewritten := _replace_identifier(body, String(specialization.get("constant_name", constant_name)), String(specialization.name))
-			# The source constant name is replaced only within the target function body.
-			rewritten = _replace_identifier(body, constant_name, String(specialization.name))
-			edits.append({"start": body_start, "end": body_end, "text": rewritten})
+			var function_name := String(specialization.function)
+			if not function_replacements.has(function_name):
+				function_replacements[function_name] = {"range": function_range, "constants": {}}
+			function_replacements[function_name]["constants"][constant_name] = String(specialization.name)
 		edits.append({
 			"start": start,
 			"end": closing + 1 + suffix_match.get_end(),
 			"text": replacement
 		})
 
+	for function_name in function_replacements:
+		var replacement_data: Dictionary = function_replacements[function_name]
+		var function_range: Dictionary = replacement_data.range
+		var body_start := int(function_range.start)
+		var body_end := int(function_range.end)
+		var rewritten := source.substr(body_start, body_end - body_start)
+		for constant_name in replacement_data.constants:
+			rewritten = _replace_identifier(rewritten, String(constant_name), String(replacement_data.constants[constant_name]))
+		edits.append({"start": body_start, "end": body_end, "text": rewritten})
 	edits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.start) > int(b.start)
 	)
