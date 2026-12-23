@@ -14,6 +14,8 @@ const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd"
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
+const ProjectTransferService := preload("res://addons/gatepp/editor/project_transfer_service.gd")
+const PROJECT_TRANSFER_EXCLUSIONS_SETTING := "gatepp/transfer/excluded_paths"
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -35,10 +37,14 @@ var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
 var _last_tick_cycle_limit_error := -1
 var _last_tick_cycle_registry_error := ""
+var _transfer_button: Button
+var _transfer_confirmation: ConfirmationDialog
+var _transfer_result_dialog: AcceptDialog
 
 
 func _enter_tree() -> void:
 	_register_settings()
+	_setup_project_transfer_ui()
 	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
 	var persisted_registry := _tick_cycle_registry.load_from_file(TICK_CYCLE_REGISTRY_PATH)
 	if not bool(persisted_registry.get("success", false)):
@@ -76,6 +82,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	_teardown_project_transfer_ui()
 	if _lsp_server != null:
 		remove_child(_lsp_server)
 		_lsp_server.free()
@@ -180,6 +187,84 @@ func _register_settings() -> void:
 		"type": TYPE_BOOL
 	})
 	ProjectSettings.set_as_basic(auto_explicit_setting, true)
+
+	if not ProjectSettings.has_setting(PROJECT_TRANSFER_EXCLUSIONS_SETTING):
+		ProjectSettings.set_setting(PROJECT_TRANSFER_EXCLUSIONS_SETTING, "")
+	ProjectSettings.set_initial_value(PROJECT_TRANSFER_EXCLUSIONS_SETTING, "")
+	ProjectSettings.add_property_info({
+		"name": PROJECT_TRANSFER_EXCLUSIONS_SETTING,
+		"type": TYPE_STRING,
+		"hint": PROPERTY_HINT_MULTILINE_TEXT
+	})
+	ProjectSettings.set_as_basic(PROJECT_TRANSFER_EXCLUSIONS_SETTING, true)
+
+
+func _setup_project_transfer_ui() -> void:
+	_transfer_button = Button.new()
+	_transfer_button.text = "Convert to GATE++"
+	_transfer_button.tooltip_text = "Copy .gd and .gate files to .gatepp files without changing their contents."
+	_transfer_button.pressed.connect(_show_project_transfer_confirmation)
+	add_control_to_container(CONTAINER_TOOLBAR, _transfer_button)
+
+	_transfer_confirmation = ConfirmationDialog.new()
+	_transfer_confirmation.title = "Convert Project to GATE++"
+	_transfer_confirmation.dialog_text = (
+		"This will create .gatepp copies of eligible .gd and .gate files.\n"
+		+ "Original files will be preserved. Existing .gatepp files will not be overwritten.\n\n"
+		+ "Excluded paths are configured in Project Settings under GATE++ / Transfer."
+	)
+	_transfer_confirmation.confirmed.connect(_run_project_transfer)
+	add_child(_transfer_confirmation)
+
+	_transfer_result_dialog = AcceptDialog.new()
+	_transfer_result_dialog.title = "GATE++ Project Transfer"
+	add_child(_transfer_result_dialog)
+
+
+func _teardown_project_transfer_ui() -> void:
+	if _transfer_button != null:
+		_transfer_button.pressed.disconnect(_show_project_transfer_confirmation)
+		remove_control_from_container(CONTAINER_TOOLBAR, _transfer_button)
+		_transfer_button.queue_free()
+		_transfer_button = null
+	if _transfer_confirmation != null:
+		_transfer_confirmation.confirmed.disconnect(_run_project_transfer)
+		_transfer_confirmation.queue_free()
+		_transfer_confirmation = null
+	if _transfer_result_dialog != null:
+		_transfer_result_dialog.queue_free()
+		_transfer_result_dialog = null
+
+
+func _show_project_transfer_confirmation() -> void:
+	if _transfer_confirmation != null:
+		_transfer_confirmation.popup_centered()
+
+
+func _run_project_transfer() -> void:
+	var exclusions := PackedStringArray()
+	var configured_paths := String(ProjectSettings.get_setting(PROJECT_TRANSFER_EXCLUSIONS_SETTING, ""))
+	for line in configured_paths.split("\\n", false):
+		var path := line.strip_edges()
+		if not path.is_empty():
+			exclusions.append(path)
+
+	var service := ProjectTransferService.new()
+	var result: Dictionary = service.convert_project("res://", exclusions)
+	var converted: PackedStringArray = result.get("converted", PackedStringArray())
+	var existing: PackedStringArray = result.get("existing", PackedStringArray())
+	var conflicts: PackedStringArray = result.get("conflicts", PackedStringArray())
+	var failed: PackedStringArray = result.get("failed", PackedStringArray())
+
+	var message := "Converted %d script(s) to .gatepp." % converted.size()
+	message += "\\nSkipped %d because the destination already exists." % existing.size()
+	message += "\\nSkipped %d because multiple source files share a destination." % conflicts.size()
+	if not failed.is_empty():
+		message += "\\n\\nFailed to copy %d file(s):\\n%s" % [failed.size(), "\\n".join(failed)]
+	if not converted.is_empty():
+		EditorInterface.get_resource_filesystem().scan()
+	_transfer_result_dialog.dialog_text = message
+	_transfer_result_dialog.popup_centered()
 
 
 func _process(delta: float) -> void:
