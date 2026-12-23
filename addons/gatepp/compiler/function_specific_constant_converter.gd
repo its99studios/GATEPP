@@ -67,7 +67,7 @@ static func convert(source: String) -> Dictionary:
 			replacement += ": " + type_name
 		replacement += " = " + fallback
 		for specialization in specializations:
-			replacement += "\\n" + indentation + "const " + String(specialization.name)
+			replacement += "\n" + indentation + "const " + String(specialization.name)
 			if not type_name.is_empty():
 				replacement += ": " + type_name
 			replacement += " = " + String(specialization.value)
@@ -102,7 +102,7 @@ static func convert(source: String) -> Dictionary:
 
 static func _get_function_ranges(source: String, mask: String) -> Dictionary:
 	var ranges := {}
-	var lines := source.split("\\n", true)
+	var lines := source.split("\n", true)
 	var offset := 0
 	var declarations: Array[Dictionary] = []
 	var function_regex := RegEx.create_from_string("^([ \\t]*)(?:static[ \\t]+)?func[ \\t]+(?:(?:[A-Za-z_][A-Za-z0-9_:.\\[\\], ]*)[ \\t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \\t]*\\(")
@@ -130,7 +130,7 @@ static func _get_function_ranges(source: String, mask: String) -> Dictionary:
 
 static func _function_end(source: String, start: int, limit: int, indent: int) -> int:
 	var offset := start
-	for line in source.substr(start, limit - start).split("\\n", true):
+	for line in source.substr(start, limit - start).split("\n", true):
 		if not line.strip_edges().is_empty() and _indent_width(line) <= indent:
 			return offset
 		offset += line.length() + 1
@@ -175,13 +175,13 @@ static func _find_matching_parenthesis(source: String, opening: int) -> int:
 	for index in range(opening, source.length()):
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -211,13 +211,13 @@ static func _split_top_level(value: String) -> PackedStringArray:
 	for index in range(value.length()):
 		var character := value[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -253,13 +253,13 @@ static func _find_top_level_character(value: String, wanted: String) -> int:
 	for index in range(value.length()):
 		var character := value[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -284,7 +284,7 @@ static func _without_comments(value: String) -> String:
 	var in_comment := false
 	for character in value:
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 				output += character
 			else:
@@ -294,7 +294,7 @@ static func _without_comments(value: String) -> String:
 			output += character
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -316,9 +316,9 @@ static func _mask_strings_and_comments(source: String) -> String:
 	var in_comment := false
 	for character in source:
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
-				output += "\\n"
+				output += "\n"
 			else:
 				output += " "
 			continue
@@ -326,7 +326,7 @@ static func _mask_strings_and_comments(source: String) -> String:
 			output += " "
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -346,6 +346,6 @@ static func _error(source: String, position: int, message: String) -> Dictionary
 	return {
 		"success": false,
 		"output": "",
-		"line": source.substr(0, position).count("\\n") + 1,
+		"line": source.substr(0, position).count("\n") + 1,
 		"message": message
 	}
