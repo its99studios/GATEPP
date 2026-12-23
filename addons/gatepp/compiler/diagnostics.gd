@@ -20,6 +20,7 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
+const FunctionSpecificConstantConverter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
@@ -80,6 +81,13 @@ static func of_text(
 	var grouped_variable_output := String(grouped_variable_result.get("output", source))
 	origins = Builder._remap_line_origins(source, grouped_variable_output, origins)
 	source = grouped_variable_output
+
+	var function_specific_result: Dictionary = FunctionSpecificConstantConverter.convert(source)
+	if not _succeeded(function_specific_result):
+		return _one_diagnostic(function_specific_result, source_path, origins, "function-specific-constant")
+	var function_specific_output := String(function_specific_result.get("output", source))
+	origins = Builder._remap_line_origins(source, function_specific_output, origins)
+	source = function_specific_output
 
 	var result: Dictionary = ExplicitConverter.convert(source)
 	if not _succeeded(result):
