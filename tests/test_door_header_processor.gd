@@ -30,7 +30,8 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 	var language := SourceLanguage.new()
 	var recognized: PackedStringArray = language._get_recognized_extensions()
 	var valid_path := TEST_ROOT.path_join("valid.door")
-	var invalid_path := TEST_ROOT.path_join("invalid.door")
+	var invalid_extends_path := TEST_ROOT.path_join("invalid_extends.door")
+	var invalid_class_path := TEST_ROOT.path_join("invalid_class.door")
 	var valid_result: Dictionary = language._validate(
 		"# extends Node\nconst TEXT = \"class_name is just text\"\nconst VALUE = 1",
 		valid_path,
@@ -39,25 +40,39 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 		false,
 		false
 	)
-	var invalid_result: Dictionary = language._validate(
+	var invalid_extends_result: Dictionary = language._validate(
 		"extends Node",
-		invalid_path,
+		invalid_extends_path,
 		false,
 		true,
 		false,
 		false
 	)
-	var errors: Array = invalid_result.get("errors", [])
-	var error: Dictionary = errors[0] if not errors.is_empty() else {}
+	var invalid_class_result: Dictionary = language._validate(
+		"class_name InvalidHeader",
+		invalid_class_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var extends_errors: Array = invalid_extends_result.get("errors", [])
+	var class_errors: Array = invalid_class_result.get("errors", [])
+	var extends_error: Dictionary = extends_errors[0] if not extends_errors.is_empty() else {}
+	var class_error: Dictionary = class_errors[0] if not class_errors.is_empty() else {}
 	return _report(
-		"recognizes .door as GATE++ source and validates header-only restrictions",
+		"recognizes .door and rejects extends/class_name while ignoring comments and strings",
 		recognized.has("gatepp")
 		and recognized.has("door")
 		and bool(valid_result.get("valid", false))
-		and not bool(invalid_result.get("valid", true))
-		and String(error.get("path", "")) == invalid_path
-		and int(error.get("line", 0)) == 1
-		and String(error.get("code", "")) == "GATEPP_DOOR_HEADER"
+		and not bool(invalid_extends_result.get("valid", true))
+		and not bool(invalid_class_result.get("valid", true))
+		and String(extends_error.get("path", "")) == invalid_extends_path
+		and String(class_error.get("path", "")) == invalid_class_path
+		and int(extends_error.get("line", 0)) == 1
+		and int(class_error.get("line", 0)) == 1
+		and String(extends_error.get("code", "")) == "GATEPP_DOOR_HEADER"
+		and String(class_error.get("code", "")) == "GATEPP_DOOR_HEADER"
 	)
 
 
