@@ -1,6 +1,7 @@
 extends SceneTree
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const SourceLanguage := preload("res://addons/gatepp/editor/source_language.gd")
 
 const TEST_ROOT := "res://tests/.door_header_processor_test"
 
@@ -12,6 +13,7 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
 	var passed := true
+	passed = _test_editor_language_recognizes_door_headers() and passed
 	passed = _test_expansion_and_origins() and passed
 	passed = _test_nested_headers() and passed
 	passed = _test_rejects_extends_and_class_name() and passed
@@ -22,6 +24,41 @@ func _run() -> void:
 		quit(0)
 	else:
 		quit(1)
+
+
+func _test_editor_language_recognizes_door_headers() -> bool:
+	var language := SourceLanguage.new()
+	var recognized: PackedStringArray = language._get_recognized_extensions()
+	var valid_path := TEST_ROOT.path_join("valid.door")
+	var invalid_path := TEST_ROOT.path_join("invalid.door")
+	var valid_result: Dictionary = language._validate(
+		"# extends Node\nconst TEXT = \"class_name is just text\"\nconst VALUE = 1",
+		valid_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var invalid_result: Dictionary = language._validate(
+		"extends Node",
+		invalid_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var errors: Array = invalid_result.get("errors", [])
+	var error: Dictionary = errors[0] if not errors.is_empty() else {}
+	return _report(
+		"recognizes .door as GATE++ source and validates header-only restrictions",
+		recognized.has("gatepp")
+		and recognized.has("door")
+		and bool(valid_result.get("valid", false))
+		and not bool(invalid_result.get("valid", true))
+		and String(error.get("path", "")) == invalid_path
+		and int(error.get("line", 0)) == 1
+		and String(error.get("code", "")) == "GATEPP_DOOR_HEADER"
+	)
 
 
 func _test_expansion_and_origins() -> bool:
