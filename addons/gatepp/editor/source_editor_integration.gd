@@ -95,7 +95,7 @@ func detach() -> void:
 		_script_editor.unregister_syntax_highlighter(_highlighter)
 	_highlighter = null
 	_script_editor = null
-	_remove_gatepp_textfile_extension()
+	_remove_added_textfile_extensions()
 
 	if _base_control != null and _base_control.theme_changed.is_connected(_on_theme_changed):
 		_base_control.theme_changed.disconnect(_on_theme_changed)
