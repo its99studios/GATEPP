@@ -10,8 +10,8 @@ var _door_dialog: EditorFileDialog
 func _popup_menu(paths: PackedStringArray) -> void:
 	var texture: Texture2D = null
 	var theme := EditorInterface.get_editor_theme()
-	if theme != null and theme.has_icon(&"GATEPPScript", &"EditorIcons"):
-		texture = theme.get_icon(&"GATEPPScript", &"EditorIcons")
+	if theme != null and theme.has_icon(&"GATEDoorHeader", &"EditorIcons"):
+		texture = theme.get_icon(&"GATEDoorHeader", &"EditorIcons")
 	add_context_menu_item("New GATE++ Script...", _on_selected, texture)
 	add_context_menu_item("New GATE++ Door Header...", _on_door_selected, texture)
 
