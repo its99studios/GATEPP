@@ -2,6 +2,7 @@ extends SceneTree
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const SourceLanguage := preload("res://addons/gatepp/editor/source_language.gd")
+const DoorHeaderLanguage := preload("res://addons/gatepp/editor/door_header_language.gd")
 
 const TEST_ROOT := "res://tests/.door_header_processor_test"
 
@@ -28,12 +29,14 @@ func _run() -> void:
 
 
 func _test_editor_language_recognizes_door_headers() -> bool:
-	var language := SourceLanguage.new()
-	var recognized: PackedStringArray = language._get_recognized_extensions()
+	var source_language := SourceLanguage.new()
+	var door_language := DoorHeaderLanguage.new()
+	var source_recognized: PackedStringArray = source_language._get_recognized_extensions()
+	var door_recognized: PackedStringArray = door_language._get_recognized_extensions()
 	var valid_path := TEST_ROOT.path_join("valid.door")
 	var invalid_extends_path := TEST_ROOT.path_join("invalid_extends.door")
 	var invalid_class_path := TEST_ROOT.path_join("invalid_class.door")
-	var valid_result: Dictionary = language._validate(
+	var valid_result: Dictionary = door_language._validate(
 		"# extends Node\nconst TEXT = \"class_name is just text\"\nconst VALUE = 1",
 		valid_path,
 		false,
@@ -41,7 +44,7 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 		false,
 		false
 	)
-	var invalid_extends_result: Dictionary = language._validate(
+	var invalid_extends_result: Dictionary = door_language._validate(
 		"extends Node",
 		invalid_extends_path,
 		false,
@@ -49,7 +52,7 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 		false,
 		false
 	)
-	var invalid_class_result: Dictionary = language._validate(
+	var invalid_class_result: Dictionary = door_language._validate(
 		"class_name InvalidHeader",
 		invalid_class_path,
 		false,
@@ -62,9 +65,11 @@ func _test_editor_language_recognizes_door_headers() -> bool:
 	var extends_error: Dictionary = extends_errors[0] if not extends_errors.is_empty() else {}
 	var class_error: Dictionary = class_errors[0] if not class_errors.is_empty() else {}
 	return _report(
-		"recognizes .door and rejects extends/class_name while ignoring comments and strings",
-		recognized.has("gatepp")
-		and recognized.has("door")
+		"registers separate .gatepp/.door languages and rejects invalid Door Headers",
+		source_recognized.has("gatepp")
+		and not source_recognized.has("door")
+		and door_recognized.has("door")
+		and not door_recognized.has("gatepp")
 		and bool(valid_result.get("valid", false))
 		and not bool(invalid_extends_result.get("valid", true))
 		and not bool(invalid_class_result.get("valid", true))
