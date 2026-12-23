@@ -114,7 +114,7 @@ func _normalize_root(project_root: String) -> String:
 	if normalized.is_empty():
 		return ""
 	if normalized.begins_with("res://"):
-		return normalized.trim_suffix("/")
+		return "res://" if normalized == "res://" else normalized.trim_suffix("/")
 	return ""
 
 
