@@ -473,9 +473,8 @@ The GATE++ LSP provides language features for .gatepp files, including:
 - Code completion.
 - Hover information.
 
+**There is a VSCode extension for GATE/GATE++ support.** You can install it from VSCode or the [source repository](https://github.com/its99studios/gate-gatepp-vscode).
 **Note:** The GATE++ LSP server runs through the Godot Editor. The Godot project must be open for external editor support to work.
-
-**A VSCode extension for GATE/GATE++ is currently in development.**
 
 # Documentation
 All syntax introduced in GATE++ is located in [SYNTAX.md](SYNTAX.md). SYNTAX.md has been written by AI but manually checked to ensure accuracy.
