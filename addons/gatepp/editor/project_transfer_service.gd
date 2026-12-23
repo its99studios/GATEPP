@@ -2,8 +2,7 @@
 class_name GATEPPProjectTransferService
 extends RefCounted
 
-## Copies GDScript and GATE source files into GATE++ files without changing
-## their contents. Original files are always preserved.
+## Renames eligible GDScript and GATE files to GATE++ files in place.
 
 const AUTOMATIC_EXCLUDED_DIRECTORY := "gatepp_build"
 
@@ -13,8 +12,7 @@ func convert_project(project_root: String = "res://", excluded_paths: PackedStri
 	if root.is_empty():
 		return _failure("The project root must be a valid directory path.")
 
-	var directory := DirAccess.open(root)
-	if directory == null:
+	if DirAccess.open(root) == null:
 		return _failure("Could not open project directory: %s" % root)
 
 	var normalized_exclusions := _normalize_exclusions(excluded_paths, root)
@@ -31,7 +29,7 @@ func convert_project(project_root: String = "res://", excluded_paths: PackedStri
 		target_sources.append(source_path)
 		targets[target_path] = target_sources
 
-	var converted := PackedStringArray()
+	var renamed := PackedStringArray()
 	var existing := PackedStringArray()
 	var conflicts := PackedStringArray()
 	var failed := PackedStringArray()
@@ -40,20 +38,26 @@ func convert_project(project_root: String = "res://", excluded_paths: PackedStri
 		if sources.size() != 1:
 			conflicts.append_array(sources)
 			continue
-		if FileAccess.file_exists(target_path):
-			existing.append(sources[0])
+
+		var source_path: String = sources[0]
+		var source_uid_path := source_path + ".uid"
+		var target_uid_path := target_path + ".uid"
+		if FileAccess.file_exists(target_path) or (
+			FileAccess.file_exists(source_uid_path) and FileAccess.file_exists(target_uid_path)
+		):
+			existing.append(source_path)
 			continue
 
-		var copy_error := _copy_file(sources[0], target_path)
-		if copy_error == OK:
-			converted.append(target_path)
+		var rename_error := _rename_file(source_path, target_path, source_uid_path, target_uid_path)
+		if rename_error == OK:
+			renamed.append(target_path)
 		else:
-			failed.append(sources[0] + " -> " + target_path + " (" + error_string(copy_error) + ")")
+			failed.append(source_path + " -> " + target_path + " (" + error_string(rename_error) + ")")
 
 	return {
 		"success": failed.is_empty(),
 		"scanned": candidates.size(),
-		"converted": converted,
+		"renamed": renamed,
 		"existing": existing,
 		"conflicts": conflicts,
 		"failed": failed
@@ -76,9 +80,8 @@ func _collect_sources(
 			continue
 		var source_path := directory_path.path_join(file_name).simplify_path()
 		var relative_path := _relative_path(source_path, project_root)
-		if _is_excluded(relative_path, excluded_paths):
-			continue
-		candidates.append(source_path)
+		if not _is_excluded(relative_path, excluded_paths):
+			candidates.append(source_path)
 
 	for directory_name in directory.get_directories():
 		var child_path := directory_path.path_join(directory_name).simplify_path()
@@ -90,23 +93,26 @@ func _collect_sources(
 		_collect_sources(child_path, project_root, excluded_paths, candidates)
 
 
-func _copy_file(source_path: String, target_path: String) -> Error:
-	var source := FileAccess.open(source_path, FileAccess.READ)
-	if source == null:
-		return FileAccess.get_open_error()
-	var bytes := source.get_buffer(source.get_length())
-	source.close()
+func _rename_file(source_path: String, target_path: String, source_uid_path: String, target_uid_path: String) -> Error:
+	var source_uid_exists := FileAccess.file_exists(source_uid_path)
+	if source_uid_exists:
+		var uid_error := DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(source_uid_path),
+			ProjectSettings.globalize_path(target_uid_path)
+		)
+		if uid_error != OK:
+			return uid_error
 
-	var target := FileAccess.open(target_path, FileAccess.WRITE)
-	if target == null:
-		return FileAccess.get_open_error()
-	target.store_buffer(bytes)
-	var write_error := target.get_error()
-	target.close()
-	if write_error != OK:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(target_path))
-		return write_error
-	return OK
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(source_path),
+		ProjectSettings.globalize_path(target_path)
+	)
+	if rename_error != OK and source_uid_exists:
+		DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(target_uid_path),
+			ProjectSettings.globalize_path(source_uid_path)
+		)
+	return rename_error
 
 
 func _normalize_root(project_root: String) -> String:
@@ -155,7 +161,7 @@ func _failure(message: String) -> Dictionary:
 	return {
 		"success": false,
 		"scanned": 0,
-		"converted": PackedStringArray(),
+		"renamed": PackedStringArray(),
 		"existing": PackedStringArray(),
 		"conflicts": PackedStringArray(),
 		"failed": PackedStringArray([message])
