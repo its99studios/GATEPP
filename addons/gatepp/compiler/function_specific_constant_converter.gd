@@ -120,12 +120,7 @@ static func _get_function_ranges(source: String, mask: String) -> Dictionary:
 	for index in range(declarations.size()):
 		var declaration: Dictionary = declarations[index]
 		var body_start := int(declaration.line_end)
-		var body_end := source.length()
-		for next_index in range(index + 1, declarations.size()):
-			var next: Dictionary = declarations[next_index]
-			if int(next.indent) <= int(declaration.indent):
-				body_end = _function_end(source, body_start, body_end, int(declaration.indent))
-				break
+		var body_end := _function_end(source, body_start, source.length(), int(declaration.indent))
 		if ranges.has(declaration.name):
 			ranges.erase(declaration.name)
 			continue
