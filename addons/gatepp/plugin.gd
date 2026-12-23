@@ -45,7 +45,7 @@ var _transfer_result_dialog: AcceptDialog
 func _enter_tree() -> void:
 	_register_settings()
 	_setup_project_transfer_ui()
-	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
+	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/features/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
 	var persisted_registry := _tick_cycle_registry.load_from_file(TICK_CYCLE_REGISTRY_PATH)
 	if not bool(persisted_registry.get("success", false)):
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
@@ -151,10 +151,12 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(port_setting, false)
 
-	const max_tick_cycles_setting := "gatepp/max_tick_cycles"
+	const max_tick_cycles_setting := "gatepp/features/max_tick_cycles"
 	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 	if not ProjectSettings.has_setting(max_tick_cycles_setting):
-		ProjectSettings.set_setting(max_tick_cycles_setting, default_max_tick_cycles)
+		ProjectSettings.set_setting(max_tick_cycles_setting, ProjectSettings.get_setting("gatepp/max_tick_cycles", default_max_tick_cycles))
+	if ProjectSettings.has_setting("gatepp/max_tick_cycles"):
+		ProjectSettings.clear("gatepp/max_tick_cycles")
 	ProjectSettings.set_initial_value(max_tick_cycles_setting, default_max_tick_cycles)
 	ProjectSettings.add_property_info({
 		"name": max_tick_cycles_setting,
@@ -164,10 +166,12 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_tick_cycles_setting, true)
 
-	const max_ticks_in_queue_setting := "gatepp/max_ticks_in_queue"
+	const max_ticks_in_queue_setting := "gatepp/features/max_ticks_in_queue"
 	const default_max_ticks_in_queue := 64
 	if not ProjectSettings.has_setting(max_ticks_in_queue_setting):
-		ProjectSettings.set_setting(max_ticks_in_queue_setting, default_max_ticks_in_queue)
+		ProjectSettings.set_setting(max_ticks_in_queue_setting, ProjectSettings.get_setting("gatepp/max_ticks_in_queue", default_max_ticks_in_queue))
+	if ProjectSettings.has_setting("gatepp/max_ticks_in_queue"):
+		ProjectSettings.clear("gatepp/max_ticks_in_queue")
 	ProjectSettings.set_initial_value(max_ticks_in_queue_setting, default_max_ticks_in_queue)
 	ProjectSettings.add_property_info({
 		"name": max_ticks_in_queue_setting,
@@ -177,10 +181,12 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
 
-	const auto_explicit_setting := "gatepp/auto_explicit"
+	const auto_explicit_setting := "gatepp/features/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
-		ProjectSettings.set_setting(auto_explicit_setting, default_auto_explicit)
+		ProjectSettings.set_setting(auto_explicit_setting, ProjectSettings.get_setting("gatepp/auto_explicit", default_auto_explicit))
+	if ProjectSettings.has_setting("gatepp/auto_explicit"):
+		ProjectSettings.clear("gatepp/auto_explicit")
 	ProjectSettings.set_initial_value(auto_explicit_setting, default_auto_explicit)
 	ProjectSettings.add_property_info({
 		"name": auto_explicit_setting,
@@ -209,9 +215,10 @@ func _setup_project_transfer_ui() -> void:
 	_transfer_confirmation = ConfirmationDialog.new()
 	_transfer_confirmation.title = "Convert Project to GATE++"
 	_transfer_confirmation.dialog_text = (
-		"This will create .gatepp copies of eligible .gd and .gate files.\n"
-		+ "Original files will be preserved. Existing .gatepp files will not be overwritten.\n\n"
-		+ "Excluded paths are configured in Project Settings under GATE++ / Transfer."
+		"WARNING: This permanently renames eligible .gd and .gate files to .gatepp.\n"
+		+ "Original files will NOT be preserved. This operation cannot be automatically undone.\n\n"
+		+ "You can exclude individual files or folders in Project Settings under GATE++ / Transfer.\n"
+		+ "The gatepp_build folder is excluded automatically."
 	)
 	_transfer_confirmation.confirmed.connect(_run_project_transfer)
 	add_child(_transfer_confirmation)
@@ -236,6 +243,15 @@ func _teardown_project_transfer_ui() -> void:
 		_transfer_result_dialog = null
 
 
+func _remove_project_transfer_button() -> void:
+	if _transfer_button == null:
+		return
+	_transfer_button.pressed.disconnect(_show_project_transfer_confirmation)
+	remove_control_from_container(CONTAINER_TOOLBAR, _transfer_button)
+	_transfer_button.queue_free()
+	_transfer_button = null
+
+
 func _show_project_transfer_confirmation() -> void:
 	if _transfer_confirmation != null:
 		_transfer_confirmation.popup_centered()
@@ -251,20 +267,21 @@ func _run_project_transfer() -> void:
 
 	var service := ProjectTransferService.new()
 	var result: Dictionary = service.convert_project("res://", exclusions)
-	var converted: PackedStringArray = result.get("converted", PackedStringArray())
+	var renamed: PackedStringArray = result.get("renamed", PackedStringArray())
 	var existing: PackedStringArray = result.get("existing", PackedStringArray())
 	var conflicts: PackedStringArray = result.get("conflicts", PackedStringArray())
 	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 
-	var message := "Converted %d script(s) to .gatepp." % converted.size()
+	var message := "Renamed %d script(s) to .gatepp." % renamed.size()
 	message += "\nSkipped %d because the destination already exists." % existing.size()
 	message += "\nSkipped %d because multiple source files share a destination." % conflicts.size()
 	if not failed.is_empty():
 		message += "\n\nFailed to copy %d file(s):\n%s" % [failed.size(), "\n".join(failed)]
-	if not converted.is_empty():
+	if not renamed.is_empty():
 		EditorInterface.get_resource_filesystem().scan()
 	_transfer_result_dialog.dialog_text = message
 	_transfer_result_dialog.popup_centered()
+	_remove_project_transfer_button()
 
 
 func _process(delta: float) -> void:
@@ -380,7 +397,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 
 	var configured_limit := int(
 		ProjectSettings.get_setting(
-			"gatepp/max_tick_cycles",
+			"gatepp/features/max_tick_cycles",
 			TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 		)
 	)
