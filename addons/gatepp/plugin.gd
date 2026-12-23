@@ -258,7 +258,7 @@ func _run_project_transfer() -> void:
 
 	var message := "Converted %d script(s) to .gatepp." % converted.size()
 	message += "\nSkipped %d because the destination already exists." % existing.size()
-	message += "\\nSkipped %d because multiple source files share a destination." % conflicts.size()
+	message += "\nSkipped %d because multiple source files share a destination." % conflicts.size()
 	if not failed.is_empty():
 		message += "\n\nFailed to copy %d file(s):\\n%s" % [failed.size(), "\n".join(failed)]
 	if not converted.is_empty():
@@ -351,7 +351,7 @@ func _build_project() -> void:
 	if not failed.is_empty():
 		push_error(
 			"GATE++: Failed to build %d source file(s):\\n%s"
-			% [failed.size(), "\\n".join(failed)]
+			% [failed.size(), "\n".join(failed)]
 		)
 	elif not built.is_empty() or not removed.is_empty():
 		print(
