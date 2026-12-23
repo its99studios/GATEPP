@@ -41,11 +41,11 @@ func attach() -> Error:
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
-	_add_gatepp_textfile_extension()
-	_remove_door_textfile_extension()
+	_add_textfile_extension("gatepp")
+	_add_textfile_extension("door")
 	var error := Engine.register_script_language(_language)
 	if error != OK:
-		_remove_gatepp_textfile_extension()
+		_remove_added_textfile_extensions()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
@@ -55,7 +55,7 @@ func attach() -> Error:
 	error = Engine.register_script_language(_door_language)
 	if error != OK:
 		Engine.unregister_script_language(_language)
-		_remove_gatepp_textfile_extension()
+		_remove_added_textfile_extensions()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
@@ -244,21 +244,21 @@ func _apply_source_highlighter(source_path: String) -> void:
 		return
 
 
-func _add_gatepp_textfile_extension() -> void:
+func _add_textfile_extension(extension: String) -> void:
 	var settings := EditorInterface.get_editor_settings()
 	if settings == null:
 		return
 
 	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
 	for entry in entries:
-		if entry.strip_edges().to_lower() == "gatepp":
+		if entry.strip_edges().to_lower() == extension:
 			return
-	entries.append("gatepp")
-	_added_textfile_extensions.append("gatepp")
+	entries.append(extension)
+	_added_textfile_extensions.append(extension)
 	settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
 
-func _remove_gatepp_textfile_extension() -> void:
+func _remove_added_textfile_extensions() -> void:
 	if _added_textfile_extensions.is_empty():
 		return
 
@@ -266,27 +266,11 @@ func _remove_gatepp_textfile_extension() -> void:
 	if settings != null:
 		var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
 		for index in range(entries.size() - 1, -1, -1):
-			if entries[index].strip_edges().to_lower() == "gatepp":
+			if entries[index].strip_edges().to_lower() in _added_textfile_extensions:
 				entries.remove_at(index)
 		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
 	_added_textfile_extensions.clear()
-
-
-func _remove_door_textfile_extension() -> void:
-	var settings := EditorInterface.get_editor_settings()
-	if settings == null:
-		return
-
-	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
-	var changed := false
-	for index in range(entries.size() - 1, -1, -1):
-		if entries[index].strip_edges().to_lower() == "door":
-			entries.remove_at(index)
-			changed = true
-	if changed:
-		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
-
 
 func _queue_refresh() -> void:
 	if _refresh_pending:
