@@ -313,7 +313,7 @@ func _template_body() -> String:
 
 
 func _auto_explicit_enabled() -> bool:
-	return bool(ProjectSettings.get_setting("gatepp/auto_explicit", false))
+	return bool(ProjectSettings.get_setting("gatepp/features/auto_explicit", false))
 
 
 func _has_explicit_annotation(source: String) -> bool:
