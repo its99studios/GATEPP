@@ -81,8 +81,6 @@ func _collect_sources(
 		candidates.append(source_path)
 
 	for directory_name in directory.get_directories():
-		if directory_name.begins_with("."):
-			continue
 		var child_path := directory_path.path_join(directory_name).simplify_path()
 		var relative_path := _relative_path(child_path, project_root)
 		if relative_path == AUTOMATIC_EXCLUDED_DIRECTORY or relative_path.begins_with(AUTOMATIC_EXCLUDED_DIRECTORY + "/"):
