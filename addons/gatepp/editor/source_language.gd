@@ -3,8 +3,8 @@ extends ScriptLanguageExtension
 
 ## Editor language registration for GATE++ source files.
 ##
-## This language describes editable .gatepp source files. The separate runtime
-## loader resolves those paths to the executable GDScript generated through GATE.
+## This language describes editable .gatepp source files. Door Headers use a
+## separate language identity while sharing the same editor implementation.
 
 const SourceScript: GDScript = preload("res://addons/gatepp/editor/source_script.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
@@ -13,7 +13,6 @@ const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_p
 const LANGUAGE_NAME: String = "GATE++"
 const LANGUAGE_TYPE: String = "GATEPPScript"
 const SOURCE_EXTENSION: String = "gatepp"
-const DOOR_HEADER_EXTENSION: String = "door"
 
 
 func _init() -> void:
@@ -37,7 +36,7 @@ func _get_extension() -> String:
 
 
 func _get_recognized_extensions() -> PackedStringArray:
-	return PackedStringArray([SOURCE_EXTENSION, DOOR_HEADER_EXTENSION])
+	return PackedStringArray([SOURCE_EXTENSION])
 
 
 func _create_script() -> Object:
@@ -78,20 +77,6 @@ func _validate(script: String, path: String, _validate_functions: bool,
 			var overlays: Dictionary = {}
 			overlays[path] = script
 			errors = Diagnostics.of_document(path, overlays)
-		elif extension == DOOR_HEADER_EXTENSION:
-			var overlays: Dictionary = {}
-			overlays[path] = script
-			var result: Dictionary = DoorHeaderProcessor.expand(script, path, overlays)
-			if not bool(result.get("success", false)):
-				errors.append({
-					"source": "gatepp",
-					"path": String(result.get("source", path)),
-					"line": int(result.get("line", 1)),
-					"column": 1,
-					"severity": 1,
-					"code": "GATEPP_DOOR_HEADER",
-					"message": String(result.get("message", "Door Header validation failed."))
-				})
 
 	return {
 		"valid": errors.is_empty(),
