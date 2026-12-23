@@ -142,7 +142,7 @@ static func _indent_width(value: String) -> int:
 	for character in value:
 		if character == " ":
 			width += 1
-		elif character == "\\t":
+		elif character == "\t":
 			width += 4
 		else:
 			break
