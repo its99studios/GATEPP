@@ -12,6 +12,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 
 - [Installation](#installation)
 - [Usage](#usage)
+- [Transferring to GATE++](#transferring-to-gate)
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
@@ -33,6 +34,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [UID Literals](#uid-literals)
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
+  - [Function-Specific Constant Values](#function-specific-constant-values)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -87,8 +89,12 @@ func hurt(amount: int) -> void:
 		target.notify_damage(amount)
 ```
 
+# Transferring to GATE++
+
+**With GATE++ enabled, the editor contains a button that allows you to convert your `.gd` scripts into GATE++ files.** The converter will skip any files or folders defined in the plugin's settings. *(gatepp_build/ is automatically discluded.)*
+
 # Features
-# Custom Tick Cycles
+## Custom Tick Cycles
 ```GDScript
 # Initiating tick cycles
 @tick_cycle(0.1, "rust_cycle")	# Ticks once every 0.1 seconds
@@ -463,6 +469,23 @@ var "is_" bool(
 ```
 
 Variables declarations can be grouped by type and prefixes can be defined. Inside the declaration group, variables with the same value can be grouped.
+
+## Function-Specific Constant Values
+```GDScript
+const PRECISION: float = (
+    calculate_physics(): 0.001,
+    calculate_distance(): 0.01
+) else 0.1
+
+print(PRECISION)	# 0.1
+
+func void calculate_physics:
+	print(PRECISION)	# 0.001
+
+func void calculate_distance():
+	print(PRECISION)	# 0.01
+```
+Constants can be declared with values different from their default value for specific functions.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
