@@ -22,6 +22,8 @@ func _notification(what: int) -> void:
 
 
 func _get_language() -> ScriptLanguage:
+	if resource_path.get_extension().to_lower() == "door":
+		return Registry.door_language()
 	return Registry.language()
 
 
