@@ -42,9 +42,7 @@ func convert_project(project_root: String = "res://", excluded_paths: PackedStri
 		var source_path: String = sources[0]
 		var source_uid_path := source_path + ".uid"
 		var target_uid_path := target_path + ".uid"
-		if FileAccess.file_exists(target_path) or (
-			FileAccess.file_exists(source_uid_path) and FileAccess.file_exists(target_uid_path)
-		):
+		if FileAccess.file_exists(target_path) or FileAccess.file_exists(target_uid_path):
 			existing.append(source_path)
 			continue
 
