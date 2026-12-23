@@ -91,7 +91,7 @@ func hurt(amount: int) -> void:
 
 # Transferring to GATE++
 
-**With GATE++ enabled, the editor contains a button that allows you to convert your `.gd` scripts into GATE++ files.** The converter will skip any files or folders defined in the plugin's settings. *(gatepp_build/ is automatically discluded.)*
+**With GATE++ enabled, the editor contains a button that allows you to convert your scripts' extensions from `.gd` and `.gate` into GATE++ files (`.gatepp`) without changing code.** The converter will skip any files or folders defined in the plugin's settings. *(gatepp_build/ is automatically discluded.)*
 
 # Features
 ## Custom Tick Cycles
