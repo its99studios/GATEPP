@@ -13,6 +13,7 @@ const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_p
 const LANGUAGE_NAME: String = "GATE++"
 const LANGUAGE_TYPE: String = "GATEPPScript"
 const SOURCE_EXTENSION: String = "gatepp"
+const DOOR_HEADER_EXTENSION: String = "door"
 
 
 func _init() -> void:
@@ -36,7 +37,7 @@ func _get_extension() -> String:
 
 
 func _get_recognized_extensions() -> PackedStringArray:
-	return PackedStringArray([SOURCE_EXTENSION])
+	return PackedStringArray([SOURCE_EXTENSION, DOOR_HEADER_EXTENSION])
 
 
 func _create_script() -> Object:
@@ -77,7 +78,7 @@ func _validate(script: String, path: String, _validate_functions: bool,
 			var overlays: Dictionary = {}
 			overlays[path] = script
 			errors = Diagnostics.of_document(path, overlays)
-		elif extension == "door":
+		elif extension == DOOR_HEADER_EXTENSION:
 			var overlays: Dictionary = {}
 			overlays[path] = script
 			var result: Dictionary = DoorHeaderProcessor.expand(script, path, overlays)
