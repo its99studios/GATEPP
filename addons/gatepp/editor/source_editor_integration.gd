@@ -15,6 +15,7 @@ const CreateDialog := preload("res://addons/gatepp/editor/create_dialog.gd")
 const GATE_ICON_KEY: StringName = &"GATEPPScript"
 const DOOR_ICON_KEY: StringName = &"GATEDoorHeader"
 const ICON_TYPE: StringName = &"EditorIcons"
+const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
 const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 
 var _language: ScriptLanguageExtension
@@ -40,8 +41,11 @@ func attach() -> Error:
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
+	_add_gatepp_textfile_extension()
+	_remove_door_textfile_extension()
 	var error := Engine.register_script_language(_language)
 	if error != OK:
+		_remove_gatepp_textfile_extension()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
@@ -51,6 +55,7 @@ func attach() -> Error:
 	error = Engine.register_script_language(_door_language)
 	if error != OK:
 		Engine.unregister_script_language(_language)
+		_remove_gatepp_textfile_extension()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
@@ -90,6 +95,7 @@ func detach() -> void:
 		_script_editor.unregister_syntax_highlighter(_highlighter)
 	_highlighter = null
 	_script_editor = null
+	_remove_gatepp_textfile_extension()
 
 	if _base_control != null and _base_control.theme_changed.is_connected(_on_theme_changed):
 		_base_control.theme_changed.disconnect(_on_theme_changed)
@@ -236,6 +242,50 @@ func _apply_source_highlighter(source_path: String) -> void:
 
 		editor.syntax_highlighter = Highlighter.new()
 		return
+
+
+func _add_gatepp_textfile_extension() -> void:
+	var settings := EditorInterface.get_editor_settings()
+	if settings == null:
+		return
+
+	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
+	for entry in entries:
+		if entry.strip_edges().to_lower() == "gatepp":
+			return
+	entries.append("gatepp")
+	_added_textfile_extensions.append("gatepp")
+	settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
+
+
+func _remove_gatepp_textfile_extension() -> void:
+	if _added_textfile_extensions.is_empty():
+		return
+
+	var settings := EditorInterface.get_editor_settings()
+	if settings != null:
+		var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
+		for index in range(entries.size() - 1, -1, -1):
+			if entries[index].strip_edges().to_lower() == "gatepp":
+				entries.remove_at(index)
+		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
+
+	_added_textfile_extensions.clear()
+
+
+func _remove_door_textfile_extension() -> void:
+	var settings := EditorInterface.get_editor_settings()
+	if settings == null:
+		return
+
+	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
+	var changed := false
+	for index in range(entries.size() - 1, -1, -1):
+		if entries[index].strip_edges().to_lower() == "door":
+			entries.remove_at(index)
+			changed = true
+	if changed:
+		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
 
 func _queue_refresh() -> void:
