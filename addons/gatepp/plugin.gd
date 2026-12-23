@@ -244,7 +244,7 @@ func _show_project_transfer_confirmation() -> void:
 func _run_project_transfer() -> void:
 	var exclusions := PackedStringArray()
 	var configured_paths := String(ProjectSettings.get_setting(PROJECT_TRANSFER_EXCLUSIONS_SETTING, ""))
-	for line in configured_paths.split("\\n", false):
+	for line in configured_paths.split("\n", false):
 		var path := line.strip_edges()
 		if not path.is_empty():
 			exclusions.append(path)
@@ -257,10 +257,10 @@ func _run_project_transfer() -> void:
 	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 
 	var message := "Converted %d script(s) to .gatepp." % converted.size()
-	message += "\\nSkipped %d because the destination already exists." % existing.size()
+	message += "\nSkipped %d because the destination already exists." % existing.size()
 	message += "\\nSkipped %d because multiple source files share a destination." % conflicts.size()
 	if not failed.is_empty():
-		message += "\\n\\nFailed to copy %d file(s):\\n%s" % [failed.size(), "\\n".join(failed)]
+		message += "\n\nFailed to copy %d file(s):\\n%s" % [failed.size(), "\n".join(failed)]
 	if not converted.is_empty():
 		EditorInterface.get_resource_filesystem().scan()
 	_transfer_result_dialog.dialog_text = message
