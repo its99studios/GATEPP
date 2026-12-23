@@ -12,11 +12,14 @@ const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 const Highlighter := preload("res://addons/gatepp/editor/highlighter.gd")
 const CreateDialog := preload("res://addons/gatepp/editor/create_dialog.gd")
 
-const TEXTFILE_EXTENSIONS_SETTING := "docks/filesystem/textfile_extensions"
-const ICON_KEY: StringName = &"GATEPPScript"
+const GATE_ICON_KEY: StringName = &"GATEPPScript"
+const DOOR_ICON_KEY: StringName = &"GATEDoorHeader"
 const ICON_TYPE: StringName = &"EditorIcons"
+const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 
 var _language: ScriptLanguageExtension
+var _door_language: ScriptLanguageExtension
+var _source_saver: ResourceFormatSaver
 var _script_editor: ScriptEditor
 var _highlighter: EditorSyntaxHighlighter
 var _create_dialog: RefCounted
@@ -31,20 +34,32 @@ func attach() -> Error:
 		return OK
 
 	_language = Registry.language()
-	if _language == null:
-		push_error("GATE++: Could not create the editor source language.")
+	_door_language = Registry.door_language()
+	if _language == null or _door_language == null:
+		push_error("GATE++: Could not create the editor source languages.")
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
-	_add_textfile_extension()
 	var error := Engine.register_script_language(_language)
 	if error != OK:
-		_remove_textfile_extension()
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
-		push_error("GATE++: Godot could not register the editor source language.")
+		_door_language = null
+		push_error("GATE++: Godot could not register the GATE++ source language.")
 		return error
+	error = Engine.register_script_language(_door_language)
+	if error != OK:
+		Engine.unregister_script_language(_language)
+		Registry.set_active(false)
+		Registry.release()
+		_language = null
+		_door_language = null
+		push_error("GATE++: Godot could not register the Door Header source language.")
+		return error
+
+	_source_saver = SourceSaver.new()
+	ResourceSaver.add_resource_format_saver(_source_saver, true)
 
 	_script_editor = EditorInterface.get_script_editor()
 	if _script_editor != null:
@@ -75,7 +90,6 @@ func detach() -> void:
 		_script_editor.unregister_syntax_highlighter(_highlighter)
 	_highlighter = null
 	_script_editor = null
-	_remove_textfile_extension()
 
 	if _base_control != null and _base_control.theme_changed.is_connected(_on_theme_changed):
 		_base_control.theme_changed.disconnect(_on_theme_changed)
@@ -85,14 +99,22 @@ func detach() -> void:
 		_create_dialog = null
 
 	Registry.set_active(false)
+	if _source_saver != null:
+		ResourceSaver.remove_resource_format_saver(_source_saver)
+		_source_saver = null
 	if _language != null and is_instance_valid(_language):
 		Engine.unregister_script_language(_language)
+	if _door_language != null and is_instance_valid(_door_language):
+		Engine.unregister_script_language(_door_language)
 	_language = null
+	_door_language = null
 	Registry.release()
 
 	var theme := EditorInterface.get_editor_theme()
-	if theme != null and theme.has_icon(ICON_KEY, ICON_TYPE):
-		theme.clear_icon(ICON_KEY, ICON_TYPE)
+	if theme != null:
+		for icon_key in [GATE_ICON_KEY, DOOR_ICON_KEY]:
+			if theme.has_icon(icon_key, ICON_TYPE):
+				theme.clear_icon(icon_key, ICON_TYPE)
 
 
 func open_new(directory: String) -> void:
@@ -216,40 +238,6 @@ func _apply_source_highlighter(source_path: String) -> void:
 		return
 
 
-func _add_textfile_extension() -> void:
-	var settings := EditorInterface.get_editor_settings()
-	if settings == null:
-		return
-
-	var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
-	for extension in ["gatepp", "door"]:
-		var already_registered := false
-		for entry in entries:
-			if entry.strip_edges().to_lower() == extension:
-				already_registered = true
-				break
-		if already_registered:
-			continue
-		entries.append(extension)
-		_added_textfile_extensions.append(extension)
-	settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
-
-
-func _remove_textfile_extension() -> void:
-	if _added_textfile_extensions.is_empty():
-		return
-
-	var settings := EditorInterface.get_editor_settings()
-	if settings != null:
-		var entries := String(settings.get_setting(TEXTFILE_EXTENSIONS_SETTING)).split(",", false)
-		for index in range(entries.size() - 1, -1, -1):
-			if entries[index].strip_edges().to_lower() in _added_textfile_extensions:
-				entries.remove_at(index)
-		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
-
-	_added_textfile_extensions.clear()
-
-
 func _queue_refresh() -> void:
 	if _refresh_pending:
 		return
@@ -270,14 +258,15 @@ func _refresh() -> void:
 	if texture == null:
 		push_warning("GATE++: Could not create the editor language icon.")
 		return
-	theme.set_icon(ICON_KEY, ICON_TYPE, texture)
+	theme.set_icon(GATE_ICON_KEY, ICON_TYPE, texture)
+	theme.set_icon(DOOR_ICON_KEY, ICON_TYPE, texture)
 	if _create_dialog != null:
 		_create_dialog.apply_icon(texture)
 
 
 func _on_theme_changed() -> void:
 	var theme := EditorInterface.get_editor_theme()
-	if _attached and (theme == null or not theme.has_icon(ICON_KEY, ICON_TYPE)):
+	if _attached and (theme == null or not theme.has_icon(GATE_ICON_KEY, ICON_TYPE) or not theme.has_icon(DOOR_ICON_KEY, ICON_TYPE)):
 		_queue_refresh()
 
 
