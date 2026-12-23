@@ -94,7 +94,9 @@ func _test_source_saver_saves_door_headers() -> bool:
 	script.set_path_cache(path)
 	script.source_code = source
 	var saver := SourceSaver.new()
-	var saved: Error = saver._save(script, path, 0)
+	ResourceSaver.add_resource_format_saver(saver, true)
+	var saved: Error = ResourceSaver.save(script, path)
+	ResourceSaver.remove_resource_format_saver(saver)
 	var actual := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 	SourceRegistry.set_active(false)
 	script = null
