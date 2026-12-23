@@ -27,7 +27,9 @@ func convert_project(project_root: String = "res://", excluded_paths: PackedStri
 		var target_path := source_path.get_basename() + ".gatepp"
 		if not targets.has(target_path):
 			targets[target_path] = PackedStringArray()
-		(targets[target_path] as PackedStringArray).append(source_path)
+		var target_sources: PackedStringArray = targets[target_path]
+		target_sources.append(source_path)
+		targets[target_path] = target_sources
 
 	var converted := PackedStringArray()
 	var existing := PackedStringArray()
