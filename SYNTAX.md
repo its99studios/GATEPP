@@ -12,6 +12,7 @@ GATE++ supports Godot 4.8 and later.
 
 - [Declarations](#declarations)
   - [Return-type First Functions](#return-type-first-functions)
+  - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Inferred Variable Declarations](#inferred-variable-declarations)
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
@@ -55,6 +56,42 @@ func void health(amount: int):
 ```
 
 This is an alternative spelling. It does not change the function's behavior or return type.
+
+### Function-Specific Constant Values
+
+A constant can define different compile-time values for specific functions, with an `else` value used everywhere else.
+
+```gdscript
+const PRECISION: float = (
+    calculate_physics(): 0.001,
+    calculate_distance(): 0.01
+) else 0.1
+```
+
+Each entry names a function using the form `function_name(): value`. The named function must exist in the same source file.
+
+GATE++ transpiles this declaration into ordinary constants. The fallback becomes the original constant, and each function-specific value becomes a generated constant whose name is the function name followed by the original constant name:
+
+```gdscript
+const PRECISION: float = 0.1
+const calculate_physicsPRECISION: float = 0.001
+const calculate_distancePRECISION: float = 0.01
+```
+
+References to `PRECISION` inside each selected function are rewritten to use that function's generated constant. References in all other functions and outside functions continue to use the fallback constant.
+
+```gdscript
+func void calculate_physics():
+    print(PRECISION) # Uses calculate_physicsPRECISION (0.001)
+
+func void calculate_distance():
+    print(PRECISION) # Uses calculate_distancePRECISION (0.01)
+
+func void calculate_default():
+    print(PRECISION) # Uses PRECISION (0.1)
+```
+
+This is a transpilation feature, not a runtime lookup: no call-stack inspection or runtime dispatch is performed. Strings and comments are not rewritten. Compilation reports an error if a target function does not exist or if a generated constant name conflicts with an existing identifier.
 
 ### Inferred Variable Declarations
 
