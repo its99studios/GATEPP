@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "8"
+const BUILD_PIPELINE_VERSION := "9"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
@@ -18,6 +18,7 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
+const FunctionSpecificConstantConverter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
@@ -433,6 +434,15 @@ static func build_file(
 	var grouped_variable_output := String(grouped_variable_result.get("output", source))
 	line_origins = _remap_line_origins(source, grouped_variable_output, line_origins)
 	source = grouped_variable_output
+
+	var function_specific_result: Dictionary = FunctionSpecificConstantConverter.convert(source)
+	if not bool(function_specific_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(function_specific_result.get("message", "Function-specific constant conversion failed.")), int(function_specific_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var function_specific_output := String(function_specific_result.get("output", source))
+	line_origins = _remap_line_origins(source, function_specific_output, line_origins)
+	source = function_specific_output
 
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
