@@ -23,7 +23,6 @@ func _get_recognized_extensions(resource: Resource) -> PackedStringArray:
 		if extension in ["gatepp", "door"]:
 			return PackedStringArray([extension])
 	return PackedStringArray()
-	return PackedStringArray()
 
 
 func _recognize_path(resource: Resource, path: String) -> bool:
