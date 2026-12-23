@@ -54,8 +54,6 @@ func attach() -> Error:
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
 	_create_dialog = CreateDialog.new()
-	# Populate the language list now, before GATE's deferred theme refresh installs
-	# its icon and causes Godot to refresh every Script Create dialog.
 	_create_dialog.add_language()
 	_base_control = EditorInterface.get_base_control()
 	if _base_control != null and not _base_control.theme_changed.is_connected(_on_theme_changed):
@@ -100,6 +98,20 @@ func detach() -> void:
 func open_new(directory: String) -> void:
 	if _attached and _create_dialog != null:
 		_create_dialog.open_new(directory)
+
+
+func create_door_header(path: String) -> void:
+	if not _attached:
+		return
+	if path.get_extension().to_lower() != "door":
+		path += ".door"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("GATE++: Could not create Door Header: %s" % path)
+		return
+	file.close()
+	EditorInterface.get_resource_filesystem().scan()
+	open_text_source(path)
 
 
 func open_text_source(source_path: String) -> void:
@@ -168,8 +180,6 @@ func _show_source(source_path: String) -> void:
 	var source_text := source_file.get_as_text()
 	source_file.close()
 
-	# The source ScriptExtension deliberately uses only a path cache string.
-	# It must not replace the executable GDScript in ResourceLoader's cache.
 	editors.close_file(source_path)
 
 	var source_script := SourceScript.new() as Script
@@ -202,8 +212,6 @@ func _apply_source_highlighter(source_path: String) -> void:
 		if current != null and current.get_script() == Highlighter:
 			return
 
-		# Registration makes the highlighter available in Godot's menu. Assigning
-		# it here is what makes GATE++ highlighting automatic for this source file.
 		editor.syntax_highlighter = Highlighter.new()
 		return
 
@@ -242,7 +250,6 @@ func _remove_textfile_extension() -> void:
 	_added_textfile_extensions.clear()
 
 
-
 func _queue_refresh() -> void:
 	if _refresh_pending:
 		return
@@ -254,8 +261,6 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
-	# Add the menu item before changing the theme: Godot's Script Create dialog
-	# expects one menu entry per registered script language when refreshing icons.
 	if _create_dialog != null:
 		_create_dialog.add_language()
 	var theme := EditorInterface.get_editor_theme()
