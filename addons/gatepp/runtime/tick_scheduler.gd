@@ -44,7 +44,7 @@ func give_tick_signal(instance: Node) -> void:
 		return
 	var instance_queues: Dictionary = _signal_queues.get(instance, {})
 	var queued := int(instance_queues.get(_current_cycle_name, 0))
-	var queue_limit := maxi(1, int(ProjectSettings.get_setting("gatepp/max_ticks_in_queue", 64)))
+	var queue_limit := maxi(1, int(ProjectSettings.get_setting("gatepp/features/max_ticks_in_queue", 64)))
 	if queued >= queue_limit:
 		push_warning(
 			"GATE++ TICK OVERFLOW: Instance '%s' exceeded the queue limit for cycle '%s'."
