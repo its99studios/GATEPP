@@ -125,13 +125,16 @@ func _process(delta: float) -> void:
 func _connect() -> void:
 	var port := int(ProjectSettings.get_setting("gatepp/lsp/gdscript_port", DEFAULT_PORT))
 	if port < 1 or port > 65535:
+		push_warning("[GATE++] Native documentation bridge has an invalid GDScript LSP port: %d." % port)
 		return
 	_peer = StreamPeerTCP.new()
 	var error := _peer.connect_to_host(HOST, port)
 	if error != OK:
+		push_warning("[GATE++] Could not connect to the GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
 		_peer = null
 		return
 	_peer.set_no_delay(true)
+	print("[GATE++] Connecting to Godot's GDScript LSP on %s:%d." % [HOST, port])
 
 
 func _send_initialize() -> void:
@@ -176,7 +179,10 @@ func _read() -> void:
 func _handle_message(message: Dictionary) -> void:
 	if message.has("method"):
 		if String(message.method) == "gdscript/capabilities":
-			_queue_native_classes(message.get("params", {}))
+			var params: Variant = message.get("params", {})
+			var class_count := params.get("native_classes", []).size() if params is Dictionary and params.get("native_classes", []) is Array else -1
+			print("[GATE++] Received Godot native documentation capabilities (%d classes)." % class_count)
+			_queue_native_classes(params)
 		return
 
 	if not message.has("id"):
@@ -184,8 +190,11 @@ func _handle_message(message: Dictionary) -> void:
 
 	var request_id := int(message.id)
 	if request_id == 1:
-		if not message.has("error"):
+		if message.has("error"):
+			push_warning("[GATE++] Godot GDScript LSP initialization failed: %s" % JSON.stringify(message.error))
+		else:
 			_initialized = true
+			print("[GATE++] Initialized connection to Godot's GDScript LSP.")
 			_send({
 				"jsonrpc": "2.0",
 				"method": "initialized",
@@ -198,12 +207,16 @@ func _handle_message(message: Dictionary) -> void:
 
 	var native_class := String(_pending_requests[request_id])
 	_pending_requests.erase(request_id)
+	if message.has("error"):
+		push_warning("[GATE++] Godot native documentation request failed for %s: %s" % [native_class, JSON.stringify(message.error)])
 	var result: Variant = message.get("result", null)
 	if result is Dictionary and lsp_server != null and is_instance_valid(lsp_server):
 		var native_documentation: Dictionary = result.duplicate(true)
 		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
 		lsp_server.call("set_native_documentation", native_class, native_documentation)
 		_loaded_class_count += 1
+	elif not message.has("error"):
+		push_warning("[GATE++] Godot returned no native documentation for %s." % native_class)
 	_send_next_class_request()
 	if _pending_classes.is_empty() and _pending_requests.is_empty() and not _requested_classes.is_empty():
 		print("[GATE++] Cached native Godot documentation for %d classes." % _loaded_class_count)
@@ -214,6 +227,10 @@ func _queue_native_classes(params: Variant) -> void:
 		return
 	var native_classes: Variant = params.get("native_classes", [])
 	if not native_classes is Array:
+		push_warning("[GATE++] Godot's GDScript LSP sent an invalid native class list.")
+		return
+	if native_classes.is_empty():
+		push_warning("[GATE++] Godot's GDScript LSP reported no native classes.")
 		return
 	for entry in native_classes:
 		if not entry is Dictionary:
