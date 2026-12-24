@@ -174,12 +174,12 @@ static func _entry(name: String, kind: int, origin: Dictionary,
 		end_origin: Dictionary = {}) -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
-	var written := _line_for(origin, fallback_path, primary_lines, source_texts)
+	var written := _line_for(origin, fallback_path, primary_lines, source_texts).trim_suffix("\r")
 	var column := _name_column(written, name)
 	var end_path := String(end_origin.get("source", path))
 	var finish_origin := end_origin if not end_origin.is_empty() and end_path == path else origin
 	var end_line := int(finish_origin.get("line", line))
-	var end_written := _line_for(finish_origin, fallback_path, primary_lines, source_texts)
+	var end_written := _line_for(finish_origin, fallback_path, primary_lines, source_texts).trim_suffix("\r")
 	if end_written.is_empty():
 		end_written = written
 	return {
