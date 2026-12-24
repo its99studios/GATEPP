@@ -39,6 +39,10 @@ void func heal(amount: int):
 
 tick void update(delta: float):
 	pass
+
+func void greet() {
+	pass
+}
 """
 
 
@@ -71,10 +75,11 @@ func _test_indexes_gatepp_function_syntax() -> bool:
 	var symbols: Array = result.get("symbols", [])
 	var has_heal := _has(symbols, "heal", 12)
 	var has_update := _has(symbols, "update", 12)
+	var has_greet := _has(symbols, "greet", 12)
 	return _report(
-		"indexes return-type-first and tick functions using their written names",
-		has_heal and has_update,
-		"heal=%s, update=%s" % [has_heal, has_update]
+		"indexes return-type-first, tick, and brace-style functions using their written names",
+		has_heal and has_update and has_greet,
+		"heal=%s, update=%s, greet=%s" % [has_heal, has_update, has_greet]
 	)
 
 
