@@ -52,31 +52,14 @@ static func index_of(menu: OptionButton, label: String) -> int:
 ## Keep each built-in language menu in sync before any theme change makes Godot
 ## iterate over the expanded ScriptServer language list.
 func add_languages() -> void:
-	var found_dialogs := dialogs()
-	print("[GATE++ diagnostic] ScriptCreateDialog count: ", found_dialogs.size())
-	print("[GATE++ diagnostic] Registered script language count: ", Engine.get_script_language_count())
-	for dialog_index in found_dialogs.size():
-		var dialog: Node = found_dialogs[dialog_index]
+	for dialog in dialogs():
 		var menu := language_menu(dialog)
 		if menu == null:
-			print("[GATE++ diagnostic] Dialog ", dialog_index, ": no language OptionButton found.")
 			continue
-		var before: PackedStringArray = _menu_labels(menu)
 		if index_of(menu, GATEPP_LABEL) < 0:
 			menu.add_item(GATEPP_LABEL)
 		if index_of(menu, DOOR_LABEL) < 0:
 			menu.add_item(DOOR_LABEL)
-		print("[GATE++ diagnostic] Dialog ", dialog_index, " menu before: ", before)
-		print("[GATE++ diagnostic] Dialog ", dialog_index, " menu after: ", _menu_labels(menu))
-
-
-static func _menu_labels(menu: OptionButton) -> PackedStringArray:
-	var labels := PackedStringArray()
-	for index in menu.item_count:
-		labels.append(menu.get_item_text(index))
-	return labels
-
-
 func remove_languages() -> void:
 	for dialog in dialogs():
 		var menu := language_menu(dialog)
