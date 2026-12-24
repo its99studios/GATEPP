@@ -211,9 +211,16 @@ func _handle_message(message: Dictionary) -> void:
 
 	var native_class := String(_pending_requests[request_id])
 	_pending_requests.erase(request_id)
+	var result: Variant = message.get("result", null)
+	if _loaded_class_count < 3:
+		print("[GATE++] Native documentation response for %s: result_type=%s, result_keys=%s, has_error=%s." % [
+			native_class,
+			type_string(typeof(result)),
+			JSON.stringify(result.keys()) if result is Dictionary else "[]",
+			str(message.has("error"))
+		])
 	if message.has("error"):
 		push_warning("[GATE++] Godot native documentation request failed for %s: %s" % [native_class, JSON.stringify(message.error)])
-	var result: Variant = message.get("result", null)
 	if result is Dictionary and lsp_server != null and is_instance_valid(lsp_server):
 		var native_documentation: Dictionary = result.duplicate(true)
 		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
