@@ -18,7 +18,7 @@ static func find_all(from: Node, cls: String, out: Array) -> void:
 	if from.is_class(cls):
 		out.append(from)
 	for child in from.get_children(true):
-		find_all(child, class_name, out)
+		find_all(child, cls, out)
 
 
 static func dialogs() -> Array:
