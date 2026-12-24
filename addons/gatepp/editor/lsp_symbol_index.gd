@@ -94,14 +94,16 @@ static func of_document(source_path: String, source_text: String,
 		return _failure("GATE could not parse the prepared GATE++ source.")
 
 	var source_lines := source_text.split("\n", true)
+	var source_texts := active_overlays.duplicate()
+	source_texts[source_path] = source_text
 	var symbols: Array[Dictionary] = []
 	if not module.class_name_decl.is_empty():
 		var class_origin := _origin_for(origins, module.class_name_line, source_path)
 		symbols.append(_entry(
 			module.class_name_decl, 5, class_origin, source_lines,
-			[], module.class_name_line, source_path
+			[], module.class_name_line, source_path, source_texts
 		))
-	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines))
+	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines, source_texts))
 	return {
 		"success": true,
 		"symbols": symbols,
@@ -115,7 +117,7 @@ static func _failure(message: String) -> Dictionary:
 
 
 static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
-		primary_lines: PackedStringArray) -> Array[Dictionary]:
+		primary_lines: PackedStringArray, source_texts: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for node in nodes:
 		if not node is GateAST._ASTNode:
@@ -126,12 +128,12 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		if node is GateAST._ClassDecl:
 			name = node.name
 			kind = 5
-			children = _symbols_for(node.members, origins, fallback_path, primary_lines)
+			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
 			name = node.name
 			kind = 12
 			var origin := _origin_for(origins, node.line, fallback_path)
-			var original_line := _line_for(origin, fallback_path, primary_lines)
+			var original_line := _line_for(origin, fallback_path, primary_lines, source_texts)
 			if original_line.begins_with("tick "):
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
@@ -147,23 +149,23 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 				var key_name := String(node.keys[key_index])
 				var key_line := int(node.key_lines[key_index]) if key_index < node.key_lines.size() else node.line
 				var key_origin := _origin_for(origins, key_line, fallback_path)
-				children.append(_entry(key_name, 22, key_origin, primary_lines, [], key_line, fallback_path))
+				children.append(_entry(key_name, 22, key_origin, primary_lines, [], key_line, fallback_path, source_texts))
 		elif node is GateAST._TypeAliasDecl:
 			name = node.name
-			kind = 26
+			kind = 13
 		if name.is_empty() or kind == 0:
 			continue
 		var origin := _origin_for(origins, node.line, fallback_path)
-		result.append(_entry(name, kind, origin, primary_lines, children, node.line, fallback_path))
+		result.append(_entry(name, kind, origin, primary_lines, children, node.line, fallback_path, source_texts))
 	return result
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,
 		primary_lines: PackedStringArray, children: Array, source_line: int,
-		fallback_path: String) -> Dictionary:
+		fallback_path: String, source_texts: Dictionary) -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
-	var written := _line_for(origin, fallback_path, primary_lines)
+	var written := _line_for(origin, fallback_path, primary_lines, source_texts)
 	var column := _name_column(written, name)
 	var end_column := written.length()
 	return {
@@ -186,14 +188,17 @@ static func _origin_for(origins: Array, line: int, fallback_path: String) -> Dic
 
 
 static func _line_for(origin: Dictionary, fallback_path: String,
-		primary_lines: PackedStringArray) -> String:
+		primary_lines: PackedStringArray, source_texts: Dictionary) -> String:
 	var path := String(origin.get("source", fallback_path))
 	var line := int(origin.get("line", 0))
 	if path == fallback_path or path.is_empty():
 		return primary_lines[line - 1] if line > 0 and line <= primary_lines.size() else ""
-	if not FileAccess.file_exists(path):
+	var text := String(source_texts[path]) if source_texts.has(path) else (
+		FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	)
+	if text.is_empty():
 		return ""
-	var lines := FileAccess.get_file_as_string(path).split("\n", true)
+	var lines := text.split("\n", true)
 	return lines[line - 1] if line > 0 and line <= lines.size() else ""
 
 
