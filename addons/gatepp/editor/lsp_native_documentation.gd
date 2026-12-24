@@ -40,18 +40,21 @@ static func hover(text: String, position: Dictionary, encoding: String, native_c
 		documentation = _format_symbol(word, class_symbol)
 	else:
 		var owner := _owner_for_word(lines, row, start, native_classes)
-		var member: Dictionary = _find_member(native_classes.get(owner, {}), word)
+		var member: Dictionary = _find_member(native_classes, owner, word)
 		if not member.is_empty():
-			documentation = _format_symbol(owner + "." + word, member)
+			var member_owner := String(member.get("native_class", owner))
+			if member_owner.is_empty():
+				member_owner = owner
+			documentation = _format_symbol(member_owner + "." + word, member)
 		else:
-			var global_member: Dictionary = _find_member(native_classes.get("@GlobalScope", {}), word)
+			var global_member: Dictionary = _find_member(native_classes, "@GlobalScope", word)
 			if not global_member.is_empty():
 				documentation = _format_symbol("@GlobalScope." + word, global_member)
 			else:
 				var matches: Array[Dictionary] = []
 				var seen: Dictionary = {}
 				for native_class in native_classes:
-					var candidate: Dictionary = _find_member(native_classes[native_class], word)
+					var candidate: Dictionary = _find_direct_member(native_classes[native_class], word)
 					if candidate.is_empty():
 						continue
 					var rendered := _format_symbol(String(native_class) + "." + word, candidate)
@@ -139,7 +142,22 @@ static func _extended_class(lines: PackedStringArray, native_classes: Dictionary
 	return ""
 
 
-static func _find_member(class_symbol: Variant, member_name: String) -> Dictionary:
+static func _find_member(native_classes: Dictionary, native_class: String, member_name: String) -> Dictionary:
+	var current := native_class
+	var visited: Dictionary = {}
+	while not current.is_empty() and not visited.has(current):
+		visited[current] = true
+		var symbol: Variant = native_classes.get(current, {})
+		var member := _find_direct_member(symbol, member_name)
+		if not member.is_empty():
+			return member
+		if not symbol is Dictionary:
+			break
+		current = String(symbol.get("inherits", ""))
+	return {}
+
+
+static func _find_direct_member(class_symbol: Variant, member_name: String) -> Dictionary:
 	if not class_symbol is Dictionary:
 		return {}
 	var children: Variant = class_symbol.get("children", [])

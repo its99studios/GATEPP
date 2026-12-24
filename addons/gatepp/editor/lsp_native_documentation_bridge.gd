@@ -21,6 +21,7 @@ var _next_request_id := 2
 var _pending_classes: Array[String] = []
 var _pending_requests: Dictionary = {}
 var _requested_classes: Dictionary = {}
+var _native_class_parents: Dictionary = {}
 
 
 func _ready() -> void:
@@ -138,7 +139,9 @@ func _handle_message(message: Dictionary) -> void:
 	_pending_requests.erase(request_id)
 	var result: Variant = message.get("result", null)
 	if result is Dictionary and lsp_server != null and is_instance_valid(lsp_server):
-		lsp_server.set_native_documentation(native_class, result)
+		var native_documentation: Dictionary = result.duplicate(true)
+		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
+		lsp_server.set_native_documentation(native_class, native_documentation)
 	_send_next_class_request()
 
 
@@ -155,6 +158,7 @@ func _queue_native_classes(params: Variant) -> void:
 		if native_class.is_empty() or _requested_classes.has(native_class):
 			continue
 		_requested_classes[native_class] = true
+		_native_class_parents[native_class] = String(entry.get("inherits", ""))
 		_pending_classes.append(native_class)
 	_send_next_class_request()
 
@@ -205,4 +209,5 @@ func _disconnect() -> void:
 	_pending_classes.clear()
 	_pending_requests.clear()
 	_requested_classes.clear()
+	_native_class_parents.clear()
 	_retry_elapsed = 0.0

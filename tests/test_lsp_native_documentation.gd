@@ -29,15 +29,24 @@ func _native_classes() -> Dictionary:
 		"Node2D": {
 			"name": "Node2D",
 			"detail": "Node2D",
+			"inherits": "CanvasItem",
 			"documentation": "[b]A 2D node.[/b]",
+			"children": []
+		},
+		"CanvasItem": {
+			"name": "CanvasItem",
+			"inherits": "Node",
 			"children": [
 				{
 					"name": "position",
+					"native_class": "CanvasItem",
 					"detail": "position: Vector2",
 					"documentation": "Position in local coordinates."
 				}
 			]
 		},
+		"Node": {"name": "Node", "inherits": "Object", "children": []},
+		"Object": {"name": "Object", "children": []},
 		"CharacterBody2D": {
 			"name": "CharacterBody2D",
 			"detail": "CharacterBody2D",

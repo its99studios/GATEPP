@@ -68,7 +68,7 @@ func _test_oversized_frame() -> bool:
 
 func _test_custom_frame_limit() -> bool:
 	var reader = Protocol._Reader.new(8)
-	reader.feed("Content-Length: 9\\r\\n\\r\\n".to_utf8_buffer())
+	reader.feed("Content-Length: 9\r\n\r\n".to_utf8_buffer())
 	reader.next_body()
 	return _report("supports a per-reader frame size limit", not reader.fault.is_empty())
 
