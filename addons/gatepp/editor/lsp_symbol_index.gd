@@ -79,7 +79,7 @@ static func of_document(source_path: String, source_text: String,
 	origins = Builder._remap_line_origins(source, incomplete_output, origins)
 	source = incomplete_output
 
-	var parameter_result: Dictionary = ParameterGroups.convert(source)
+	var parameter_result := ParameterGroups.convert(source)
 	if bool(parameter_result.get("success", false)):
 		var parameter_output := String(parameter_result.get("output", source))
 		origins = Builder._remap_line_origins(source, parameter_output, origins)
@@ -147,7 +147,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			kind = 10
 			for key_index in range(node.keys.size()):
 				var key_name := String(node.keys[key_index])
-				var key_line := int(node.key_lines[key_index]) if key_index < node.key_lines.size() else node.line
+				var key_line: int = int(node.key_lines[key_index]) if key_index < node.key_lines.size() else int(node.line)
 				var key_origin := _origin_for(origins, key_line, fallback_path)
 				children.append(_entry(key_name, 22, key_origin, primary_lines, [], key_line, fallback_path, source_texts))
 		elif node is GateAST._TypeAliasDecl:
