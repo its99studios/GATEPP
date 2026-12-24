@@ -66,15 +66,21 @@ static func _find_files_with_extension(directory: String, extension: String, fil
 	dir.list_dir_end()
 
 
-static func _build_source_index(files: PackedStringArray) -> Dictionary:
+static func _build_source_index(files: PackedStringArray, overlays: Dictionary = {}) -> Dictionary:
+	var indexed_files := files.duplicate()
+	for overlay_path in overlays:
+		var path := String(overlay_path)
+		if path.get_extension().to_lower() == "gatepp" and not indexed_files.has(path):
+			indexed_files.append(path)
+	indexed_files.sort()
 	var source_index := {
-		"files": files,
+		"files": indexed_files,
 		"texts": {},
 		"declarations": {},
 		"classes": {}
 	}
-	for source_path in files:
-		var source_text := FileAccess.get_file_as_string(source_path)
+	for source_path in indexed_files:
+		var source_text := String(overlays[source_path]) if overlays.has(source_path) else FileAccess.get_file_as_string(source_path)
 		source_index["texts"][source_path] = source_text
 		var declarations := _read_multi_declarations(source_text)
 		source_index["declarations"][source_path] = declarations
