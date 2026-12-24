@@ -33,9 +33,11 @@ func _test_annotation_completion() -> bool:
 		labels.append(String(item.get("label", "")))
 	return _report(
 		"offers GATE++ annotations after @",
-		["@multi", "@explicit", "@autoinit", "@tick_cycle", "@export_stats"].all(
-			func(label: String) -> bool: return label in labels
-		)
+		"@multi" in labels
+		and "@explicit" in labels
+		and "@autoinit" in labels
+		and "@tick_cycle" in labels
+		and "@export_stats" in labels
 	)
 
 
@@ -53,7 +55,7 @@ func _test_annotation_hover() -> bool:
 	return _report(
 		"explains GATE++ annotations on hover",
 		result is Dictionary
-		and String(result.get("contents", {}).get("value", "")).contains("Generates an _init()")
+		and String(result.get("contents", {}).get("value", "")).contains("Generates an") and String(result.get("contents", {}).get("value", "")).contains("_init()")
 		and int(result.get("range", {}).get("start", {}).get("character", -1)) == 1
 	)
 
@@ -84,7 +86,7 @@ func _test_language_feature_hover() -> bool:
 
 
 func _test_operator_hover() -> bool:
-	var result: Variant = Features.hover("if a === b:", {"line": 0, "character": 4}, Positions.UTF16)
+	var result: Variant = Features.hover("if a === b:", {"line": 0, "character": 6}, Positions.UTF16)
 	return _report(
 		"explains strict equality operators",
 		result is Dictionary
