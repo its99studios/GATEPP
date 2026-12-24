@@ -20,7 +20,6 @@ const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 const DoorHeaderLoader := preload("res://addons/gatepp/editor/door_header_resource_loader.gd")
 
 var _language: ScriptLanguageExtension
-var _door_language: ScriptLanguageExtension
 var _source_saver: ResourceFormatSaver
 var _door_loader: ResourceFormatLoader
 var _script_editor: ScriptEditor
@@ -37,9 +36,8 @@ func attach() -> Error:
 		return OK
 
 	_language = Registry.language()
-	_door_language = Registry.door_language()
-	if _language == null or _door_language == null:
-		push_error("GATE++: Could not create the editor source languages.")
+	if _language == null:
+		push_error("GATE++: Could not create the editor source language.")
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
@@ -51,18 +49,7 @@ func attach() -> Error:
 		Registry.set_active(false)
 		Registry.release()
 		_language = null
-		_door_language = null
 		push_error("GATE++: Godot could not register the GATE++ source language.")
-		return error
-	error = Engine.register_script_language(_door_language)
-	if error != OK:
-		Engine.unregister_script_language(_language)
-		_remove_added_textfile_extensions()
-		Registry.set_active(false)
-		Registry.release()
-		_language = null
-		_door_language = null
-		push_error("GATE++: Godot could not register the Door Header source language.")
 		return error
 
 	_door_loader = DoorHeaderLoader.new()
@@ -118,10 +105,7 @@ func detach() -> void:
 		_source_saver = null
 	if _language != null and is_instance_valid(_language):
 		Engine.unregister_script_language(_language)
-	if _door_language != null and is_instance_valid(_door_language):
-		Engine.unregister_script_language(_door_language)
 	_language = null
-	_door_language = null
 	Registry.release()
 
 	var theme := EditorInterface.get_editor_theme()
@@ -287,6 +271,7 @@ func _remove_added_textfile_extensions() -> void:
 		settings.set_setting(TEXTFILE_EXTENSIONS_SETTING, ",".join(entries))
 
 	_added_textfile_extensions.clear()
+
 
 func _queue_refresh() -> void:
 	if _refresh_pending:
