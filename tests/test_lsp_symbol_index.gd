@@ -138,7 +138,7 @@ func _test_reports_symbol_visibility() -> bool:
 		"visible_alias": String(public_alias.get("detail", "<missing>")),
 		"hidden_alias": String(private_alias.get("detail", "<missing>"))
 	}
-	var passed := (
+	var passed: bool = (
 		actual.public_health == "public"
 		and actual.secret_health == "private"
 		and actual.visible_action == "public"
