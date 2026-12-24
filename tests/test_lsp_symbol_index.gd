@@ -71,9 +71,12 @@ func _test_indexes_gatepp_function_syntax() -> bool:
 	if not bool(result.get("success", false)):
 		return _report("indexes GATE++ function declarations", false, String(result.get("error", "")))
 	var symbols: Array = result.get("symbols", [])
+	var has_heal := _has(symbols, "heal", 12)
+	var has_update := _has(symbols, "update", 12)
 	return _report(
 		"indexes return-type-first and tick functions using their written names",
-		_has(symbols, "heal", 12) and _has(symbols, "update", 12)
+		has_heal and has_update,
+		"heal=%s, update=%s; symbols=%s" % [has_heal, has_update, JSON.stringify(symbols)]
 	)
 
 
@@ -81,14 +84,18 @@ func _test_preserves_nested_symbols() -> bool:
 	var result := _index()
 	if not bool(result.get("success", false)):
 		return _report("preserves nested symbol hierarchy", false, String(result.get("error", "")))
-	var nested := _find(result.get("symbols", []), "Nested")
+	var symbols: Array = result.get("symbols", [])
+	var nested := _find(symbols, "Nested")
 	var children: Array = nested.get("children", []) if not nested.is_empty() else []
-	var state := _find(result.get("symbols", []), "State")
+	var state := _find(symbols, "State")
 	var enum_children: Array = state.get("children", []) if not state.is_empty() else []
+	var has_value := _has(children, "value")
+	var has_idle := _has(enum_children, "IDLE", 22)
+	var has_running := _has(enum_children, "RUNNING", 22)
 	return _report(
 		"keeps inner class members and enum members nested",
-		_has(children, "value") and _has(enum_children, "IDLE", 22)
-		and _has(enum_children, "RUNNING", 22)
+		has_value and has_idle and has_running,
+		"Nested=%s, State=%s; symbols=%s" % [JSON.stringify(nested), JSON.stringify(state), JSON.stringify(symbols)]
 	)
 
 
