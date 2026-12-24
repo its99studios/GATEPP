@@ -52,11 +52,19 @@ func _test_modifier_completion() -> bool:
 
 func _test_annotation_hover() -> bool:
 	var result: Variant = Features.hover("@autoinit", {"line": 0, "character": 5}, Positions.UTF16)
+	var symbol_result: Variant = Features.hover("@tick_cycle(0.1, \"cycle\")", {"line": 0, "character": 0}, Positions.UTF16)
+	var export_result: Variant = Features.hover("@export_stats", {"line": 0, "character": 8}, Positions.UTF16)
 	return _report(
-		"explains GATE++ annotations on hover",
+		"explains GATE++ annotations on hover, including the @ symbol",
 		result is Dictionary
-		and String(result.get("contents", {}).get("value", "")).contains("Generates an") and String(result.get("contents", {}).get("value", "")).contains("_init()")
+		and String(result.get("contents", {}).get("value", "")).contains("Generates an")
+		and String(result.get("contents", {}).get("value", "")).contains("_init()")
 		and int(result.get("range", {}).get("start", {}).get("character", -1)) == 1
+		and symbol_result is Dictionary
+		and String(symbol_result.get("contents", {}).get("value", "")).contains("custom tick cycle")
+		and int(symbol_result.get("range", {}).get("start", {}).get("character", -1)) == 0
+		and export_result is Dictionary
+		and String(export_result.get("contents", {}).get("value", "")).contains("exported variables")
 	)
 
 
