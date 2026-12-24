@@ -106,7 +106,7 @@ static func _declared_type(lines: PackedStringArray, variable_name: String, nati
 			var declaration_start := line.find(declaration)
 			if declaration_start < 0:
 				continue
-			var after_name := declaration_start + declaration.length()
+			var after_name: int = declaration_start + String(declaration).length()
 			if after_name < line.length() and line[after_name] == ":":
 				var type_text := line.substr(after_name + 1).strip_edges()
 				var type_name := ""
