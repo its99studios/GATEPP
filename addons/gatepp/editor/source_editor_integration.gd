@@ -59,10 +59,15 @@ func attach() -> Error:
 		Registry.release()
 		_language = null
 		return ERR_CANT_CREATE
-	# TEMPORARY DIAGNOSTIC: restore Door Header registration while GATE++
-	# language registration remains disabled.
-	Engine.register_script_language(_door_language)
-	print("GATE++ diagnostic: registered Door Header script language")
+	if Engine.register_script_language(_door_language) != OK:
+		push_error("GATE++: Could not register the Door Header script language.")
+		Engine.unregister_script_language(_language)
+		_remove_added_textfile_extensions()
+		Registry.set_active(false)
+		Registry.release()
+		_language = null
+		_door_language = null
+		return ERR_CANT_CREATE
 
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
@@ -105,6 +110,7 @@ func detach() -> void:
 		_base_control.theme_changed.disconnect(_on_theme_changed)
 	_base_control = null
 	if _create_dialog != null:
+		_create_dialog.remove_languages()
 		_create_dialog.close()
 		_create_dialog = null
 
@@ -299,6 +305,13 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
+	# The built-in dialogs were constructed before plugin languages were
+	# registered. Synchronize their language menus before changing the theme:
+	# setting an icon triggers theme notifications, and Godot iterates the
+	# registered language count when updating those menus.
+	if _create_dialog != null:
+		_create_dialog.add_languages()
+
 	var theme := EditorInterface.get_editor_theme()
 	if theme == null:
 		return
@@ -309,6 +322,8 @@ func _refresh() -> void:
 
 	theme.set_icon(GATE_ICON_KEY, ICON_TYPE, icon)
 	theme.set_icon(DOOR_ICON_KEY, ICON_TYPE, icon)
+	if _create_dialog != null:
+		_create_dialog.apply_icons()
 
 
 func _on_theme_changed() -> void:
