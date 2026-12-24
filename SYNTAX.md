@@ -423,6 +423,8 @@ var total: BigInt = population + additional
 
 BigInt literals use the `n` suffix. A `BigInt` can be combined with an `int`, but cannot be converted back to `int`.
 
+**BigInt constants are not supported.** BigInt values are runtime objects, and Godot requires constant expressions to be evaluable at compile time. Use `var` instead of `const` when declaring BigInt values.
+
 ### Vector Shorthands
 
 Use `f()`, `i()`, or `v()` to construct vectors. The number of arguments determines the vector dimension.
