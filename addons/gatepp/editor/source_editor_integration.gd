@@ -44,14 +44,9 @@ func attach() -> Error:
 	Registry.set_active(true)
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
-	var error := Engine.register_script_language(_language)
-	if error != OK:
-		_remove_added_textfile_extensions()
-		Registry.set_active(false)
-		Registry.release()
-		_language = null
-		push_error("GATE++: Godot could not register the GATE++ source language.")
-		return error
+	# TEMPORARY DIAGNOSTIC: skip registering both GATE++ script languages.
+	# The language objects are still created; only Engine registration is omitted.
+	print("GATE++ diagnostic: skipping GATE++ script language registration")
 
 	_door_language = Registry.door_language()
 	if _door_language == null:
@@ -61,16 +56,7 @@ func attach() -> Error:
 		Registry.release()
 		_language = null
 		return ERR_CANT_CREATE
-	var door_error := Engine.register_script_language(_door_language)
-	if door_error != OK:
-		Engine.unregister_script_language(_language)
-		_remove_added_textfile_extensions()
-		Registry.set_active(false)
-		Registry.release()
-		_language = null
-		_door_language = null
-		push_error("GATE++: Godot could not register the Door Header editor language.")
-		return door_error
+	print("GATE++ diagnostic: skipping Door Header script language registration")
 
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
