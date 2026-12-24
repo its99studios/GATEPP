@@ -79,7 +79,7 @@ func attach() -> Error:
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
 	_create_dialog = CreateDialog.new()
-	_create_dialog.add_language()
+	_create_dialog.integration = self
 	_base_control = EditorInterface.get_base_control()
 	if _base_control != null and not _base_control.theme_changed.is_connected(_on_theme_changed):
 		_base_control.theme_changed.connect(_on_theme_changed)
@@ -106,7 +106,7 @@ func detach() -> void:
 		_base_control.theme_changed.disconnect(_on_theme_changed)
 	_base_control = null
 	if _create_dialog != null:
-		_create_dialog.remove_language()
+		_create_dialog.close()
 		_create_dialog = null
 
 	if _door_loader != null:
@@ -299,8 +299,6 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
-	if _create_dialog != null:
-		_create_dialog.add_language()
 	var theme := EditorInterface.get_editor_theme()
 	if theme == null:
 		return
@@ -310,8 +308,6 @@ func _refresh() -> void:
 		return
 	theme.set_icon(GATE_ICON_KEY, ICON_TYPE, texture)
 	theme.set_icon(DOOR_ICON_KEY, ICON_TYPE, texture)
-	if _create_dialog != null:
-		_create_dialog.apply_icon(texture)
 
 
 func _on_theme_changed() -> void:
