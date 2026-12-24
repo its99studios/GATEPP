@@ -284,15 +284,8 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
-	var theme := EditorInterface.get_editor_theme()
-	if theme == null:
-		return
-	var texture := _make_editor_icon()
-	if texture == null:
-		push_warning("GATE++: Could not create the editor language icon.")
-		return
-	theme.set_icon(GATE_ICON_KEY, ICON_TYPE, texture)
-	theme.set_icon(DOOR_ICON_KEY, ICON_TYPE, texture)
+	# Diagnostic: skip editor theme icon mutation to isolate the popup-menu error.
+	return
 
 
 func _on_theme_changed() -> void:
