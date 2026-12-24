@@ -10,9 +10,66 @@ const DEFAULT_PORT := 6005
 const MAX_NATIVE_FRAME_SIZE := 4 * 1024 * 1024
 const RETRY_SECONDS := 3.0
 
+class _FrameReader extends RefCounted:
+	const MAX_CONTENT_LENGTH := 4 * 1024 * 1024
+	const _CR := 13
+	const _LF := 10
+
+	var fault := ""
+	var _buffer := PackedByteArray()
+
+	func feed(bytes: PackedByteArray) -> void:
+		_buffer.append_array(bytes)
+
+	func reset() -> void:
+		_buffer = PackedByteArray()
+		fault = ""
+
+	func next_body() -> String:
+		if fault != "":
+			return ""
+		var header_end := -1
+		var index := 0
+		while index + 3 < _buffer.size():
+			if _buffer[index] == _CR and _buffer[index + 1] == _LF \
+			and _buffer[index + 2] == _CR and _buffer[index + 3] == _LF:
+				header_end = index
+				break
+			index += 1
+		if header_end < 0:
+			return ""
+
+		var content_length := -1
+		var header := _buffer.slice(0, header_end).get_string_from_utf8()
+		for header_line in header.split("\\r\\n"):
+			var separator := header_line.find(":")
+			if separator < 0:
+				continue
+			if header_line.substr(0, separator).strip_edges().to_lower() != "content-length":
+				continue
+			var value := header_line.substr(separator + 1).strip_edges()
+			if not value.is_valid_int():
+				fault = "Godot LSP sent an invalid Content-Length."
+				return ""
+			content_length = int(value)
+		if content_length < 0:
+			fault = "Godot LSP sent a frame without Content-Length."
+			return ""
+		if content_length > MAX_CONTENT_LENGTH:
+			fault = "Godot LSP sent a frame larger than the 4 MiB limit."
+			return ""
+
+		var body_start := header_end + 4
+		if _buffer.size() - body_start < content_length:
+			return ""
+		var body := _buffer.slice(body_start, body_start + content_length).get_string_from_utf8()
+		_buffer = _buffer.slice(body_start + content_length)
+		return body
+
+
 var lsp_server: Node
 var _peer: StreamPeerTCP
-var _reader = Protocol._Reader.new(MAX_NATIVE_FRAME_SIZE)
+var _reader := _FrameReader.new()
 var _tx := PackedByteArray()
 var _retry_elapsed := RETRY_SECONDS
 var _initialize_sent := false
