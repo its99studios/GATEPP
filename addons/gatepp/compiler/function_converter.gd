@@ -40,7 +40,7 @@ static func convert(source: String) -> String:
 			removal_start = source_offset + func_index + 5
 			removal_length = separator + 1
 		else:
-			var prefix_words := prefix.split(" ", false)
+			var prefix_words: Array = Array(prefix.split(" ", false))
 			var modifiers: PackedStringArray = []
 			while not prefix_words.is_empty() and prefix_words[0] in ["pub", "priv", "static"]:
 				modifiers.append(prefix_words.pop_front())
