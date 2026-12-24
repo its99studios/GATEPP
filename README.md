@@ -12,7 +12,6 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 
 - [Installation](#installation)
 - [Usage](#usage)
-- [Transferring to GATE++](#transferring-to-gate)
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
@@ -88,10 +87,6 @@ func hurt(amount: int) -> void:
 	if target != null:
 		target.notify_damage(amount)
 ```
-
-# Transferring to GATE++
-
-**With GATE++ enabled, the editor contains a button that allows you to convert your scripts' extensions from `.gd` and `.gate` into GATE++ files (`.gatepp`) without changing code.** The converter will skip any files or folders defined in the plugin's settings. *(gatepp_build/ is automatically discluded.)*
 
 # Features
 ## Custom Tick Cycles
