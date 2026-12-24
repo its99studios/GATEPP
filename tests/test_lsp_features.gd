@@ -14,6 +14,9 @@ func _run() -> void:
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
 	failures += int(not _test_modifier_hover())
+	failures += int(not _test_language_feature_hover())
+	failures += int(not _test_operator_hover())
+	failures += int(not _test_node_reference_hover())
 	failures += int(not _test_unicode_positions())
 	if failures == 0:
 		print("GATE++ LSP features: all tests passed.")
@@ -28,7 +31,12 @@ func _test_annotation_completion() -> bool:
 	var labels: Array[String] = []
 	for item in items:
 		labels.append(String(item.get("label", "")))
-	return _report("offers GATE++ annotations after @", "@multi" in labels and "@explicit" in labels and "@autoinit" in labels)
+	return _report(
+		"offers GATE++ annotations after @",
+		["@multi", "@explicit", "@autoinit", "@tick_cycle", "@export_stats"].all(
+			func(label: String) -> bool: return label in labels
+		)
+	)
 
 
 func _test_modifier_completion() -> bool:
@@ -56,6 +64,40 @@ func _test_modifier_hover() -> bool:
 		"explains GATE++ access modifiers on hover",
 		result is Dictionary
 		and String(result.get("contents", {}).get("value", "")).contains("Public member declaration")
+		and String(result.get("contents", {}).get("value", "")).contains("GATE's `pub`")
+	)
+
+
+func _test_language_feature_hover() -> bool:
+	var let_result: Variant = Features.hover("let health = 100", {"line": 0, "character": 1}, Positions.UTF16)
+	var tick_result: Variant = Features.hover("tick process(delta: float):", {"line": 0, "character": 1}, Positions.UTF16)
+	var bigint_result: Variant = Features.hover("var value: BigInt = 10n", {"line": 0, "character": 16}, Positions.UTF16)
+	return _report(
+		"explains GATE++ declarations, tick functions, and BigInt",
+		let_result is Dictionary
+		and String(let_result.get("contents", {}).get("value", "")).contains("inferred type")
+		and tick_result is Dictionary
+		and String(tick_result.get("contents", {}).get("value", "")).contains("custom tick cycle")
+		and bigint_result is Dictionary
+		and String(bigint_result.get("contents", {}).get("value", "")).contains("runtime objects")
+	)
+
+
+func _test_operator_hover() -> bool:
+	var result: Variant = Features.hover("if a === b:", {"line": 0, "character": 4}, Positions.UTF16)
+	return _report(
+		"explains strict equality operators",
+		result is Dictionary
+		and String(result.get("contents", {}).get("value", "")).contains("Strict equality")
+	)
+
+
+func _test_node_reference_hover() -> bool:
+	var result: Variant = Features.hover("$(sprite, Sprite)", {"line": 0, "character": 0}, Positions.UTF16)
+	return _report(
+		"explains Node Reference Shorthand",
+		result is Dictionary
+		and String(result.get("contents", {}).get("value", "")).contains("Node Reference Shorthand")
 	)
 
 
