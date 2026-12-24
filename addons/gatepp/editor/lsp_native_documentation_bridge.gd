@@ -180,7 +180,11 @@ func _handle_message(message: Dictionary) -> void:
 	if message.has("method"):
 		if String(message.method) == "gdscript/capabilities":
 			var params: Variant = message.get("params", {})
-			var class_count := params.get("native_classes", []).size() if params is Dictionary and params.get("native_classes", []) is Array else -1
+			var class_count: int = -1
+			if params is Dictionary:
+				var native_classes: Variant = params.get("native_classes", [])
+				if native_classes is Array:
+					class_count = native_classes.size()
 			print("[GATE++] Received Godot native documentation capabilities (%d classes)." % class_count)
 			_queue_native_classes(params)
 		return
