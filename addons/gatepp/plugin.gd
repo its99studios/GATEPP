@@ -48,7 +48,7 @@ func _enter_tree() -> void:
 	_ensure_lsp_server()
 	Registry.set_active(true)
 	_source_editor_integration = SourceEditorIntegration.new()
-	# Diagnostic: temporarily skip source editor integration attachment.
+	_source_editor_integration.attach()
 	_install_error_annotations_autoload()
 	_install_tick_scheduler_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
