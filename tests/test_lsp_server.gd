@@ -156,10 +156,15 @@ func revive():
 	var location: Dictionary = definition.get("result", {}) if definition.get("result", {}) is Dictionary else {}
 	var range: Dictionary = location.get("range", {})
 	var start_position: Dictionary = range.get("start", {})
-	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \\
-		and has_multi and has_class and has_heal \\
-		and String(location.get("uri", "")) == uri \\
+	var passed: bool = (
+		capabilities.has("completionProvider")
+		and capabilities.get("hoverProvider", false)
+		and has_multi
+		and has_class
+		and has_heal
+		and String(location.get("uri", "")) == uri
 		and int(start_position.get("line", -1)) == 4
+	)
 	server.free()
 	return _report("advertises and dispatches completion, hover, document symbols and definition", passed)
 
