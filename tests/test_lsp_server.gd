@@ -151,7 +151,7 @@ func revive():
 	var has_heal := _has_symbol(symbols, "heal")
 	var definition := _message(server, "textDocument/definition", 4, {
 		"textDocument": {"uri": uri},
-		"position": {"line": 7, "character": 2}
+		"position": {"line": 8, "character": 2}
 	})
 	var location: Dictionary = definition.get("result", {}) if definition.get("result", {}) is Dictionary else {}
 	var range: Dictionary = location.get("range", {})
@@ -159,7 +159,7 @@ func revive():
 	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \\
 		and has_multi and has_class and has_heal \\
 		and String(location.get("uri", "")) == uri \\
-		and int(start_position.get("line", -1)) == 3
+		and int(start_position.get("line", -1)) == 4
 	server.free()
 	return _report("advertises and dispatches completion, hover, document symbols and definition", passed)
 
