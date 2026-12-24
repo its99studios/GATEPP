@@ -15,6 +15,8 @@ var _directory := "res://"
 
 func open_new(directory: String) -> void:
 	_ensure_dialog()
+	if _dialog == null or not is_instance_valid(_dialog):
+		return
 	_path_edit.text = directory.path_join("new_script.gatepp")
 	_dialog.popup_centered(Vector2i(560, 140))
 	_path_edit.grab_focus.call_deferred()
@@ -53,6 +55,9 @@ func _ensure_dialog() -> void:
 
 	var base := EditorInterface.get_base_control()
 	if base == null:
+		_dialog.queue_free()
+		_dialog = null
+		_path_edit = null
 		push_error("GATE++: Could not access the Godot editor window.")
 		return
 	base.add_child(_dialog)
@@ -69,6 +74,8 @@ func _create_script() -> void:
 	if path.get_extension().to_lower() != "gatepp":
 		push_error("GATE++: GATE++ scripts must use the .gatepp extension.")
 		return
+	if path.get_extension() != "gatepp":
+		path = path.get_basename() + ".gatepp"
 	if FileAccess.file_exists(path):
 		push_error("GATE++: A file already exists at %s." % path)
 		return
