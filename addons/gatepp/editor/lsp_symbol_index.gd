@@ -176,9 +176,9 @@ static func _entry(name: String, kind: int, origin: Dictionary,
 	var line := int(origin.get("line", source_line))
 	var written := _line_for(origin, fallback_path, primary_lines, source_texts)
 	var column := _name_column(written, name)
-	var finish_origin := end_origin if not end_origin.is_empty() else origin
-	var end_path := String(finish_origin.get("source", path))
-	var end_line := int(finish_origin.get("line", line)) if end_path == path else line
+	var end_path := String(end_origin.get("source", path))
+	var finish_origin := end_origin if not end_origin.is_empty() and end_path == path else origin
+	var end_line := int(finish_origin.get("line", line))
 	var end_written := _line_for(finish_origin, fallback_path, primary_lines, source_texts)
 	if end_written.is_empty():
 		end_written = written
