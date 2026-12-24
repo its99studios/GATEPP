@@ -1,6 +1,8 @@
 extends SceneTree
 
 const NativeDocumentation := preload("res://addons/gatepp/editor/lsp_native_documentation.gd")
+const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
+const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 
@@ -16,6 +18,7 @@ func _run() -> void:
 	failures += int(not _test_global_scope_hover())
 	failures += int(not _test_bbcode_markdown())
 	failures += int(not _test_unknown_symbol())
+	failures += int(not _test_bridge_frame_reader())
 	if failures == 0:
 		print("GATE++ native documentation: all tests passed.")
 		quit(0)
@@ -157,6 +160,25 @@ func _test_unknown_symbol() -> bool:
 		_native_classes()
 	)
 	return _report("returns no hover for unknown native symbols", result == null)
+
+
+func _test_bridge_frame_reader() -> bool:
+	var reader = NativeDocumentationBridge._FrameReader.new()
+	var first := "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1}"
+	var second := "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":2}"
+	var combined := Protocol.frame(first)
+	combined.append_array(Protocol.frame(second))
+	reader.feed(combined.slice(0, 12))
+	var waits_for_complete_frame: bool = reader.next_body().is_empty() and reader.fault.is_empty()
+	reader.feed(combined.slice(12))
+	var reads_both_frames: bool = reader.next_body() == first and reader.next_body() == second
+	var oversized = NativeDocumentationBridge._FrameReader.new()
+	oversized.feed(("Content-Length: %d\\r\\n\\r\\n" % (4 * 1024 * 1024 + 1)).to_utf8_buffer())
+	oversized.next_body()
+	return _report(
+		"parses fragmented native LSP frames and rejects oversized documentation",
+		waits_for_complete_frame and reads_both_frames and not oversized.fault.is_empty()
+	)
 
 
 func _report(description: String, passed: bool) -> bool:

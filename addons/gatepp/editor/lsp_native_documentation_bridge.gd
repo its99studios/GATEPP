@@ -78,6 +78,7 @@ var _pending_classes: Array[String] = []
 var _pending_requests: Dictionary = {}
 var _requested_classes: Dictionary = {}
 var _native_class_parents: Dictionary = {}
+var _loaded_class_count := 0
 
 
 func _ready() -> void:
@@ -199,7 +200,10 @@ func _handle_message(message: Dictionary) -> void:
 		var native_documentation: Dictionary = result.duplicate(true)
 		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
 		lsp_server.call("set_native_documentation", native_class, native_documentation)
+		_loaded_class_count += 1
 	_send_next_class_request()
+	if _pending_classes.is_empty() and _pending_requests.is_empty() and not _requested_classes.is_empty():
+		print("[GATE++] Cached native Godot documentation for %d classes." % _loaded_class_count)
 
 
 func _queue_native_classes(params: Variant) -> void:
@@ -267,4 +271,5 @@ func _disconnect() -> void:
 	_pending_requests.clear()
 	_requested_classes.clear()
 	_native_class_parents.clear()
+	_loaded_class_count = 0
 	_retry_elapsed = 0.0
