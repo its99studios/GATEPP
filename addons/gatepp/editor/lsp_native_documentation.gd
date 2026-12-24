@@ -114,7 +114,11 @@ static func _declared_type(lines: PackedStringArray, variable_name: String, nati
 			var after_name := declaration_start + declaration.length()
 			if after_name < line.length() and line[after_name] == ":":
 				var type_text := line.substr(after_name + 1).strip_edges()
-				var type_name := type_text.split(" ", false)[0].trim_suffix("?").trim_suffix(",")
+				var type_name := ""
+				for character in type_text:
+					if not _is_identifier(character):
+						break
+					type_name += character
 				if native_classes.has(type_name):
 					return type_name
 			var assignment := line.find("=", after_name)

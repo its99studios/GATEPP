@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_shutdown_state())
 	failures += int(not _test_notification_document_lifecycle())
 	failures += int(not _test_feature_request_dispatch())
+	failures += int(not _test_native_hover_dispatch())
 	failures += int(not _test_definition_ignores_non_identifiers())
 	failures += int(not _test_cross_file_definition())
 	failures += int(not _test_lsp_enable_setting())
@@ -167,6 +168,31 @@ func revive():
 	)
 	server.free()
 	return _report("advertises and dispatches completion, hover, document symbols and definition", passed)
+
+
+func _test_native_hover_dispatch() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	server.set_native_documentation("Node2D", {
+		"name": "Node2D",
+		"documentation": "A native 2D node.",
+		"children": []
+	})
+	var path := ProjectSettings.globalize_path("res://tests/lsp_native_hover.gatepp").replace("\\\\", "/")
+	var uri := "file://" + path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": "extends Node2D"}}
+	}))
+	var response := _message(server, "textDocument/hover", 2, {
+		"textDocument": {"uri": uri},
+		"position": {"line": 0, "character": 10}
+	})
+	var contents: Dictionary = response.get("result", {}).get("contents", {})
+	var passed: bool = String(contents.get("value", "")).contains("A native 2D node.")
+	server.free()
+	return _report("serves cached native documentation through LSP hover", passed)
 
 
 func _has_symbol(symbols: Array, name: String) -> bool:

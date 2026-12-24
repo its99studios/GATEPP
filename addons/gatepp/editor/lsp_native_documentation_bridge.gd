@@ -80,6 +80,7 @@ func _connect() -> void:
 func _send_initialize() -> void:
 	_initialize_sent = true
 	var root_path := ProjectSettings.globalize_path("res://").trim_suffix("/")
+	var root_uri := "file://" + root_path.uri_encode().replace("%2F", "/").replace("%3A", ":")
 	_send({
 		"jsonrpc": "2.0",
 		"id": 1,
@@ -87,7 +88,7 @@ func _send_initialize() -> void:
 		"params": {
 			"processId": OS.get_process_id(),
 			"rootPath": root_path,
-			"rootUri": "file://" + root_path,
+			"rootUri": root_uri,
 			"capabilities": {
 				"general": {"positionEncodings": ["utf-16"]}
 			},
