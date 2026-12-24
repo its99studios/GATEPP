@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_remove_directory(ROOT)
+	_remove_directory(LEGACY_BUILD_FIXTURES)
 	_create_directory(ROOT)
 	_write("player.gd", "extends Node\n\nfunc value():\n\treturn \"gd\"\n")
 	_write("player.gd.uid", "uid://player")
