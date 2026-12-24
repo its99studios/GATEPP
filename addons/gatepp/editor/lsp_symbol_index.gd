@@ -132,8 +132,8 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		elif node is GateAST._FuncDecl:
 			name = node.name
 			kind = 12
-			var origin := _origin_for(origins, node.line, fallback_path)
-			var original_line := _line_for(origin, fallback_path, primary_lines, source_texts)
+			var function_origin := _origin_for(origins, node.line, fallback_path)
+			var original_line := _line_for(function_origin, fallback_path, primary_lines, source_texts)
 			if original_line.begins_with("tick "):
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
@@ -155,8 +155,8 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			kind = 13
 		if name.is_empty() or kind == 0:
 			continue
-		var origin := _origin_for(origins, node.line, fallback_path)
-		result.append(_entry(name, kind, origin, primary_lines, children, node.line, fallback_path, source_texts))
+		var declaration_origin := _origin_for(origins, node.line, fallback_path)
+		result.append(_entry(name, kind, declaration_origin, primary_lines, children, node.line, fallback_path, source_texts))
 	return result
 
 
