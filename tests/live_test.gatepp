@@ -55,7 +55,7 @@ var "test_" Vector3i(
 func ordinary_function() -> void: # EXPECT SYMBOL: ordinary_function
     pass
 
-int func return_type_first(amount: int): # EXPECT SYMBOL: return_type_first
+func int return_type_first(amount: int): # EXPECT SYMBOL: return_type_first
     return amount
 
 static void func static_return_type_first() { # EXPECT SYMBOL: static_return_type_first
