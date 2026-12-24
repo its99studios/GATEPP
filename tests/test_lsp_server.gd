@@ -121,6 +121,7 @@ func _test_feature_request_dispatch() -> bool:
 	var uri := "file://" + path
 	var source := """@multi
 class_name LspFeatureRequest
+extends RefCounted
 
 func heal():
 	pass
