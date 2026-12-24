@@ -1,0 +1,363 @@
+@tool
+extends RefCounted
+
+## Markdown reference material for GATE++ hover documentation.
+## Keep this resource self-contained so the LSP works offline and in packaged projects.
+
+const TOPICS := {
+	"@multi": """### `@multi`
+
+Combines multiple source files into one class.
+
+The primary file declares `class_name`, inheritance, and `@multi`. Contributing files declare the same `class_name`. GATE++ compiles the files together into one generated `.gate` file.
+
+```gdscript
+# player.gatepp
+class_name Player
+extends Node
+@multi
+
+var health: int
+```
+
+```gdscript
+# player_combat.gatepp
+class_name Player
+
+func void attack():
+	pass
+```
+""",
+	"@explicit": """### `@explicit`
+
+Requires variable declarations in the file to have explicit types.
+
+```gdscript
+@explicit
+
+var health: int
+var name: String = "Player"
+bool is_dead = false
+```
+
+In an `@explicit` file, inferred declarations such as `:=`, untyped assignments, and `let` are invalid. Node Reference Shorthand must include its explicit node type.
+""",
+	"@autoinit": """### `@autoinit`
+
+Generates an `_init()` method that assigns constructor parameters to existing member variables.
+
+```gdscript
+@autoinit(health: int, speed: float)
+
+var health: int
+var speed: float
+```
+
+Equivalent generated initializer:
+
+```gdscript
+func _init(health: int, speed: float):
+	self.health = health
+	self.speed = speed
+```
+
+Every named variable must already be declared. A file using `@autoinit` cannot declare another `_init()`.
+""",
+	"@tick_cycle": """### `@tick_cycle(duration, name)`
+
+Declares a named custom tick cycle. The duration can be specified in seconds or as a frequency.
+
+```gdscript
+@tick_cycle(0.1, "rust_cycle")
+@tick_cycle(20hz, "farming_cycle")
+
+tick rust_cycle(delta: float):
+	rust_time += delta
+```
+
+The tick function's `delta` is the duration of one cycle. At `20hz`, each tick represents 0.05 seconds.
+
+Use `next_tick(name)` to await a cycle, `tick_length(name)` to get its duration, and the cycle control functions to pause, resume, reset, or restart it.
+""",
+	"@export_stats": """### `@export_stats`
+
+Declares exported variables as a group of stats.
+
+```gdscript
+@export_stats(
+	max_health: int = 6,
+	damage: int = 1,
+	float move_speed = 150.0,
+	int walk_range = 300
+)
+
+print(get_stats())
+print(get_stat(2))
+```
+
+Use `get_stats()` to retrieve all stat values and `get_stat(index)` to retrieve one value by index.
+""",
+	"let": """### `let`
+
+Declares a variable with an inferred type. It is equivalent to GDScript's `var name := value`.
+
+```gdscript
+let health = 100
+```
+
+Cannot be used in a file with `@explicit`, because `@explicit` requires explicit variable types.
+""",
+	"tick": """### `tick`
+
+Declares a function that runs on a named tick cycle, or on a Godot process callback.
+
+```gdscript
+@tick_cycle(0.1, "rust_cycle")
+
+tick rust_cycle(delta: float):
+	rust_time += delta
+
+tick process(delta: float):
+	update_game(delta)
+```
+
+The `delta` argument represents the duration of one cycle tick.
+""",
+	"incomplete": """### `incomplete` / `...`
+
+Marks a function or its body as unfinished.
+
+```gdscript
+incomplete func die() -> void:
+	pass
+
+func _process(_delta: float) -> void:
+	...
+```
+
+An incomplete function returns `null` when called, or no value when its return type is `void`.
+""",
+	"public": """### `public`
+
+Declares a public member. This is an alternative spelling of GATE's `pub` modifier.
+
+```gdscript
+public int health = 100
+```
+""",
+	"private": """### `private`
+
+Declares a private member. This is an alternative spelling of GATE's `priv` modifier.
+
+```gdscript
+private var _target: Node2D? = null
+```
+""",
+	"BigInt": """### `BigInt`
+
+Represents integers larger than the range supported by GDScript's built-in `int`.
+
+BigInt literals use the `n` suffix:
+
+```gdscript
+var population: BigInt = 9007199254740993123456789n
+var total: BigInt = population + 100
+```
+
+A BigInt can be combined with an `int`, but cannot be converted back to `int`.
+
+**BigInt constants are not supported.** BigInt values are runtime objects, while Godot requires constant expressions to be evaluable at compile time. Use `var` instead of `const`.
+""",
+	"f": """### `f()`
+
+Constructs a floating-point vector. The number of arguments determines the dimension.
+
+```gdscript
+f(3, 2)       # Vector2
+f(1, 2, 3)    # Vector3
+f(1, 2, 3, 4) # Vector4
+```
+""",
+	"i": """### `i()`
+
+Constructs an integer vector. The number of arguments determines the dimension.
+
+```gdscript
+i(3, 2)    # Vector2i
+i(1, 2, 3) # Vector3i
+```
+""",
+	"v": """### `v()`
+
+Constructs a vector and infers its component type from the arguments.
+
+```gdscript
+v(3, 2)       # Vector2i
+v(3.5, 2.0)   # Vector2
+v(1, 2, 3, 4) # Vector4i
+```
+""",
+	"include": """### `include`
+
+Inserts a Door Header (`.door`) into the current `.gatepp` file at the location of the include statement.
+
+```gdscript
+include "res://headers/currencies.door"
+include "uid://67676767"
+```
+
+Relative paths are resolved relative to the including file. Door Headers can include other Door Headers. A `.door` file cannot declare `extends` or `class_name`.
+""",
+	"next_tick": """### `next_tick(name)`
+
+Suspends the current function until the next tick of the named custom tick cycle.
+
+```gdscript
+await next_tick(@"farming_cycle")
+```
+
+Cycle names are supplied using GATE++ string name literals such as `@"farming_cycle"`.
+""",
+	"tick_length": """### `tick_length(name)`
+
+Returns the duration, in seconds, of the named custom tick cycle.
+
+```gdscript
+print(tick_length(@"rust_cycle"))
+```
+""",
+	"total_ticks": """### `total_ticks(name)`
+
+Returns the total number of ticks recorded for the named custom tick cycle.
+
+```gdscript
+print(total_ticks(@"farming_cycle"))
+```
+""",
+	"give_tick_signal": """### `give_tick_signal()`
+
+Emits a tick signal for the current cycle. Outside a tick function, it emits the ordinary function signal.
+
+A function named `_on_[cycle_name]()` runs when the corresponding tick signal is emitted.
+""",
+	"pause_cycle": """### `pause_cycle(name)`
+
+Pauses the named custom tick cycle.
+""",
+	"unpause_cycle": """### `unpause_cycle(name)`
+
+Resumes the named custom tick cycle.
+""",
+	"reset_queue": """### `reset_queue(name)`
+
+Clears the queued signals for the named custom tick cycle.
+""",
+	"reset_tick_cycle": """### `reset_tick_cycle(name)`
+
+Resets the tick state of the named custom tick cycle.
+""",
+	"restart_cycle": """### `restart_cycle(name)`
+
+Resets and unpauses the named custom tick cycle.
+""",
+	"@node": """### Node Reference Shorthand
+
+Use `$(variable, node_path)` to declare an inferred on-ready node reference, or supply a third argument to specify its type.
+
+```gdscript
+$(sprite, Sprite)
+$(animated_sprite, Sprite, AnimatedSprite2D)
+```
+
+Equivalent GDScript:
+
+```gdscript
+@onready var sprite := $Sprite
+@onready var animated_sprite: AnimatedSprite2D = $Sprite
+```
+
+When `@explicit` is enabled, provide the node type as the third argument.
+""",
+	"@uid": """### UID literals
+
+UID literals load resources by UID.
+
+- `uid://...` is equivalent to `load("uid://...")`.
+- `^uid://...` is equivalent to `preload("uid://...")`.
+
+```gdscript
+var currency: PackedScene = ^uid://67676767
+var icon: Texture2D = uid://67676767
+```
+""",
+	"===": """### Strict equality
+
+`===` and `!==` compare both type and value.
+
+```gdscript
+if a === b:
+	print("Same type and value")
+
+if a !== b:
+	print("Different type or value")
+```
+
+These operators also account for memory reference identity.
+""",
+	"!==": """### Strict inequality
+
+`!==` checks whether two values differ in type, value, or memory reference. It is the strict counterpart of `!=`.
+""",
+	"@parameter_grouping": """### Parameter Type Grouping
+
+A type written after a group of neighboring parameters applies to the parameters in that group.
+
+```gdscript
+func damage(amount, bonus, damage_type: String) -> void:
+	pass
+```
+
+Here, `amount` and `bonus` both receive the `String` type. (See the GATE++ syntax reference for the complete grouping rules.)
+""",
+	"@function_constants": """### Function-Specific Constant Values
+
+A constant can provide different compile-time values for selected functions, with an `else` value used everywhere else.
+
+```gdscript
+const PRECISION: float = (
+	calculate_physics(): 0.001,
+	calculate_distance(): 0.01
+) else 0.1
+```
+
+GATE++ rewrites references inside each selected function to generated constants. This is a transpilation feature, not runtime dispatch. The named functions must exist in the same source file.
+""",
+	"@grouped_variables": """### Grouped Variable Declarations
+
+Declare multiple variables of the same type in one group.
+
+```gdscript
+var float(
+	walk_speed: 60.0,
+	run_speed: 180.0,
+	gravity: 2500.0
+)
+```
+
+The group type applies to every variable. Each variable can have its own initializer, and consecutive names can share an initializer. A string prefix can also be applied to every variable name.
+""",
+	"@door": """### Door Headers
+
+A Door Header is a reusable `.door` file inserted into a `.gatepp` file at the location of an `include` statement.
+
+Door Headers can contain reusable declarations and can include other Door Headers. Their syntax follows GATE++ source syntax, but they cannot declare `extends` or `class_name`.
+""",
+	"###": """### Error annotations
+
+Use `###` to attach a custom error annotation to the following code. The custom message is included alongside the original error message.
+"""
+}
+
+
+static func get_topic(identifier: String) -> String:
+	return String(TOPICS.get(identifier, ""))
