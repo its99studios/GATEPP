@@ -1,9 +1,0 @@
-@multi
-class_name LspFeatureRequest
-extends RefCounted
-
-func heal():
-	pass
-
-func revive():
-	heal()
