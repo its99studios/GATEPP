@@ -44,9 +44,10 @@ func attach() -> Error:
 	Registry.set_active(true)
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
-	# TEMPORARY DIAGNOSTIC: skip registering both GATE++ script languages.
-	# The language objects are still created; only Engine registration is omitted.
-	print("GATE++ diagnostic: skipping GATE++ script language registration")
+	# TEMPORARY DIAGNOSTIC: restore GATE++ registration while Door Header
+	# language registration remains disabled.
+	Engine.register_script_language(_language)
+	print("GATE++ diagnostic: registered GATE++ script language")
 
 	_door_language = Registry.door_language()
 	if _door_language == null:
