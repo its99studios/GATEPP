@@ -147,22 +147,22 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 				var key_name := String(node.keys[key_index])
 				var key_line := int(node.key_lines[key_index]) if key_index < node.key_lines.size() else node.line
 				var key_origin := _origin_for(origins, key_line, fallback_path)
-				children.append(_entry(key_name, 22, key_origin, primary_lines, [], key_line))
+				children.append(_entry(key_name, 22, key_origin, primary_lines, [], key_line, fallback_path))
 		elif node is GateAST._TypeAliasDecl:
 			name = node.name
 			kind = 26
 		if name.is_empty() or kind == 0:
 			continue
 		var origin := _origin_for(origins, node.line, fallback_path)
-		result.append(_entry(name, kind, origin, primary_lines, children, node.line))
+		result.append(_entry(name, kind, origin, primary_lines, children, node.line, fallback_path))
 	return result
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,
-		primary_lines: PackedStringArray, children: Array, source_line: int) -> Dictionary:
+		primary_lines: PackedStringArray, children: Array, source_line: int,\n\t\tfallback_path: String) -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
-	var written := _line_for(origin, "", primary_lines)
+	var written := _line_for(origin, fallback_path, primary_lines)
 	var column := _name_column(written, name)
 	var end_column := written.length()
 	return {
