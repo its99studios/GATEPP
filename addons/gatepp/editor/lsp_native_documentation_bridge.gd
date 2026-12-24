@@ -7,7 +7,6 @@ const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
 
 const HOST := "127.0.0.1"
 const DEFAULT_PORT := 6005
-const MAX_NATIVE_FRAME_SIZE := 4 * 1024 * 1024
 const RETRY_SECONDS := 3.0
 
 class _FrameReader extends RefCounted:
@@ -41,7 +40,7 @@ class _FrameReader extends RefCounted:
 
 		var content_length := -1
 		var header := _buffer.slice(0, header_end).get_string_from_utf8()
-		for header_line in header.split("\\r\\n"):
+		for header_line in header.split("\r\n"):
 			var separator := header_line.find(":")
 			if separator < 0:
 				continue
