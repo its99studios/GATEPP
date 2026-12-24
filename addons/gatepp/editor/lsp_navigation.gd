@@ -5,11 +5,13 @@ extends RefCounted
 
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const SymbolIndex := preload("res://addons/gatepp/editor/lsp_symbol_index.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 
 static func document_symbols(source_path: String, source_text: String,
 		overlays: Dictionary, encoding: String) -> Array:
-	var result := SymbolIndex.of_document(source_path, source_text, overlays)
+	var source_index := _project_source_index(overlays)
+	var result := SymbolIndex.of_document(source_path, source_text, overlays, source_index)
 	if not bool(result.get("success", false)):
 		return []
 	var symbols: Array = result.get("symbols", [])
@@ -25,13 +27,12 @@ static func definition(source_path: String, source_text: String,
 		return null
 
 	var candidates: Array[Dictionary] = []
-	var current := SymbolIndex.of_document(source_path, source_text, overlays)
+	var source_index := _project_source_index(overlays)
+	var current := SymbolIndex.of_document(source_path, source_text, overlays, source_index)
 	if bool(current.get("success", false)):
 		_collect_named(current.get("symbols", []), String(word.name), candidates)
 
-	var files: Array[String] = []
-	_collect_gatepp_files("res://", files)
-	for path in files:
+	for path in source_index.get("files", []):
 		if path == source_path:
 			continue
 		var text := String(overlays[path]) if overlays.has(path) else (
@@ -39,7 +40,7 @@ static func definition(source_path: String, source_text: String,
 		)
 		if text.is_empty():
 			continue
-		var indexed := SymbolIndex.of_document(path, text, overlays)
+		var indexed := SymbolIndex.of_document(path, text, overlays, source_index)
 		if not bool(indexed.get("success", false)):
 			continue
 		_collect_named(indexed.get("symbols", []), String(word.name), candidates)
@@ -154,24 +155,8 @@ static func _select_candidate(candidates: Array[Dictionary], current_path: Strin
 	return {}
 
 
-static func _collect_gatepp_files(directory: String, out: Array[String]) -> void:
-	var access := DirAccess.open(directory)
-	if access == null:
-		return
-	access.list_dir_begin()
-	while true:
-		var entry := access.get_next()
-		if entry.is_empty():
-			break
-		if entry.begins_with("."):
-			continue
-		var path := directory.path_join(entry)
-		if access.current_is_dir():
-			if entry != ".godot" and entry != ".git":
-				_collect_gatepp_files(path, out)
-		elif entry.get_extension().to_lower() == "gatepp":
-			out.append(path)
-	access.list_dir_end()
+static func _project_source_index(overlays: Dictionary) -> Dictionary:
+	return Builder._build_source_index(Builder.find_gatepp_files("res://"), overlays)
 
 
 static func _uri_of(path: String) -> String:
