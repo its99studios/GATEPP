@@ -334,7 +334,7 @@ func damage(amount: int, bonus: int, damage_type: String) -> void:
 	pass
 
 # GATE++
-func damage(amount, bonus: int, damage_type: String) -> void:
+func damage(amount; bonus: int, damage_type: String) -> void:
 	pass
 ```
 
