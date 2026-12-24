@@ -47,17 +47,13 @@ func _enter_tree() -> void:
 	print("GATE++ enabled.")
 	_ensure_lsp_server()
 	Registry.set_active(true)
-	print("GATE++ diagnostic: creating source editor integration")
 	_source_editor_integration = SourceEditorIntegration.new()
-	print("GATE++ diagnostic: attaching source editor integration")
 	_source_editor_integration.attach()
-	print("GATE++ diagnostic: source editor integration attach returned")
 	_install_error_annotations_autoload()
 	_install_tick_scheduler_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
 
-	print("GATE++ diagnostic: registering NewScriptContextMenu")
 	_new_script_context_menu = NewScriptContextMenu.new()
 	_new_script_context_menu.integration = _source_editor_integration
 	add_context_menu_plugin(
@@ -65,11 +61,11 @@ func _enter_tree() -> void:
 		_new_script_context_menu
 	)
 
-	# TEMPORARY DIAGNOSTIC: UIDContextMenu registration is isolated.
-	# Restore this block after identifying the PopupMenu error source.
-	print("GATE++ diagnostic: skipping UIDContextMenu registration")
-
-	print("GATE++ diagnostic: context menu registrations returned")
+	_uid_context_menu = UIDContextMenu.new()
+	add_context_menu_plugin(
+		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE,
+		_uid_context_menu
+	)
 	_file_system = EditorInterface.get_resource_filesystem()
 	_cleanup_intermediate_uids.call_deferred()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
