@@ -223,9 +223,11 @@ func _test_cross_file_definition() -> bool:
 	var location: Dictionary = response.get("result", {}) if response.get("result", {}) is Dictionary else {}
 	var range: Dictionary = location.get("range", {})
 	var start_position: Dictionary = range.get("start", {})
-	var passed: bool = String(location.get("uri", "")) == target_uri \\
-		and int(start_position.get("line", -1)) == 0 \\
+	var passed: bool = (
+		String(location.get("uri", "")) == target_uri
+		and int(start_position.get("line", -1)) == 0
 		and int(start_position.get("character", -1)) == 5
+	)
 	server.free()
 	return _report("resolves definitions in another project .gatepp file", passed)
 
