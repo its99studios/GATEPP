@@ -44,10 +44,8 @@ func attach() -> Error:
 	Registry.set_active(true)
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
-	# TEMPORARY DIAGNOSTIC: restore GATE++ registration while Door Header
-	# language registration remains disabled.
-	Engine.register_script_language(_language)
-	print("GATE++ diagnostic: registered GATE++ script language")
+	# TEMPORARY DIAGNOSTIC: keep GATE++ language registration disabled.
+	print("GATE++ diagnostic: skipping GATE++ script language registration")
 
 	_door_language = Registry.door_language()
 	if _door_language == null:
@@ -57,7 +55,10 @@ func attach() -> Error:
 		Registry.release()
 		_language = null
 		return ERR_CANT_CREATE
-	print("GATE++ diagnostic: skipping Door Header script language registration")
+	# TEMPORARY DIAGNOSTIC: restore Door Header registration while GATE++
+	# language registration remains disabled.
+	Engine.register_script_language(_door_language)
+	print("GATE++ diagnostic: registered Door Header script language")
 
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
