@@ -81,7 +81,8 @@ func attach() -> Error:
 	_script_editor = EditorInterface.get_script_editor()
 	if _script_editor != null:
 		_highlighter = Highlighter.new()
-		_script_editor.register_syntax_highlighter(_highlighter)
+		# TEMPORARY DIAGNOSTIC: skip registering the GATE++ syntax highlighter.
+		print("GATE++ diagnostic: skipping syntax highlighter registration")
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
