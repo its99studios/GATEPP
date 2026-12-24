@@ -204,7 +204,7 @@ func _test_cross_file_definition() -> bool:
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
 		"method": "textDocument/didOpen",
-		"params": {"textDocument": {"uri": target_uri, "version": 1, "text": "func remote_method():\\n\\tpass\\n"}}
+		"params": {"textDocument": {"uri": target_uri, "version": 1, "text": "func remote_method():\n\tpass\n"}}
 	}))
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
