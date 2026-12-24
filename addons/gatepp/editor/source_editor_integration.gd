@@ -35,15 +35,19 @@ func attach() -> Error:
 	if _attached:
 		return OK
 
+	print("GATE++ diagnostic: source integration: creating language")
 	_language = Registry.language()
 	if _language == null:
 		push_error("GATE++: Could not create the editor source language.")
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
+	print("GATE++ diagnostic: source integration: adding text-file extensions")
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
+	print("GATE++ diagnostic: source integration: registering script language")
 	var error := Engine.register_script_language(_language)
+	print("GATE++ diagnostic: source integration: script language registration returned %s" % error)
 	if error != OK:
 		_remove_added_textfile_extensions()
 		Registry.set_active(false)
@@ -52,12 +56,15 @@ func attach() -> Error:
 		push_error("GATE++: Godot could not register the GATE++ source language.")
 		return error
 
+	print("GATE++ diagnostic: source integration: registering resource loader")
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
 
+	print("GATE++ diagnostic: source integration: registering resource saver")
 	_source_saver = SourceSaver.new()
 	ResourceSaver.add_resource_format_saver(_source_saver, true)
 
+	print("GATE++ diagnostic: source integration: configuring ScriptEditor")
 	_script_editor = EditorInterface.get_script_editor()
 	if _script_editor != null:
 		_highlighter = Highlighter.new()
@@ -65,6 +72,7 @@ func attach() -> Error:
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
+	print("GATE++ diagnostic: source integration: creating custom dialog")
 	_create_dialog = CreateDialog.new()
 	_create_dialog.integration = self
 	_base_control = EditorInterface.get_base_control()
@@ -72,6 +80,7 @@ func attach() -> Error:
 		_base_control.theme_changed.connect(_on_theme_changed)
 
 	_attached = true
+	print("GATE++ diagnostic: source integration: queueing refresh")
 	_queue_refresh()
 	return OK
 
@@ -284,6 +293,7 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
+	print("GATE++ diagnostic: source integration: refresh reached (icon mutation remains disabled)")
 	# Diagnostic: skip editor theme icon mutation to isolate the popup-menu error.
 	return
 
