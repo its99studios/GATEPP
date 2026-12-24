@@ -79,6 +79,7 @@ run_test "test_lsp_protocol.gd"
 run_test "test_lsp_server.gd"
 run_test "test_lsp_multi_overlays.gd"
 run_test "test_lsp_features.gd"
+run_test "test_lsp_symbol_index.gd"
 run_test "test_feature_defaults.gd"
 run_test "test_feature_compilation.gd"
 
