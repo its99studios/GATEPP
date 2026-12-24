@@ -20,6 +20,7 @@ const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 const DoorHeaderLoader := preload("res://addons/gatepp/editor/door_header_resource_loader.gd")
 
 var _language: ScriptLanguageExtension
+var _door_language: ScriptLanguageExtension
 var _source_saver: ResourceFormatSaver
 var _door_loader: ResourceFormatLoader
 var _script_editor: ScriptEditor
@@ -35,19 +36,15 @@ func attach() -> Error:
 	if _attached:
 		return OK
 
-	print("GATE++ diagnostic: source integration: creating language")
 	_language = Registry.language()
 	if _language == null:
 		push_error("GATE++: Could not create the editor source language.")
 		return ERR_CANT_CREATE
 
 	Registry.set_active(true)
-	print("GATE++ diagnostic: source integration: adding text-file extensions")
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
-	print("GATE++ diagnostic: source integration: registering script language")
 	var error := Engine.register_script_language(_language)
-	print("GATE++ diagnostic: source integration: script language registration returned %s" % error)
 	if error != OK:
 		_remove_added_textfile_extensions()
 		Registry.set_active(false)
@@ -56,15 +53,31 @@ func attach() -> Error:
 		push_error("GATE++: Godot could not register the GATE++ source language.")
 		return error
 
-	print("GATE++ diagnostic: source integration: registering resource loader")
+	_door_language = Registry.door_language()
+	if _door_language == null:
+		Engine.unregister_script_language(_language)
+		_remove_added_textfile_extensions()
+		Registry.set_active(false)
+		Registry.release()
+		_language = null
+		return ERR_CANT_CREATE
+	var door_error := Engine.register_script_language(_door_language)
+	if door_error != OK:
+		Engine.unregister_script_language(_language)
+		_remove_added_textfile_extensions()
+		Registry.set_active(false)
+		Registry.release()
+		_language = null
+		_door_language = null
+		push_error("GATE++: Godot could not register the Door Header editor language.")
+		return door_error
+
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
 
-	print("GATE++ diagnostic: source integration: registering resource saver")
 	_source_saver = SourceSaver.new()
 	ResourceSaver.add_resource_format_saver(_source_saver, true)
 
-	print("GATE++ diagnostic: source integration: configuring ScriptEditor")
 	_script_editor = EditorInterface.get_script_editor()
 	if _script_editor != null:
 		_highlighter = Highlighter.new()
@@ -72,7 +85,6 @@ func attach() -> Error:
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
-	print("GATE++ diagnostic: source integration: creating custom dialog")
 	_create_dialog = CreateDialog.new()
 	_create_dialog.integration = self
 	_base_control = EditorInterface.get_base_control()
@@ -80,7 +92,6 @@ func attach() -> Error:
 		_base_control.theme_changed.connect(_on_theme_changed)
 
 	_attached = true
-	print("GATE++ diagnostic: source integration: queueing refresh")
 	_queue_refresh()
 	return OK
 
@@ -112,6 +123,9 @@ func detach() -> void:
 	if _source_saver != null:
 		ResourceSaver.remove_resource_format_saver(_source_saver)
 		_source_saver = null
+	if _door_language != null and is_instance_valid(_door_language):
+		Engine.unregister_script_language(_door_language)
+	_door_language = null
 	if _language != null and is_instance_valid(_language):
 		Engine.unregister_script_language(_language)
 	_language = null
@@ -293,9 +307,16 @@ func _refresh() -> void:
 	_refresh_pending = false
 	if not _attached:
 		return
-	print("GATE++ diagnostic: source integration: refresh reached (icon mutation remains disabled)")
-	# Diagnostic: skip editor theme icon mutation to isolate the popup-menu error.
-	return
+	var theme := EditorInterface.get_editor_theme()
+	if theme == null:
+		return
+
+	var icon := _make_editor_icon()
+	if icon == null:
+		return
+
+	theme.set_icon(GATE_ICON_KEY, ICON_TYPE, icon)
+	theme.set_icon(DOOR_ICON_KEY, ICON_TYPE, icon)
 
 
 func _on_theme_changed() -> void:
