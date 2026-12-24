@@ -90,6 +90,9 @@ static func _document_entries(symbols: Array, source_path: String,
 					column + String(symbol.get("name", "")).length(), encoding)
 			}
 		}
+		var detail := String(symbol.get("detail", ""))
+		if not detail.is_empty():
+			entry["detail"] = detail
 		var children: Array = _document_entries(
 			symbol.get("children", []), source_path, lines, encoding
 		)
