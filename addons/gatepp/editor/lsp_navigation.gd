@@ -138,6 +138,8 @@ static func _collect_named(symbols: Array, name: String, out: Array[Dictionary])
 
 static func _select_candidate(candidates: Array[Dictionary], current_path: String) -> Dictionary:
 	var seen: Dictionary = {}
+	var unique: Array[Dictionary] = []
+	var local: Array[Dictionary] = []
 	for candidate in candidates:
 		var key := "%s:%s:%s" % [
 			String(candidate.get("path", "")),
@@ -147,13 +149,14 @@ static func _select_candidate(candidates: Array[Dictionary], current_path: Strin
 		if seen.has(key):
 			continue
 		seen[key] = true
+		unique.append(candidate)
 		if String(candidate.get("path", "")) == current_path:
-			return candidate
-	for candidate in candidates:
-		if not seen.is_empty() and String(candidate.get("path", "")) != "":
-			return candidate
-	return {}
-
+			local.append(candidate)
+	if local.size() == 1:
+		return local[0]
+	if not local.is_empty() or unique.size() != 1:
+		return {}
+	return unique[0]
 
 static func _project_source_index(overlays: Dictionary) -> Dictionary:
 	return Builder._build_source_index(Builder.find_gatepp_files("res://"), overlays)
