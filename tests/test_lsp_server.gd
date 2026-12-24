@@ -197,7 +197,7 @@ func _test_cross_file_definition() -> bool:
 	_message(server, "initialize")
 	var source_path := ProjectSettings.globalize_path("res://tests/lsp_definition_source.gatepp").replace("\\", "/")
 	var source_uri := "file://" + source_path
-	var source := "func invoke():\\n\\tremote_method()\\n"
+	var source := "func invoke():\n\tremote_method()\n"
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
 		"method": "textDocument/didOpen",
