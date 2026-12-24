@@ -7,6 +7,88 @@ extends RefCounted
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 
+const GATEPP_LABEL := "GATE++"
+const DOOR_LABEL := "GATE++ Door Header"
+const GATEPP_ICON: StringName = &"GATEPPScript"
+const DOOR_ICON: StringName = &"GATEDoorHeader"
+const ICON_TYPE: StringName = &"EditorIcons"
+
+
+static func find_all(from: Node, class_name: String, out: Array) -> void:
+	if from.is_class(class_name):
+		out.append(from)
+	for child in from.get_children(true):
+		find_all(child, class_name, out)
+
+
+static func dialogs() -> Array:
+	var out: Array = []
+	var base: Control = EditorInterface.get_base_control()
+	if base == null or base.get_window() == null:
+		return out
+	find_all(base.get_window(), "ScriptCreateDialog", out)
+	return out
+
+
+static func language_menu(dialog: Node) -> OptionButton:
+	var found: Array = []
+	find_all(dialog, "OptionButton", found)
+	for option in found:
+		var menu := option as OptionButton
+		for index in menu.item_count:
+			if menu.get_item_text(index) == "GDScript":
+				return menu
+	return null
+
+
+static func index_of(menu: OptionButton, label: String) -> int:
+	for index in menu.item_count:
+		if menu.get_item_text(index) == label:
+			return index
+	return -1
+
+
+## Godot builds its ScriptCreateDialogs before editor plugins register languages.
+## Keep each built-in language menu in sync before any theme change makes Godot
+## iterate over the expanded ScriptServer language list.
+func add_languages() -> void:
+	for dialog in dialogs():
+		var menu := language_menu(dialog)
+		if menu == null:
+			continue
+		if index_of(menu, GATEPP_LABEL) < 0:
+			menu.add_item(GATEPP_LABEL)
+		if index_of(menu, DOOR_LABEL) < 0:
+			menu.add_item(DOOR_LABEL)
+
+
+func remove_languages() -> void:
+	for dialog in dialogs():
+		var menu := language_menu(dialog)
+		if menu == null:
+			continue
+		for label in [DOOR_LABEL, GATEPP_LABEL]:
+			var index := index_of(menu, label)
+			if index >= 0:
+				menu.remove_item(index)
+
+
+func apply_icons() -> void:
+	var theme := EditorInterface.get_editor_theme()
+	if theme == null:
+		return
+	for dialog in dialogs():
+		var menu := language_menu(dialog)
+		if menu == null:
+			continue
+		for entry in [
+			{"label": GATEPP_LABEL, "icon": GATEPP_ICON},
+			{"label": DOOR_LABEL, "icon": DOOR_ICON}
+		]:
+			var index := index_of(menu, entry.label)
+			if index >= 0 and theme.has_icon(entry.icon, ICON_TYPE):
+				menu.set_item_icon(index, theme.get_icon(entry.icon, ICON_TYPE))
+
 var integration: RefCounted
 var _dialog: ConfirmationDialog
 var _path_edit: LineEdit
