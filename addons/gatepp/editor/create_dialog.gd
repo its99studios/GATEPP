@@ -1,8 +1,8 @@
 @tool
 extends RefCounted
 
-## Provides a GATE++-specific script creation dialog without modifying
-## Godot's internal ScriptCreateDialog language menu.
+## Provides a GATE++-specific creation dialog and synchronizes Godot's built-in
+## ScriptCreateDialog language menus with the registered GATE++ languages.
 
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
@@ -14,8 +14,8 @@ const DOOR_ICON: StringName = &"GATEDoorHeader"
 const ICON_TYPE: StringName = &"EditorIcons"
 
 
-static func find_all(from: Node, class_name: String, out: Array) -> void:
-	if from.is_class(class_name):
+static func find_all(from: Node, cls: String, out: Array) -> void:
+	if from.is_class(cls):
 		out.append(from)
 	for child in from.get_children(true):
 		find_all(child, class_name, out)
