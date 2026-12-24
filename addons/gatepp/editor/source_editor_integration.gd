@@ -69,6 +69,12 @@ func attach() -> Error:
 		_door_language = null
 		return ERR_CANT_CREATE
 
+	# Godot creates its built-in ScriptCreateDialogs before plugins register
+	# languages. Synchronize them immediately so theme notifications cannot
+	# index entries that do not exist yet.
+	_create_dialog = CreateDialog.new()
+	_create_dialog.add_languages()
+
 	_door_loader = DoorHeaderLoader.new()
 	ResourceLoader.add_resource_format_loader(_door_loader, true)
 
@@ -82,7 +88,6 @@ func attach() -> Error:
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
-	_create_dialog = CreateDialog.new()
 	_create_dialog.integration = self
 	_base_control = EditorInterface.get_base_control()
 	if _base_control != null and not _base_control.theme_changed.is_connected(_on_theme_changed):
