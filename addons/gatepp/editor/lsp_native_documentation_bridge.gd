@@ -236,6 +236,7 @@ func _queue_native_classes(params: Variant) -> void:
 	if native_classes.is_empty():
 		push_warning("[GATE++] Godot's GDScript LSP reported no native classes.")
 		return
+	var queued_before := _pending_classes.size()
 	for entry in native_classes:
 		if not entry is Dictionary:
 			continue
@@ -245,16 +246,25 @@ func _queue_native_classes(params: Variant) -> void:
 		_requested_classes[native_class] = true
 		_native_class_parents[native_class] = String(entry.get("inherits", ""))
 		_pending_classes.append(native_class)
+	print("[GATE++] Queued %d native classes (%d new); first=%s." % [
+		_pending_classes.size(),
+		_pending_classes.size() - queued_before,
+		_pending_classes[0] if not _pending_classes.is_empty() else "<none>"
+	])
 	_send_next_class_request()
 
 
 func _send_next_class_request() -> void:
 	if not _initialized or not _pending_requests.is_empty() or _pending_classes.is_empty():
+		if not _pending_classes.is_empty() and _pending_requests.is_empty():
+			print("[GATE++] Native request queue waiting: initialized=%s." % str(_initialized))
 		return
 	var native_class := _pending_classes.pop_front()
 	var request_id := _next_request_id
 	_next_request_id += 1
 	_pending_requests[request_id] = native_class
+	if request_id <= 4:
+		print("[GATE++] Sending nativeSymbol request id=%d class=%s." % [request_id, native_class])
 	_send({
 		"jsonrpc": "2.0",
 		"id": request_id,
