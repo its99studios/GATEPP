@@ -6,23 +6,14 @@ extends RefCounted
 ## contributes GATE++ constructs so the two servers do not compete.
 
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
+const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd")
 
 const ANNOTATIONS := [
-	{
-		"label": "@multi",
-		"detail": "Contribute to a multi-file class",
-		"documentation": "Marks the primary file of a multi-file class. The primary file declares the class_name and extends; contributing files declare the same class_name."
-	},
-	{
-		"label": "@explicit",
-		"detail": "Require explicit variable types",
-		"documentation": "Requires variable declarations in the remainder of the file to include an explicit type."
-	},
-	{
-		"label": "@autoinit",
-		"detail": "Generate an initializer",
-		"documentation": "Generates an _init() method from declared member variables. It must appear after extends and cannot be used when the file already defines _init()."
-	}
+	{"label": "@multi", "detail": "Contribute to a multi-file class"},
+	{"label": "@explicit", "detail": "Require explicit variable types"},
+	{"label": "@autoinit", "detail": "Generate an initializer"},
+	{"label": "@tick_cycle", "detail": "Declare a custom tick cycle"},
+	{"label": "@export_stats", "detail": "Declare exported stats"}
 ]
 
 const MODIFIERS := [
@@ -57,8 +48,9 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 			"insertText": label,
 			"filterText": label
 		}
-		if candidate.has("documentation"):
-			item["documentation"] = {"kind": "markdown", "value": String(candidate.documentation)}
+		var documentation := Documentation.get_topic(label)
+		if not documentation.is_empty():
+			item["documentation"] = {"kind": "markdown", "value": documentation}
 		items.append(item)
 	return items
 
@@ -72,6 +64,9 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 		return null
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
+	var special := _special_topic_at(line, column)
+	if not special.is_empty():
+		return _hover_result(lines, row, column, column + 1, special, encoding)
 	var start := column
 	while start > 0 and _is_identifier(line[start - 1]):
 		start -= 1
@@ -81,28 +76,56 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 	if start >= finish:
 		return null
 	var word := line.substr(start, finish - start)
-	for annotation in ANNOTATIONS:
-		if word == String(annotation.label).trim_prefix("@") and start > 0 and line[start - 1] == "@":
-			return {
-				"contents": {
-					"kind": "markdown",
-					"value": "**%s**\n\n%s" % [annotation.label, annotation.documentation]
-				},
-				"range": {
-					"start": Positions.from_gate(lines, row + 1, start + 1, encoding),
-					"end": Positions.from_gate(lines, row + 1, finish + 1, encoding)
-				}
-			}
-	for modifier in MODIFIERS:
-		if word == String(modifier.label).get_slice(" ", 0):
-			return {
-				"contents": {"kind": "markdown", "value": "**%s**\n\n%s" % [modifier.label, modifier.detail]},
-				"range": {
-					"start": Positions.from_gate(lines, row + 1, start + 1, encoding),
-					"end": Positions.from_gate(lines, row + 1, finish + 1, encoding)
-				}
-			}
-	return null
+	var topic := word
+	if start > 0 and line[start - 1] == "@":
+		topic = "@" + word
+	var documentation := Documentation.get_topic(topic)
+	if documentation.is_empty() and topic == "incomplete":
+		documentation = Documentation.get_topic("incomplete")
+	if documentation.is_empty():
+		for modifier in MODIFIERS:
+			if word == String(modifier.label).get_slice(" ", 0):
+				documentation = "**%s**\n\n%s" % [modifier.label, modifier.detail]
+				var modifier_topic := Documentation.get_topic(word)
+				if not modifier_topic.is_empty():
+					documentation += "\n\n" + modifier_topic
+				break
+	if documentation.is_empty():
+		return null
+	return _hover_result(lines, row, start, finish, documentation, encoding)
+
+
+static func _hover_result(lines: PackedStringArray, row: int, start: int, finish: int,
+		documentation: String, encoding: String) -> Dictionary:
+	return {
+		"contents": {"kind": "markdown", "value": documentation},
+		"range": {
+			"start": Positions.from_gate(lines, row + 1, start + 1, encoding),
+			"end": Positions.from_gate(lines, row + 1, finish + 1, encoding)
+		}
+	}
+
+
+static func _special_topic_at(line: String, column: int) -> String:
+	for operator in ["===", "!=="]:
+		var index := line.find(operator)
+		while index >= 0:
+			if column >= index and column < index + operator.length():
+				return Documentation.get_topic(operator)
+			index = line.find(operator, index + 1)
+	if line.contains("$("):
+		var index := line.find("$(")
+		if column == index:
+			return Documentation.get_topic("@node")
+	if line.contains("^uid://") and column >= line.find("^uid://") and column < line.find("^uid://") + 7:
+		return Documentation.get_topic("@uid")
+	if line.contains("uid://"):
+		var index := line.find("uid://")
+		if column >= index and column < index + 6:
+			return Documentation.get_topic("@uid")
+	if line.contains("###") and column >= line.find("###") and column < line.find("###") + 3:
+		return Documentation.get_topic("###")
+	return ""
 
 
 static func _is_identifier(character: String) -> bool:
