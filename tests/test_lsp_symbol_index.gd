@@ -12,6 +12,7 @@ func _run() -> void:
 	failures += int(not _test_indexes_gdscript_declarations())
 	failures += int(not _test_indexes_gatepp_function_syntax())
 	failures += int(not _test_preserves_nested_symbols())
+	failures += int(not _test_reports_symbol_visibility())
 	failures += int(not _test_uses_unsaved_source())
 	if failures == 0:
 		print("GATE++ LSP symbol index: all tests passed.")
@@ -26,6 +27,8 @@ func _source() -> String:
 extends RefCounted
 
 var health: int = 100
+pub var public_health: int = 90
+priv var secret_health: int = 10
 const MAX_HEALTH: int = 100
 signal died
 
@@ -35,6 +38,18 @@ class Nested:
 	var value: int = 0
 
 void func heal(amount: int):
+	pass
+
+pub void func visible_action():
+	pass
+
+priv void func hidden_action():
+	pass
+
+public func visible_alias():
+	pass
+
+private func hidden_alias():
 	pass
 
 tick void update(delta: float):
@@ -101,6 +116,29 @@ func _test_preserves_nested_symbols() -> bool:
 		"value=%s, IDLE=%s, RUNNING=%s" % [has_value, has_idle, has_running]
 	)
 
+
+
+
+func _test_reports_symbol_visibility() -> bool:
+	var result := _index()
+	if not bool(result.get("success", false)):
+		return _report("reports symbol visibility", false, String(result.get("error", "")))
+	var symbols: Array = result.get("symbols", [])
+	var public_variable := _find(symbols, "public_health")
+	var private_variable := _find(symbols, "secret_health")
+	var public_function := _find(symbols, "visible_action")
+	var private_function := _find(symbols, "hidden_action")
+	var public_alias := _find(symbols, "visible_alias")
+	var private_alias := _find(symbols, "hidden_alias")
+	return _report(
+		"reports public/private visibility for variables and functions",
+		String(public_variable.get("detail", "")) == "public"
+		and String(private_variable.get("detail", "")) == "private"
+		and String(public_function.get("detail", "")) == "public"
+		and String(private_function.get("detail", "")) == "private"
+		and String(public_alias.get("detail", "")) == "public"
+		and String(private_alias.get("detail", "")) == "private"
+	)
 
 func _test_uses_unsaved_source() -> bool:
 	var changed := _source().replace("var health: int = 100", "var stamina: int = 75")
