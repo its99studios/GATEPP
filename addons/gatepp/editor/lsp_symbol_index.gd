@@ -19,6 +19,7 @@ const TickFunctions := preload("res://addons/gatepp/compiler/tick_function_conve
 const IncompleteFunctions := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
 const ParameterGroups := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const Functions := preload("res://addons/gatepp/compiler/function_converter.gd")
+const Blocks := preload("res://addons/gatepp/compiler/block_converter.gd")
 const GateIndex := preload("res://addons/gate/editor/index.gd")
 const GateLookup := preload("res://addons/gate/editor/lookup.gd")
 const GateAST := preload("res://addons/gate/compiler/ast.gd")
@@ -89,6 +90,10 @@ static func of_document(source_path: String, source_text: String,
 	var function_output := Functions.convert(source)
 	origins = Builder._remap_line_origins(source, function_output, origins)
 	source = function_output
+
+	var block_output := Blocks.new().convert(source)
+	origins = Builder._remap_line_origins(source, block_output, origins)
+	source = block_output
 
 	var module := GateIndex.module_for(source, source_path, GateIndex.registry())
 	if module == null:
