@@ -20,6 +20,7 @@ const IncompleteFunctions := preload("res://addons/gatepp/compiler/incomplete_fu
 const ParameterGroups := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const Functions := preload("res://addons/gatepp/compiler/function_converter.gd")
 const GateIndex := preload("res://addons/gate/editor/index.gd")
+const GateLookup := preload("res://addons/gate/editor/lookup.gd")
 const GateAST := preload("res://addons/gate/compiler/ast.gd")
 
 
@@ -156,26 +157,39 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		if name.is_empty() or kind == 0:
 			continue
 		var declaration_origin := _origin_for(origins, node.line, fallback_path)
-		result.append(_entry(name, kind, declaration_origin, primary_lines, children, node.line, fallback_path, source_texts))
+		var end_transformed_line := GateLookup._extent(node)
+		if node is GateAST._EnumDecl:
+			end_transformed_line = maxi(end_transformed_line, int(node.end_line))
+		var end_origin := _origin_for(origins, end_transformed_line, fallback_path)
+		result.append(_entry(
+			name, kind, declaration_origin, primary_lines, children, node.line,
+			fallback_path, source_texts, end_origin
+		))
 	return result
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,
 		primary_lines: PackedStringArray, children: Array, source_line: int,
-		fallback_path: String, source_texts: Dictionary) -> Dictionary:
+		fallback_path: String, source_texts: Dictionary,
+		end_origin: Dictionary = {}) -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
 	var written := _line_for(origin, fallback_path, primary_lines, source_texts)
 	var column := _name_column(written, name)
-	var end_column := written.length()
+	var finish_origin := end_origin if not end_origin.is_empty() else origin
+	var end_path := String(finish_origin.get("source", path))
+	var end_line := int(finish_origin.get("line", line)) if end_path == path else line
+	var end_written := _line_for(finish_origin, fallback_path, primary_lines, source_texts)
+	if end_written.is_empty():
+		end_written = written
 	return {
 		"name": name,
 		"kind": kind,
 		"path": path,
 		"line": line,
 		"column": column,
-		"end_line": line,
-		"end_column": maxi(column + name.length(), end_column + 1),
+		"end_line": maxi(line, end_line),
+		"end_column": end_written.length() + 1,
 		"children": children
 	}
 
