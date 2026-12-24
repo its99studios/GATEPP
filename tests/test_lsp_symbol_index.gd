@@ -130,14 +130,26 @@ func _test_reports_symbol_visibility() -> bool:
 	var private_function := _find(symbols, "hidden_action")
 	var public_alias := _find(symbols, "visible_alias")
 	var private_alias := _find(symbols, "hidden_alias")
+	var actual := {
+		"public_health": String(public_variable.get("detail", "<missing>")),
+		"secret_health": String(private_variable.get("detail", "<missing>")),
+		"visible_action": String(public_function.get("detail", "<missing>")),
+		"hidden_action": String(private_function.get("detail", "<missing>")),
+		"visible_alias": String(public_alias.get("detail", "<missing>")),
+		"hidden_alias": String(private_alias.get("detail", "<missing>"))
+	}
+	var passed := (
+		actual.public_health == "public"
+		and actual.secret_health == "private"
+		and actual.visible_action == "public"
+		and actual.hidden_action == "private"
+		and actual.visible_alias == "public"
+		and actual.hidden_alias == "private"
+	)
 	return _report(
 		"reports public/private visibility for variables and functions",
-		String(public_variable.get("detail", "")) == "public"
-		and String(private_variable.get("detail", "")) == "private"
-		and String(public_function.get("detail", "")) == "public"
-		and String(private_function.get("detail", "")) == "private"
-		and String(public_alias.get("detail", "")) == "public"
-		and String(private_alias.get("detail", "")) == "private"
+		passed,
+		"actual details: %s" % JSON.stringify(actual)
 	)
 
 func _test_uses_unsaved_source() -> bool:
