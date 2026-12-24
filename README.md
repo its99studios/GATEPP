@@ -352,6 +352,8 @@ var total: BigInt = population + additional
 ```
 Unlike `int`, `BigInt` can store integers above 2<sup>63</sup> - 1. `BigInt` can theoretically store any integer, given enough memory. `BigInt` and `int` can be summed together, but `BigInt` cannot convert back to `int`.
 
+**NOTE: Due to runtime behavior, `BigInt` is not supported by constants.**
+
 ## Inferred Variable Declaration
 ```GDScript
 # GATE/GDScript
