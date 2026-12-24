@@ -120,7 +120,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		primary_lines: PackedStringArray, source_texts: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for node in nodes:
-		if not node is GateAST._ASTNode:
+		if not (node is GateAST._ASTNode):
 			continue
 		var name := ""
 		var kind := 0
