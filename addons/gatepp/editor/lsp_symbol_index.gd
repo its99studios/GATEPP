@@ -25,10 +25,10 @@ const GateAST := preload("res://addons/gate/compiler/ast.gd")
 
 
 static func of_document(source_path: String, source_text: String,
-		overlays: Dictionary = {}) -> Dictionary:
+		overlays: Dictionary = {}, source_index: Dictionary = {}) -> Dictionary:
 	var active_overlays := overlays.duplicate()
 	active_overlays[source_path] = source_text
-	var build_source := Builder._get_build_source(source_path, "res://", active_overlays)
+	var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
 	if not bool(build_source.get("success", false)):
 		return _failure(String(build_source.get("error", "Could not prepare GATE++ source.")))
 
