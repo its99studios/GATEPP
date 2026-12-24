@@ -64,6 +64,14 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 		return null
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
+	if column < line.length() and line[column] == "@":
+		var annotation_end := column + 1
+		while annotation_end < line.length() and _is_identifier(line[annotation_end]):
+			annotation_end += 1
+		var annotation_topic := "@" + line.substr(column + 1, annotation_end - column - 1)
+		var annotation_documentation := Documentation.get_topic(annotation_topic)
+		if not annotation_documentation.is_empty():
+			return _hover_result(lines, row, column, annotation_end, annotation_documentation, encoding)
 	var special := _special_topic_at(line, column)
 	if not special.is_empty():
 		return _hover_result(lines, row, column, column + 1, special, encoding)
@@ -107,12 +115,12 @@ static func _hover_result(lines: PackedStringArray, row: int, start: int, finish
 
 
 static func _special_topic_at(line: String, column: int) -> String:
-	for operator in ["===", "!=="]:
-		var index := line.find(operator)
+	for operator_text in ["===", "!=="]:
+		var index := line.find(operator_text)
 		while index >= 0:
-			if column >= index and column < index + operator.length():
-				return Documentation.get_topic(operator)
-			index = line.find(operator, index + 1)
+			if column >= index and column < index + operator_text.length():
+				return Documentation.get_topic(operator_text)
+			index = line.find(operator_text, index + 1)
 	if line.contains("$("):
 		var node_index := line.find("$(")
 		if column == node_index:
