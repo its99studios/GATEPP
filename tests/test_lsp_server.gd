@@ -15,6 +15,7 @@ func _run() -> void:
 	failures += int(not _test_notification_document_lifecycle())
 	failures += int(not _test_feature_request_dispatch())
 	failures += int(not _test_definition_ignores_non_identifiers())
+	failures += int(not _test_cross_file_definition())
 	failures += int(not _test_lsp_enable_setting())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
@@ -189,6 +190,33 @@ func _test_definition_ignores_non_identifiers() -> bool:
 	var passed: bool = response.has("result") and response.result == null
 	server.free()
 	return _report("returns null when the caret is not on an identifier", passed)
+
+
+func _test_cross_file_definition() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	var source_path := ProjectSettings.globalize_path("res://tests/lsp_definition_source.gatepp").replace("\\", "/")
+	var source_uri := "file://" + source_path
+	var source := "func invoke():\\n\\tremote_method()\\n"
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": source_uri, "version": 1, "text": source}}
+	}))
+	var response := _message(server, "textDocument/definition", 2, {
+		"textDocument": {"uri": source_uri},
+		"position": {"line": 1, "character": 3}
+	})
+	var location: Dictionary = response.get("result", {}) if response.get("result", {}) is Dictionary else {}
+	var target_path := ProjectSettings.globalize_path("res://tests/lsp_definition_target.gatepp").replace("\\", "/")
+	var target_uri := "file://" + target_path
+	var range: Dictionary = location.get("range", {})
+	var start_position: Dictionary = range.get("start", {})
+	var passed: bool = String(location.get("uri", "")) == target_uri \\
+		and int(start_position.get("line", -1)) == 0 \\
+		and int(start_position.get("character", -1)) == 5
+	server.free()
+	return _report("resolves definitions in another project .gatepp file", passed)
 
 
 func _test_lsp_enable_setting() -> bool:
