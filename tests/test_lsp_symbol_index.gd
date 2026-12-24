@@ -74,7 +74,7 @@ func _test_indexes_gatepp_function_syntax() -> bool:
 	return _report(
 		"indexes return-type-first and tick functions using their written names",
 		has_heal and has_update,
-		"heal=%s, update=%s; symbols=%s" % [has_heal, has_update, JSON.stringify(symbols)]
+		"heal=%s, update=%s" % [has_heal, has_update]
 	)
 
 
@@ -93,7 +93,7 @@ func _test_preserves_nested_symbols() -> bool:
 	return _report(
 		"keeps inner class members and enum members nested",
 		has_value and has_idle and has_running,
-		"Nested=%s, State=%s; symbols=%s" % [JSON.stringify(nested), JSON.stringify(state), JSON.stringify(symbols)]
+		"value=%s, IDLE=%s, RUNNING=%s" % [has_value, has_idle, has_running]
 	)
 
 
