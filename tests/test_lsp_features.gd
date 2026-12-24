@@ -87,7 +87,7 @@ func _test_language_feature_hover() -> bool:
 		let_result is Dictionary
 		and String(let_result.get("contents", {}).get("value", "")).contains("inferred type")
 		and tick_result is Dictionary
-		and String(tick_result.get("contents", {}).get("value", "")).contains("custom tick cycle")
+		and String(tick_result.get("contents", {}).get("value", "")).contains("named tick cycle")
 		and bigint_result is Dictionary
 		and String(bigint_result.get("contents", {}).get("value", "")).contains("runtime objects")
 	)
