@@ -14,6 +14,7 @@ func _run() -> void:
 	failures += int(not _test_multiple_frames())
 	failures += int(not _test_missing_content_length())
 	failures += int(not _test_oversized_frame())
+	failures += int(not _test_custom_frame_limit())
 	if failures == 0:
 		print("GATE++ LSP protocol: all tests passed.")
 		quit(0)
@@ -63,6 +64,13 @@ func _test_oversized_frame() -> bool:
 	reader.feed(("Content-Length: %d\r\n\r\n" % (Protocol.MAX_CONTENT_LENGTH + 1)).to_utf8_buffer())
 	reader.next_body()
 	return _report("rejects frames over the protocol size limit", not reader.fault.is_empty())
+
+
+func _test_custom_frame_limit() -> bool:
+	var reader = Protocol._Reader.new(8)
+	reader.feed("Content-Length: 9\\r\\n\\r\\n".to_utf8_buffer())
+	reader.next_body()
+	return _report("supports a per-reader frame size limit", not reader.fault.is_empty())
 
 
 func _report(description: String, passed: bool) -> bool:

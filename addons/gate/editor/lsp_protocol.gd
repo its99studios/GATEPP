@@ -28,8 +28,12 @@ class _Reader extends RefCounted:
 
 	## Why this connection cannot continue. Empty while the stream makes sense.
 	var fault: String = ""
+	var max_content_length: int = 1048576
 
 	var _buf: PackedByteArray = PackedByteArray()
+
+	func _init(p_max_content_length: int = 1048576) -> void:
+		max_content_length = maxi(1, p_max_content_length)
 
 	func feed(bytes: PackedByteArray) -> void:
 		_buf.append_array(bytes)
@@ -85,8 +89,8 @@ class _Reader extends RefCounted:
 		if length < 0:
 			fault = "a frame arrived with no Content-Length header"
 			return -1
-		if length > MAX_CONTENT_LENGTH:
-			fault = "a frame announced %d bytes, over the %d byte cap" % [length, MAX_CONTENT_LENGTH]
+		if length > max_content_length:
+			fault = "a frame announced %d bytes, over the %d byte cap" % [length, max_content_length]
 			return -1
 		return length
 

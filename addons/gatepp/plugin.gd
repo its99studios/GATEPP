@@ -14,6 +14,7 @@ const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd"
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
+const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -27,6 +28,7 @@ var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
+var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
 var _initial_build_complete := false
@@ -75,6 +77,10 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _native_documentation_bridge != null:
+		remove_child(_native_documentation_bridge)
+		_native_documentation_bridge.free()
+		_native_documentation_bridge = null
 	if _lsp_server != null:
 		remove_child(_lsp_server)
 		_lsp_server.free()
@@ -142,6 +148,19 @@ func _register_settings() -> void:
 		"hint_string": "1,65535,1"
 	})
 	ProjectSettings.set_as_basic(port_setting, false)
+
+	const gdscript_port_setting := "gatepp/lsp/gdscript_port"
+	const default_gdscript_port := 6005
+	if not ProjectSettings.has_setting(gdscript_port_setting):
+		ProjectSettings.set_setting(gdscript_port_setting, default_gdscript_port)
+	ProjectSettings.set_initial_value(gdscript_port_setting, default_gdscript_port)
+	ProjectSettings.add_property_info({
+		"name": gdscript_port_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(gdscript_port_setting, false)
 
 	const max_tick_cycles_setting := "gatepp/features/max_tick_cycles"
 	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
@@ -228,6 +247,9 @@ func _create_lsp_server() -> void:
 		return
 	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
+	_native_documentation_bridge = NativeDocumentationBridge.new()
+	_native_documentation_bridge.lsp_server = _lsp_server
+	add_child(_native_documentation_bridge)
 
 
 func _source_snapshot(files: PackedStringArray) -> Dictionary:

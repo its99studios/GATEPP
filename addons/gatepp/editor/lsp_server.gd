@@ -9,6 +9,7 @@ const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
+const NativeDocumentation := preload("res://addons/gatepp/editor/lsp_native_documentation.gd")
 
 const ENABLED_SETTING := "gatepp/lsp/enabled"
 const PORT_SETTING := "gatepp/lsp/port"
@@ -30,6 +31,7 @@ var _failed_port := -1
 var _polls := 0
 var _encoding := Positions.UTF16
 var _pending_diagnostics: Dictionary = {}
+var _native_documentation: Dictionary = {}
 
 func _ready() -> void:
 	set_process(true)
@@ -43,6 +45,16 @@ func is_listening() -> bool:
 
 func port() -> int:
 	return _port
+
+
+func set_native_documentation(native_class: String, documentation: Dictionary) -> void:
+	if native_class.is_empty() or documentation.is_empty():
+		return
+	_native_documentation[native_class] = documentation
+
+
+func clear_native_documentation() -> void:
+	_native_documentation.clear()
 
 func _process(_delta: float) -> void:
 	_polls += 1
@@ -203,7 +215,10 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 				"items": Features.completion(source, params.get("position", {}), _encoding)
 			})
 		if method == "textDocument/hover":
-			return Protocol.result(id, Features.hover(source, params.get("position", {}), _encoding))
+			var hover: Variant = Features.hover(source, params.get("position", {}), _encoding)
+			if hover == null:
+				hover = NativeDocumentation.hover(source, params.get("position", {}), _encoding, _native_documentation)
+			return Protocol.result(id, hover)
 		var overlays := _document_overlays()
 		if method == "textDocument/documentSymbol":
 			return Protocol.result(id, Navigation.document_symbols(path, source, overlays, _encoding))
