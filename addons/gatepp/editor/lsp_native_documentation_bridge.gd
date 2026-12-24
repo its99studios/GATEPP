@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 	if not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
 		_disconnect()
 		return
-	if lsp_server == null or not is_instance_valid(lsp_server) or not lsp_server.is_listening():
+	if lsp_server == null or not is_instance_valid(lsp_server) or not bool(lsp_server.call("is_listening")):
 		_disconnect()
 		return
 
@@ -142,7 +142,7 @@ func _handle_message(message: Dictionary) -> void:
 	if result is Dictionary and lsp_server != null and is_instance_valid(lsp_server):
 		var native_documentation: Dictionary = result.duplicate(true)
 		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
-		lsp_server.set_native_documentation(native_class, native_documentation)
+		lsp_server.call("set_native_documentation", native_class, native_documentation)
 	_send_next_class_request()
 
 

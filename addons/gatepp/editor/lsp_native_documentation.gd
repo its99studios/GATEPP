@@ -126,9 +126,9 @@ static func _declared_type(lines: PackedStringArray, variable_name: String, nati
 				var expression := line.substr(assignment + 1).strip_edges()
 				var constructor := expression.find(".new(")
 				if constructor > 0:
-					var type_name := expression.substr(0, constructor).strip_edges()
-					if native_classes.has(type_name):
-						return type_name
+					var inferred_type := expression.substr(0, constructor).strip_edges()
+					if native_classes.has(inferred_type):
+						return inferred_type
 	return ""
 
 

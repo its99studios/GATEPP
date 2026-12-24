@@ -248,7 +248,7 @@ func _create_lsp_server() -> void:
 	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
 	_native_documentation_bridge = NativeDocumentationBridge.new()
-	_native_documentation_bridge.lsp_server = _lsp_server
+	_native_documentation_bridge.set("lsp_server", _lsp_server)
 	add_child(_native_documentation_bridge)
 
 

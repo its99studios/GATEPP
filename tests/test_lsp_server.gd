@@ -178,7 +178,7 @@ func _test_native_hover_dispatch() -> bool:
 		"documentation": "A native 2D node.",
 		"children": []
 	})
-	var path := ProjectSettings.globalize_path("res://tests/lsp_native_hover.gatepp").replace("\\\\", "/")
+	var path := ProjectSettings.globalize_path("res://tests/lsp_native_hover.gatepp").replace("\\", "/")
 	var uri := "file://" + path
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
