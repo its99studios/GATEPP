@@ -18,10 +18,6 @@ static func convert(source: String) -> String:
 			continue
 
 		var prefix := line.left(func_index).strip_edges()
-		if not prefix.is_empty() and prefix != "static":
-			source_offset += line.length() + 1
-			continue
-
 		var declaration := line.substr(func_index + 5)
 		var open_paren := declaration.find("(")
 		if open_paren < 0:
@@ -30,12 +26,22 @@ static func convert(source: String) -> String:
 
 		var head := declaration.left(open_paren).strip_edges()
 		var separator := maxi(head.rfind(" "), head.rfind("\t"))
-		if separator < 0:
-			source_offset += line.length() + 1
-			continue
+		var return_type := ""
+		var function_name := ""
 
-		var return_type := head.left(separator).strip_edges()
-		var function_name := head.substr(separator + 1).strip_edges()
+		if prefix.is_empty() or prefix == "static":
+			if separator < 0:
+				source_offset += line.length() + 1
+				continue
+			return_type = head.left(separator).strip_edges()
+			function_name = head.substr(separator + 1).strip_edges()
+		else:
+			var prefix_start := 0
+			if prefix.begins_with("static "):
+				prefix_start = "static ".length()
+			return_type = prefix.substr(prefix_start).strip_edges()
+			function_name = head
+
 		if return_type.is_empty() or not _is_identifier(function_name):
 			source_offset += line.length() + 1
 			continue
@@ -55,11 +61,19 @@ static func convert(source: String) -> String:
 			"position": absolute_close + 1,
 			"text": " -> " + return_type
 		})
-		insertions.append({
-			"position": source_offset + func_index + 5,
-			"remove_length": separator + 1,
-			"text": ""
-		})
+		if prefix.is_empty() or prefix == "static":
+			insertions.append({
+				"position": source_offset + func_index + 5,
+				"remove_length": separator + 1,
+				"text": ""
+			})
+		else:
+			var preserved_prefix_length := "static ".length() if prefix.begins_with("static ") else 0
+			insertions.append({
+				"position": source_offset + preserved_prefix_length,
+				"remove_length": func_index - preserved_prefix_length,
+				"text": ""
+			})
 
 		source_offset += line.length() + 1
 
