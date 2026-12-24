@@ -118,7 +118,7 @@ func _test_feature_request_dispatch() -> bool:
 	var capabilities: Dictionary = initialized.get("result", {}).get("capabilities", {})
 	var path := ProjectSettings.globalize_path("res://tests/lsp_feature_request.gatepp").replace("\\", "/")
 	var uri := "file://" + path
-	var source := """@
+	var source := """@explicit
 class_name LspFeatureRequest
 
 func heal():
