@@ -41,11 +41,15 @@ func attach() -> Error:
 		push_error("GATE++: Could not create the editor source language.")
 		return ERR_CANT_CREATE
 
+	if Engine.register_script_language(_language) != OK:
+		push_error("GATE++: Could not register the GATE++ script language.")
+		Registry.release()
+		_language = null
+		return ERR_CANT_CREATE
+
 	Registry.set_active(true)
 	_add_textfile_extension("gatepp")
 	_add_textfile_extension("door")
-	# TEMPORARY DIAGNOSTIC: keep GATE++ language registration disabled.
-	print("GATE++ diagnostic: skipping GATE++ script language registration")
 
 	_door_language = Registry.door_language()
 	if _door_language == null:
@@ -69,8 +73,7 @@ func attach() -> Error:
 	_script_editor = EditorInterface.get_script_editor()
 	if _script_editor != null:
 		_highlighter = Highlighter.new()
-		# TEMPORARY DIAGNOSTIC: skip registering the GATE++ syntax highlighter.
-		print("GATE++ diagnostic: skipping syntax highlighter registration")
+		_script_editor.register_syntax_highlighter(_highlighter)
 	if _script_editor != null and not _script_editor.editor_script_changed.is_connected(_on_script_changed):
 		_script_editor.editor_script_changed.connect(_on_script_changed)
 
