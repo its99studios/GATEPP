@@ -57,13 +57,9 @@ func _enter_tree() -> void:
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
 
-	print("GATE++ diagnostic: registering NewScriptContextMenu")
-	_new_script_context_menu = NewScriptContextMenu.new()
-	_new_script_context_menu.integration = _source_editor_integration
-	add_context_menu_plugin(
-		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE,
-		_new_script_context_menu
-	)
+	# TEMPORARY DIAGNOSTIC: NewScriptContextMenu registration is isolated.
+	# Restore this block after identifying the PopupMenu error source.
+	print("GATE++ diagnostic: skipping NewScriptContextMenu registration")
 
 	print("GATE++ diagnostic: registering UIDContextMenu")
 	_uid_context_menu = UIDContextMenu.new()
