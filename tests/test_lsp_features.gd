@@ -73,7 +73,7 @@ func _test_modifier_hover() -> bool:
 	return _report(
 		"explains GATE++ access modifiers on hover",
 		result is Dictionary
-		and String(result.get("contents", {}).get("value", "")).contains("Public member declaration")
+		and String(result.get("contents", {}).get("value", "")).contains("alternative spelling")
 		and String(result.get("contents", {}).get("value", "")).contains("GATE's `pub`")
 	)
 
