@@ -114,14 +114,14 @@ static func _special_topic_at(line: String, column: int) -> String:
 				return Documentation.get_topic(operator)
 			index = line.find(operator, index + 1)
 	if line.contains("$("):
-		var index := line.find("$(")
-		if column == index:
+		var node_index := line.find("$(")
+		if column == node_index:
 			return Documentation.get_topic("@node")
 	if line.contains("^uid://") and column >= line.find("^uid://") and column < line.find("^uid://") + 7:
 		return Documentation.get_topic("@uid")
 	if line.contains("uid://"):
-		var index := line.find("uid://")
-		if column >= index and column < index + 6:
+		var uid_index := line.find("uid://")
+		if column >= uid_index and column < uid_index + 6:
 			return Documentation.get_topic("@uid")
 	if line.contains("###") and column >= line.find("###") and column < line.find("###") + 3:
 		return Documentation.get_topic("###")
