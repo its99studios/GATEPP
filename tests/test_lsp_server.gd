@@ -199,6 +199,13 @@ func _test_cross_file_definition() -> bool:
 	var source_path := ProjectSettings.globalize_path("res://tests/lsp_definition_source.gatepp").replace("\\", "/")
 	var source_uri := "file://" + source_path
 	var source := "func invoke():\n\tremote_method()\n"
+	var target_path := ProjectSettings.globalize_path("res://tests/lsp_definition_target.gatepp").replace("\\", "/")
+	var target_uri := "file://" + target_path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": target_uri, "version": 1, "text": "func remote_method():\\n\\tpass\\n"}}
+	}))
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
 		"method": "textDocument/didOpen",
@@ -209,8 +216,6 @@ func _test_cross_file_definition() -> bool:
 		"position": {"line": 1, "character": 3}
 	})
 	var location: Dictionary = response.get("result", {}) if response.get("result", {}) is Dictionary else {}
-	var target_path := ProjectSettings.globalize_path("res://tests/lsp_definition_target.gatepp").replace("\\", "/")
-	var target_uri := "file://" + target_path
 	var range: Dictionary = location.get("range", {})
 	var start_position: Dictionary = range.get("start", {})
 	var passed: bool = String(location.get("uri", "")) == target_uri \\
