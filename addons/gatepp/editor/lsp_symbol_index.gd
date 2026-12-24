@@ -99,7 +99,7 @@ static func of_document(source_path: String, source_text: String,
 		var class_origin := _origin_for(origins, module.class_name_line, source_path)
 		symbols.append(_entry(
 			module.class_name_decl, 5, class_origin, source_lines,
-			[], module.class_name_line
+			[], module.class_name_line, source_path
 		))
 	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines))
 	return {
@@ -136,7 +136,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
 			name = node.name
-			kind = 13 if node.is_const else 8
+			kind = 14 if node.is_const else 8
 		elif node is GateAST._SignalDecl:
 			name = node.name
 			kind = 24
@@ -159,7 +159,8 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,
-		primary_lines: PackedStringArray, children: Array, source_line: int,\n\t\tfallback_path: String) -> Dictionary:
+		primary_lines: PackedStringArray, children: Array, source_line: int,
+		fallback_path: String) -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
 	var written := _line_for(origin, fallback_path, primary_lines)
