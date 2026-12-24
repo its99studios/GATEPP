@@ -108,7 +108,7 @@ func _has(symbols: Array, name: String, kind: int = -1) -> bool:
 
 func _find(symbols: Array, name: String, kind: int = -1) -> Dictionary:
 	for symbol in symbols:
-		if not symbol is Dictionary:
+		if not (symbol is Dictionary):
 			continue
 		if String(symbol.get("name", "")) == name and (kind < 0 or int(symbol.get("kind", 0)) == kind):
 			return symbol
