@@ -130,6 +130,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			continue
 		var name := ""
 		var kind := 0
+		var detail := ""
 		var children: Array[Dictionary] = []
 		if node is GateAST._ClassDecl:
 			name = node.name
@@ -138,6 +139,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		elif node is GateAST._FuncDecl:
 			name = node.name
 			kind = 12
+			detail = "private" if node.visibility == "priv" else "public"
 			var function_origin := _origin_for(origins, node.line, fallback_path)
 			var original_line := _line_for(function_origin, fallback_path, primary_lines, source_texts)
 			if original_line.begins_with("tick "):
@@ -145,6 +147,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		elif node is GateAST._VarDecl:
 			name = node.name
 			kind = 14 if node.is_const else 8
+			detail = "private" if node.visibility == "priv" else "public"
 		elif node is GateAST._SignalDecl:
 			name = node.name
 			kind = 24
@@ -168,7 +171,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		var end_origin := _origin_for(origins, end_transformed_line, fallback_path)
 		result.append(_entry(
 			name, kind, declaration_origin, primary_lines, children, node.line,
-			fallback_path, source_texts, end_origin
+			fallback_path, source_texts, end_origin, detail
 		))
 	return result
 
@@ -176,7 +179,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 static func _entry(name: String, kind: int, origin: Dictionary,
 		primary_lines: PackedStringArray, children: Array, source_line: int,
 		fallback_path: String, source_texts: Dictionary,
-		end_origin: Dictionary = {}) -> Dictionary:
+		end_origin: Dictionary = {}, detail: String = "") -> Dictionary:
 	var path := String(origin.get("source", ""))
 	var line := int(origin.get("line", source_line))
 	var written := _line_for(origin, fallback_path, primary_lines, source_texts).trim_suffix("\r")
@@ -195,6 +198,7 @@ static func _entry(name: String, kind: int, origin: Dictionary,
 		"column": column,
 		"end_line": maxi(line, end_line),
 		"end_column": end_written.length() + 1,
+		"detail": detail,
 		"children": children
 	}
 
