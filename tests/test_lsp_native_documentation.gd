@@ -164,8 +164,8 @@ func _test_unknown_symbol() -> bool:
 
 func _test_bridge_frame_reader() -> bool:
 	var reader = NativeDocumentationBridge._FrameReader.new()
-	var first := "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":1}"
-	var second := "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":2}"
+	var first := '{"jsonrpc":"2.0","id":1}'
+	var second := '{"jsonrpc":"2.0","id":2}'
 	var combined := Protocol.frame(first)
 	combined.append_array(Protocol.frame(second))
 	reader.feed(combined.slice(0, 12))
@@ -173,7 +173,9 @@ func _test_bridge_frame_reader() -> bool:
 	reader.feed(combined.slice(12))
 	var reads_both_frames: bool = reader.next_body() == first and reader.next_body() == second
 	var oversized = NativeDocumentationBridge._FrameReader.new()
-	oversized.feed(("Content-Length: %d\\r\\n\\r\\n" % (4 * 1024 * 1024 + 1)).to_utf8_buffer())
+	var oversized_header := "Content-Length: %d" % (4 * 1024 * 1024 + 1)
+	oversized_header += String.chr(13) + String.chr(10) + String.chr(13) + String.chr(10)
+	oversized.feed(oversized_header.to_utf8_buffer())
 	oversized.next_body()
 	return _report(
 		"parses fragmented native LSP frames and rejects oversized documentation",
