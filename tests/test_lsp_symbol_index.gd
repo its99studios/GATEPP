@@ -29,9 +29,7 @@ var health: int = 100
 const MAX_HEALTH: int = 100
 signal died
 
-enum State:
-	IDLE,
-	RUNNING
+enum State { IDLE, RUNNING }
 
 class Nested:
 	var value: int = 0
