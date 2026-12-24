@@ -15,9 +15,8 @@ var _directory := "res://"
 
 func open_new(directory: String) -> void:
 	_ensure_dialog()
-	_directory = directory
 	_path_edit.text = directory.path_join("new_script.gatepp")
-	EditorInterface.popup_dialog_centered(_dialog, Vector2i(560, 140))
+	_dialog.popup_centered(Vector2i(560, 140))
 	_path_edit.grab_focus.call_deferred()
 	_path_edit.select_all.call_deferred()
 
