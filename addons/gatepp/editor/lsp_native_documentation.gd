@@ -64,11 +64,6 @@ static func hover(text: String, position: Dictionary, encoding: String, native_c
 					matches.append({"rendered": rendered})
 				if matches.size() == 1:
 					documentation = String(matches[0].rendered)
-				elif matches.size() > 1:
-					var sections := PackedStringArray()
-					for match_data in matches:
-						sections.append(String(match_data.rendered))
-					documentation = "\n\n---\n\n".join(sections)
 
 	if documentation.is_empty():
 		return null
