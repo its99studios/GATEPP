@@ -137,7 +137,10 @@ func _connect() -> void:
 func _send_initialize() -> void:
 	_initialize_sent = true
 	var root_path := ProjectSettings.globalize_path("res://").trim_suffix("/")
-	var root_uri := "file://" + root_path.uri_encode().replace("%2F", "/").replace("%3A", ":")
+	var root_uri_path := root_path.uri_encode().replace("%2F", "/").replace("%3A", ":")
+	if root_uri_path.length() > 1 and root_uri_path[1] == ":":
+		root_uri_path = "/" + root_uri_path
+	var root_uri := "file://" + root_uri_path
 	_send({
 		"jsonrpc": "2.0",
 		"id": 1,
