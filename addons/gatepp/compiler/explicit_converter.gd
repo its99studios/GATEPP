@@ -26,7 +26,12 @@ static func convert(source: String) -> Dictionary:
 		if annotation != null:
 			var options_text := String(annotation.get_string(1)).strip_edges()
 			var has_parentheses := String(annotation.get_string(0)).contains("(")
-			var options := ([] if has_parentheses else ["var"]) if options_text.is_empty() else options_text.split(",", false)
+			var options := PackedStringArray()
+			if options_text.is_empty():
+				if not has_parentheses:
+					options.append("var")
+			else:
+				options = options_text.split(",", false)
 			explicit_vars = false
 			explicit_funcs = false
 			for option_value in options:
