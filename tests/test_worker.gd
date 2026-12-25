@@ -21,6 +21,12 @@ func _run() -> void:
 			failures += 1
 			break
 
+		var suite_mode := String(suite_script.get_script_constant_map().get("GATEPP_TEST_MODE", "isolated"))
+		if suite_mode != "parallel":
+			push_error("GATE++ test worker: %s is not marked parallel." % suite_path)
+			failures += 1
+			break
+
 		var suite: Variant = suite_script.new()
 		if not suite is RefCounted or not suite.has_method("run"):
 			push_error("GATE++ test worker: %s does not implement run()." % suite_path)
