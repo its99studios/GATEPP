@@ -115,9 +115,10 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 	var exit_code := OS.execute(_godot_bin, arguments, output, true)
 	for line in output:
 		print(line)
-	if output.any(func(line: Variant) -> bool: return String(line).contains("Stack overflow") or String(line).contains("Stack underflow")):
-		push_error("GATE++ worker: stack error detected in %s." % suite_path)
-		return 1
+	for line in output:
+		if String(line).contains("Stack overflow") or String(line).contains("Stack underflow"):
+			push_error("GATE++ worker: stack error detected in %s." % suite_path)
+			return 1
 	return exit_code
 
 
