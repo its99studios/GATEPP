@@ -72,8 +72,13 @@ static func convert(source: String) -> Dictionary:
 					"text": ","
 				})
 				grouping_requested = true
-			elif separator == "," and not grouping_requested:
+			elif separator == ",":
+				if grouping_requested and not pending.is_empty():
+					var last: Dictionary = pending.back()
+					return _error(_line_of(source, absolute_open + 1 + int(last.start)),
+						"Parameter type grouping must end with a typed parameter before ','.")
 				pending.clear()
+				grouping_requested = false
 
 		if grouping_requested and not pending.is_empty():
 			var last: Dictionary = pending.back()
