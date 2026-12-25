@@ -179,7 +179,7 @@ func _test_export_stats_diagnostic() -> bool:
 
 func _test_parameter_grouping_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
-		"func example(a, b: int, c):\n\tpass",
+		"func example(a; b):\n\tpass",
 		"res://player.gatepp"
 	)
 	return _report(
