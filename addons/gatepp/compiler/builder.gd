@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "9"
+const BUILD_PIPELINE_VERSION := "10"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
@@ -23,6 +23,7 @@ const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_mo
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const StringNameConverter := preload("res://addons/gatepp/compiler/string_name_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
@@ -532,6 +533,9 @@ static func build_file(
 	var strict_output := StrictEqualityConverter.convert(output)
 	line_origins = _remap_line_origins(output, strict_output, line_origins)
 	output = strict_output
+	var string_name_output := StringNameConverter.convert(output)
+	line_origins = _remap_line_origins(output, string_name_output, line_origins)
+	output = string_name_output
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
