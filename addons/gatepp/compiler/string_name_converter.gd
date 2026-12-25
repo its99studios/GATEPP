@@ -114,21 +114,23 @@ static func _collect_comparison_replacements(
 			index += 1
 			continue
 
-		var left_start := _skip_whitespace_backward(code, index - 1)
-		var left_identifier := _read_identifier_backward(code, left_start)
-		var right_start := _skip_whitespace_forward(code, index + 2)
+		var left_code_end := _skip_whitespace_backward(code, index - 1)
+		var left_identifier := _read_identifier_backward(code, left_code_end)
+		var right_code_start := _skip_whitespace_forward(code, index + 2)
+		var right_source_start := _skip_whitespace_forward(source, index + 2)
 		if not left_identifier.is_empty() and string_name_variables.has(left_identifier):
-			var right_end := _read_string_literal_end(source, right_start)
-			if right_end > right_start and not _touches_concatenation(source, right_start, right_end):
-				replacements.append({"start": right_start, "end": right_start, "text": "&"})
+			var right_end := _read_string_literal_end(source, right_source_start)
+			if right_end > right_source_start and not _touches_concatenation(source, right_source_start, right_end):
+				replacements.append({"start": right_source_start, "end": right_source_start, "text": "&"})
 				index = right_end
 				continue
 
-		var right_identifier_end := _read_identifier_forward(code, right_start)
-		var right_identifier := code.substr(right_start, right_identifier_end - right_start)
+		var right_identifier_end := _read_identifier_forward(code, right_code_start)
+		var right_identifier := code.substr(right_code_start, right_identifier_end - right_code_start)
 		if not right_identifier.is_empty() and string_name_variables.has(right_identifier):
-			var left_string_start := _read_string_literal_start(source, left_start)
-			if left_string_start >= 0 and not _touches_concatenation(source, left_string_start, left_start + 1):
+			var left_source_end := _skip_whitespace_backward(source, index - 1)
+			var left_string_start := _read_string_literal_start(source, left_source_end)
+			if left_string_start >= 0 and not _touches_concatenation(source, left_string_start, left_source_end + 1):
 				replacements.append({"start": left_string_start, "end": left_string_start, "text": "&"})
 		index += 2
 
