@@ -178,7 +178,7 @@ static func _read_string_literal_start_from_closing(source: String, closing: int
 	var quote := source[closing]
 	var index := closing - 1
 	while index >= 0:
-		if source[index] == quote and (index == 0 or source[index - 1] != "\\\\"):
+		if source[index] == quote and (index == 0 or source[index - 1] != "\\"):
 			return index
 		index -= 1
 	return -1
@@ -193,7 +193,7 @@ static func _read_string_literal_end(source: String, start: int) -> int:
 		var character := source[index]
 		if escaped:
 			escaped = false
-		elif character == "\\\\":
+		elif character == "\\":
 			escaped = true
 		elif character == quote:
 			return index + 1
@@ -241,18 +241,18 @@ static func _find_matching_closing(source: String, opening: int) -> int:
 	while index < source.length():
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 		elif not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
 		elif character == "#":
 			in_comment = true
-		elif character in ["\\\"", "'"]:
+		elif character in ["\"", "'"]:
 			quote = character
 		elif character == "(":
 			depth += 1
@@ -275,20 +275,20 @@ static func _split_arguments(source: String, start: int, end: int) -> Array:
 	for index in range(start, end):
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
 			continue
 		if character == "#":
 			in_comment = true
-		elif character in ["\\\"", "'"]:
+		elif character in ["\"", "'"]:
 			quote = character
 		elif character == "(":
 			round_depth += 1
@@ -317,9 +317,9 @@ static func _without_strings_and_comments(source: String) -> String:
 	for index in range(source.length()):
 		var character := source[index]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
-				output += "\\n"
+				output += "\n"
 			else:
 				output += " "
 			continue
@@ -327,7 +327,7 @@ static func _without_strings_and_comments(source: String) -> String:
 			output += " "
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
