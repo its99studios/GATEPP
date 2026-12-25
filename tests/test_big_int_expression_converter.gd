@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var source := "var a: BigInt = 10n\nvar b: BigInt = 3n\nvar c = a + b"
 	var expected := "var a: BigInt = 10n\nvar b: BigInt = 3n\nvar c = BigInt.add(a, b)"
 	var failures := int(not _expect("BigInt addition", source, expected))
@@ -232,10 +232,10 @@ func _run() -> void:
 		"class Stats:\n\tvar values: Array[BigInt]\nclass Player:\n\tvar stats: Stats\nvar player: Player\nvar value\nvalue = player.stats.values[0]\nvar result = BigInt.add(value, 1)"))
 	if failures == 0:
 		print("GATE++ BigInt expressions: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ BigInt expressions: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _expect(test_name: String, source: String, expected: String) -> bool:
