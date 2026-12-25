@@ -7,6 +7,7 @@ const GROUP_NAME: StringName = &"gatepp_benchmark_group"
 
 @onready var _results: RichTextLabel = %Results
 @onready var _run_button: Button = %RunButton
+@onready var _copy_button: Button = %CopyButton
 
 var _target: Node = Node.new()
 var _comparison_sink: bool = false
@@ -17,6 +18,7 @@ var _is_running: bool = false
 func _ready() -> void:
 	_target.add_to_group(GROUP_NAME)
 	_run_button.pressed.connect(_run_benchmark)
+	_copy_button.pressed.connect(_copy_results)
 	call_deferred("_run_benchmark")
 
 
@@ -29,6 +31,7 @@ func _run_benchmark() -> void:
 		return
 	_is_running = true
 	_run_button.disabled = true
+	_copy_button.disabled = true
 	_results.text = "Warming up and measuring…"
 	await get_tree().process_frame
 
@@ -61,7 +64,15 @@ func _run_benchmark() -> void:
 		api_string_name
 	)
 	_run_button.disabled = false
+	_copy_button.disabled = false
 	_is_running = false
+
+
+func _copy_results() -> void:
+	DisplayServer.clipboard_set(_results.text)
+	_copy_button.text = "Copied!"
+	await get_tree().create_timer(1.5).timeout
+	_copy_button.text = "Copy Results"
 
 
 func _run_comparison_string(iterations: int) -> int:
