@@ -70,6 +70,11 @@ func _run() -> void:
 		"class Stats:\n\tvar x: float\nvar stats: Stats\nvar result = stats.x / 2"
 	))
 	failures += int(not _expect(
+		"exponentiation precedence is preserved",
+		"var x: float\nvar result = x / 2 ** 2",
+		"var x: float\nvar result = x / 2 ** 2"
+	))
+	failures += int(not _expect(
 		"decimal divisor remains unchanged",
 		"var x: float\nvar result = x / 2.0",
 		"var x: float\nvar result = x / 2.0"
