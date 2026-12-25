@@ -78,7 +78,7 @@ static func _without_strings_and_comments(source: String) -> String:
 			output += " "
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
@@ -86,13 +86,12 @@ static func _without_strings_and_comments(source: String) -> String:
 		if character == "#":
 			in_comment = true
 			output += " "
-		elif character in ["\\\"", "'"]:
+		elif character == "\"" or character == "'":
 			quote = character
 			output += " "
 		else:
 			output += character
 	return output
-
 
 static func _is_identifier_character(character: String) -> bool:
 	return not character.is_empty() and (
