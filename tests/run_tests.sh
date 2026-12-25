@@ -190,7 +190,7 @@ printf '\nPassed: %d | Failed: %d | Stopped: %d\n' "$passed" "$failed" "$stopped
 
 if [[ "${GATEPP_PROFILE:-0}" == "1" ]]; then
 	printf '\n=== Suite timings (slowest first) ===\n'
-	awk -F'|' '$1 == "TIME" { printf "%10.2f ms  %s\\n", $3 / 1000, $2 }' "$RESULTS" | sort -nr
+	awk -F'|' '$1 == "TIME" { printf "%10.2f ms  %s\n", $3 / 1000, $2 }' "$RESULTS" | sort -nr
 fi
 
 if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
