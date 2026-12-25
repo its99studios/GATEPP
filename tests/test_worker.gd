@@ -1,0 +1,37 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	var suite_paths := OS.get_cmdline_user_args()
+	if suite_paths.is_empty():
+		push_error("GATE++ test worker: no suite paths were provided.")
+		quit(2)
+		return
+
+	for suite_path in suite_paths:
+		var resource_path := "res://tests/" + suite_path
+		print("\n=== START ", suite_path, " ===")
+		var suite_script: Script = load(resource_path)
+		if suite_script == null:
+			push_error("GATE++ test worker: could not load %s." % resource_path)
+			failures += 1
+			break
+
+		var suite: Variant = suite_script.new()
+		if not suite is RefCounted or not suite.has_method("run"):
+			push_error("GATE++ test worker: %s does not implement run()." % suite_path)
+			failures += 1
+			break
+
+		var status := int(suite.run())
+		print("=== ", status == 0 ? "PASS " : "FAIL ", suite_path, " (", status, ") ===")
+		suite = null
+		if status != 0:
+			failures += 1
+			break
+
+	quit(1 if failures > 0 else 0)
