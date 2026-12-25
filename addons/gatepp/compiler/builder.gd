@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "11"
+const BUILD_PIPELINE_VERSION := "12"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
@@ -28,6 +28,7 @@ const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_li
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
 const PowerOperatorConverter := preload("res://addons/gatepp/compiler/power_operator_converter.gd")
+const FloatDivisionConverter := preload("res://addons/gatepp/compiler/float_division_converter.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
@@ -409,6 +410,7 @@ static func build_file(
 		return ERR_PARSE_ERROR
 
 	source = PowerOperatorConverter.convert(source)
+	source = FloatDivisionConverter.convert(source)
 	source = BigIntExpressionConverter.convert(source)
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	line_origins = _remap_line_origins(source, bigint_output, line_origins)
