@@ -177,7 +177,9 @@ run_persistent_batch() {
 
 # Initial persistent-worker suites. Their RefCounted run() interface allows
 # multiple suites to execute in one Godot process.
-run_persistent_batch "Persistent compiler unit tests" \\
+run_persistent_batch "Persistent compiler unit tests" \
+	"test_access_modifier_converter.gd" \
+	"test_string_name_converter.gd" \
 	"test_power_operator_converter.gd"
 
 # Pure converter/unit suites: these operate on in-memory source and are safe
@@ -197,12 +199,10 @@ run_batch "$JOBS" "Compiler unit tests" \
 	"test_tick_cycle_api_converter.gd" \
 	"test_tick_cycle_declaration_parser.gd" \
 	"test_explicit_converter.gd" \
-	"test_access_modifier_converter.gd" \
 	"test_autoinit_converter.gd" \
 	"test_export_stats_converter.gd" \
 	"test_block_converter.gd" \
 	"test_strict_equality_converter.gd" \
-	"test_string_name_converter.gd" \
 	"test_big_int.gd" \
 	"test_big_int_literal_converter.gd" \
 	"test_big_int_expression_converter.gd" \
