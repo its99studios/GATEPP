@@ -69,7 +69,8 @@ static func convert(source: String) -> Dictionary:
 			if separator == ";":
 				edits.append({
 					"position": absolute_open + 1 + finish,
-					"text": ","
+					"text": ",",
+					"replace": true
 				})
 				grouping_requested = true
 			elif separator == ",":
@@ -93,7 +94,11 @@ static func convert(source: String) -> Dictionary:
 	)
 	var output := source
 	for edit in edits:
-		output = output.insert(int(edit.position), String(edit.text))
+		var position := int(edit.position)
+		if bool(edit.get("replace", false)):
+			output = output.substr(0, position) + String(edit.text) + output.substr(position + 1)
+		else:
+			output = output.insert(position, String(edit.text))
 	return {"success": true, "output": output}
 
 
