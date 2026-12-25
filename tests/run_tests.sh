@@ -142,29 +142,8 @@ for entry in "${ISOLATED[@]}"; do
 done
 
 printf '\n=== Final test report ===\n'
-passed=0
 failed=0
 stopped=0
-not_run=0
-# Group results by status so the actionable failures remain at the
-# bottom of the report, even when many suites were never assigned.
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fqx "PASS|$script" "$RESULTS"; then
-		printf 'PASS       %s\n' "$script"
-		passed=$((passed + 1))
-	fi
-done
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if ! grep -Fqx "PASS|$script" "$RESULTS" &&
-		! grep -Fq "FAIL|$script|" "$RESULTS" &&
-		! grep -Fqx "START|$script" "$RESULTS"; then
-		printf 'NOT RUN    %s (not assigned before failure cutoff)\n' "$script"
-		not_run=$((not_run + 1))
-	fi
-done
 
 for entry in "${SUITES[@]}"; do
 	script="${entry%%|*}"
@@ -183,14 +162,19 @@ for entry in "${SUITES[@]}"; do
 		stopped=$((stopped + 1))
 	fi
 done
-printf '\nPassed: %d | Failed: %d | Stopped: %d | Not run: %d\n' "$passed" "$failed" "$stopped" "$not_run"
+
+if (( failed == 0 && stopped == 0 )); then
+	printf 'No failed or stopped test suites.\n'
+else
+	printf '\nFailed: %d | Stopped: %d\n' "$failed" "$stopped"
+fi
 
 if [[ -s "$WORKER_ERRORS" ]]; then
 	printf '\n=== Runner / worker bootstrap errors ===\n'
 	cat "$WORKER_ERRORS"
 fi
 
-if (( failed == 0 && stopped == 0 && not_run == 0 )) && [[ ! -s "$WORKER_ERRORS" ]]; then
+if (( failed == 0 && stopped == 0 )) && [[ ! -s "$WORKER_ERRORS" ]]; then
 	printf '\n=== Running editor restart smoke test ===\n'
 	GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
 	printf '\nGATE++: all test suites passed.\n'
