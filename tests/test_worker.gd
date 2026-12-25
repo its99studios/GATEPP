@@ -39,7 +39,10 @@ func _run() -> void:
 		var test_argument: String = parts[1] if parts.size() > 1 else ""
 		_record("START|" + suite_path)
 
+		var started_at := Time.get_ticks_usec()
 		var status := _execute_suite(suite_path, test_argument)
+		if OS.get_environment("GATEPP_PROFILE") == "1":
+			_record("TIME|%s|%d" % [suite_path, Time.get_ticks_usec() - started_at])
 		if status == 0:
 			_record("PASS|" + suite_path)
 		else:
