@@ -10,7 +10,7 @@ const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd"
 
 const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
-	{"label": "@explicit", "detail": "Require explicit variable types"},
+	{"label": "@explicit", "detail": "Require explicit variable, parameter, and return types"},
 	{"label": "@autoinit", "detail": "Generate an initializer"},
 	{"label": "@tick_cycle", "detail": "Declare a custom tick cycle"},
 	{"label": "@export_stats", "detail": "Declare exported stats"}
