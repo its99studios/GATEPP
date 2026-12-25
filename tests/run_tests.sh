@@ -138,20 +138,41 @@ passed=0
 failed=0
 stopped=0
 not_run=0
+# Group results by status so the actionable failures remain at the
+# bottom of the report, even when many suites were never assigned.
 for entry in "${SUITES[@]}"; do
 	script="${entry%%|*}"
 	if grep -Fqx "PASS|$script" "$RESULTS"; then
 		printf 'PASS       %s\n' "$script"
 		passed=$((passed + 1))
-	elif grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'FAIL       %s\n' "$script"
-		failed=$((failed + 1))
-	elif grep -Fqx "START|$script" "$RESULTS"; then
-		printf 'STOPPED    %s (started but did not report completion)\n' "$script"
-		stopped=$((stopped + 1))
-	else
+	fi
+done
+
+for entry in "${SUITES[@]}"; do
+	script="${entry%%|*}"
+	if ! grep -Fqx "PASS|$script" "$RESULTS" &&
+		! grep -Fq "FAIL|$script|" "$RESULTS" &&
+		! grep -Fqx "START|$script" "$RESULTS"; then
 		printf 'NOT RUN    %s (not assigned before failure cutoff)\n' "$script"
 		not_run=$((not_run + 1))
+	fi
+done
+
+for entry in "${SUITES[@]}"; do
+	script="${entry%%|*}"
+	if grep -Fq "FAIL|$script|" "$RESULTS"; then
+		printf 'FAIL       %s\n' "$script"
+		failed=$((failed + 1))
+	fi
+done
+
+for entry in "${SUITES[@]}"; do
+	script="${entry%%|*}"
+	if grep -Fqx "START|$script" "$RESULTS" &&
+		! grep -Fqx "PASS|$script" "$RESULTS" &&
+		! grep -Fq "FAIL|$script|" "$RESULTS"; then
+		printf 'STOPPED    %s (started but did not report completion)\n' "$script"
+		stopped=$((stopped + 1))
 	fi
 done
 printf '\nPassed: %d | Failed: %d | Stopped: %d | Not run: %d\n' "$passed" "$failed" "$stopped" "$not_run"
