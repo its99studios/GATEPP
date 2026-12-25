@@ -242,20 +242,76 @@ A function named `_on_[cycle_name]()` runs when the corresponding tick signal is
 
 ### Explicit Declaration
 
-The `@explicit` annotation requires variables in the file to have explicit types.
+Use `@explicit` to require explicit type declarations. The annotation accepts two optional modes: `var` and `func`.
+
+| Annotation | Behavior |
+|---|---|
+| `@explicit` | Requires explicit types for variable declarations. This is the default mode. |
+| `@explicit(var)` | Requires explicit types for variable declarations. |
+| `@explicit(func)` | Requires explicit types for every function parameter and return type. |
+| `@explicit(var, func)` | Enables both variable and function type checking. |
+
+#### Variable mode
+
+The default `@explicit` mode, or the explicit `var` mode, requires every variable declaration to specify its type.
 
 ```gdscript
 @explicit
+# Equivalent: @explicit(var)
 
 var health: int
 var name: String = "Player"
 bool is_dead = false
 
-# Invalid in an @explicit file:
+# Invalid:
 var age := 100
 var time = 3.0
 let score = 10
 ```
+
+#### Function mode
+
+The `func` mode requires every function parameter and the function's return type to be explicitly typed. This applies to both standard GDScript return annotations and GATE++ return-type-first declarations.
+
+```gdscript
+@explicit(func)
+
+func take_damage(amount: int, bonus: int) -> void:
+    health -= amount + bonus
+
+# GATE++ return-type-first syntax:
+func void heal(amount: int):
+    health += amount
+```
+
+Missing parameter or return types are invalid:
+
+```gdscript
+@explicit(func)
+
+# Invalid: amount has no type.
+func take_damage(amount) -> void:
+    pass
+
+# Invalid: the function has no return type.
+func heal(amount: int):
+    pass
+```
+
+#### Combining modes
+
+Pass both modes to require explicit types for variables, parameters, and return values:
+
+```gdscript
+@explicit(var, func)
+
+var health: int = 100
+
+func void take_damage(amount: int):
+    health -= amount
+```
+
+The annotation applies to the entire source file. Unknown modes and an empty mode list, such as `@explicit()`, are invalid.
 
 ### Automatic `_init()` Generation
 
