@@ -42,7 +42,6 @@ func _run() -> void:
 		var status := _execute_suite(suite_path, test_argument)
 		if status == 0:
 			_record("PASS|" + suite_path)
-			print("=== PASS ", suite_path, " ===")
 		else:
 			_record("FAIL|" + suite_path + "|" + str(status))
 			_local_failures += 1
@@ -115,12 +114,13 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 	var output: Array = []
 	var exit_code := OS.execute(_godot_bin, arguments, output, true)
 	for line in output:
-		print(line)
-	for line in output:
 		var output_line := String(line)
 		if output_line.contains("Stack overflow") or output_line.contains("Stack underflow"):
 			push_error("GATE++ worker: stack error detected in %s." % suite_path)
 			return 1
+	if exit_code != 0:
+		for line in output:
+			print(line)
 	return exit_code
 
 
