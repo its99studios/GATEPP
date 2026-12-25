@@ -474,12 +474,50 @@ run_persistent_batch() {
 	fi
 }
 
-# Initial persistent-worker suites. Their RefCounted run() interface allows
-# multiple suites to execute in one Godot process.
-run_persistent_batch "Persistent compiler unit tests" \
-	"test_access_modifier_converter.gd" \
-	"test_string_name_converter.gd" \
-	"test_power_operator_converter.gd"
+# Route suites according to their own GATEPP_REUSE_ENGINE declaration.
+# Reuse-enabled suites run through persistent workers; all others retain the
+# fresh-process runner. Isolated suites are always dispatched alone.
+run_suites() {
+	local batch_name="$1"
+	shift
+	local -a reuse_entries=() fresh_entries=()
+
+	flush_reuse() {
+		if (( ${#reuse_entries[@]} > 0 )); then
+			run_persistent_batch "$batch_name (reused engine)" "${reuse_entries[@]}"
+			reuse_entries=()
+		fi
+	}
+
+	flush_fresh() {
+		if (( ${#fresh_entries[@]} > 0 )); then
+			run_batch "$batch_name (fresh engines)" "${fresh_entries[@]}"
+			fresh_entries=()
+		fi
+	}
+
+	for entry in "$@"; do
+		local test_script="${entry%%|*}"
+		if suite_is_isolated "$test_script"; then
+			flush_reuse
+			flush_fresh
+			if suite_reuses_engine "$test_script"; then
+				run_persistent_batch "$batch_name (isolated reused engine)" "$entry"
+			else
+				run_batch "$batch_name (isolated fresh engine)" "$entry"
+			fi
+		elif suite_reuses_engine "$test_script"; then
+			flush_fresh
+			reuse_entries+=( "$entry" )
+		else
+			flush_reuse
+			fresh_entries+=( "$entry" )
+		fi
+	done
+
+	flush_reuse
+	flush_fresh
+}
 
 # Pure converter/unit suites: these operate on in-memory source and are safe
 # to run concurrently in separate Godot processes.
@@ -697,12 +735,50 @@ run_persistent_batch() {
 	fi
 }
 
-# Initial persistent-worker suites. Their RefCounted run() interface allows
-# multiple suites to execute in one Godot process.
-run_persistent_batch "Persistent compiler unit tests" \
-	"test_access_modifier_converter.gd" \
-	"test_string_name_converter.gd" \
-	"test_power_operator_converter.gd"
+# Route suites according to their own GATEPP_REUSE_ENGINE declaration.
+# Reuse-enabled suites run through persistent workers; all others retain the
+# fresh-process runner. Isolated suites are always dispatched alone.
+run_suites() {
+	local batch_name="$1"
+	shift
+	local -a reuse_entries=() fresh_entries=()
+
+	flush_reuse() {
+		if (( ${#reuse_entries[@]} > 0 )); then
+			run_persistent_batch "$batch_name (reused engine)" "${reuse_entries[@]}"
+			reuse_entries=()
+		fi
+	}
+
+	flush_fresh() {
+		if (( ${#fresh_entries[@]} > 0 )); then
+			run_batch "$batch_name (fresh engines)" "${fresh_entries[@]}"
+			fresh_entries=()
+		fi
+	}
+
+	for entry in "$@"; do
+		local test_script="${entry%%|*}"
+		if suite_is_isolated "$test_script"; then
+			flush_reuse
+			flush_fresh
+			if suite_reuses_engine "$test_script"; then
+				run_persistent_batch "$batch_name (isolated reused engine)" "$entry"
+			else
+				run_batch "$batch_name (isolated fresh engine)" "$entry"
+			fi
+		elif suite_reuses_engine "$test_script"; then
+			flush_fresh
+			reuse_entries+=( "$entry" )
+		else
+			flush_reuse
+			fresh_entries+=( "$entry" )
+		fi
+	done
+
+	flush_reuse
+	flush_fresh
+}
 
 # Pure converter/unit suites: these operate on in-memory source and are safe
 # to run concurrently in separate Godot processes.
