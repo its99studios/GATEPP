@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
@@ -25,10 +25,10 @@ func _run() -> void:
 
 	if failures == 0:
 		print("GATE++ diagnostics: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ diagnostics: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_explicit_diagnostic() -> bool:
