@@ -48,3 +48,9 @@ text = "Preparing benchmark…"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Run Again"
+
+[node name="CopyButton" type="Button" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy Results"
+disabled = true
