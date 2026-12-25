@@ -150,7 +150,9 @@ run_batch() {
 		while (( finished < active_count )); do
 			for (( i=0; i<active_count; i++ )); do
 				(( completed[i] == 0 )) || continue
-				if ! kill -0 "${pids[i]}" 2>/dev/null; then
+				local process_state
+				process_state="$(ps -o stat= -p "${pids[i]}" 2>/dev/null || true)"
+				if [[ -z "$process_state" || "$process_state" == Z* ]] || ! kill -0 "${pids[i]}" 2>/dev/null; then
 					local status=0
 					wait "${pids[i]}" || status=$?
 					completed[i]=1
