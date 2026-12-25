@@ -1,6 +1,7 @@
 extends RefCounted
 
 const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const Converter := preload("res://addons/gatepp/compiler/string_name_converter.gd")
 
