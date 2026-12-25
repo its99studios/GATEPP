@@ -1,4 +1,4 @@
-extends SceneTree
+extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 
@@ -11,7 +11,7 @@ func _run() -> void:
 	var actual := Converter.convert(source)
 	if actual == expected:
 		print("GATE++ inferred variable declarations: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("Expected:\n%s\nActual:\n%s" % [expected, actual])
-		quit(1)
+		return 1
