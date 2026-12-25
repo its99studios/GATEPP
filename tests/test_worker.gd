@@ -66,7 +66,8 @@ func _claim_next() -> String:
 		_release_lock()
 		return ""
 
-	var entry: String = lines.pop_front()
+	var entry: String = String(lines[0])
+	lines.remove_at(0)
 	var temp_path := _queue_path + ".tmp"
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -115,9 +116,11 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 	var exit_code := OS.execute(_godot_bin, arguments, output, true)
 	for line in output:
 		print(line)
-	if output.any(func(line: Variant) -> bool: return String(line).contains("Stack overflow") or String(line).contains("Stack underflow")):
-		push_error("GATE++ worker: stack error detected in %s." % suite_path)
-		return 1
+	for line in output:
+		var output_line := String(line)
+		if output_line.contains("Stack overflow") or output_line.contains("Stack underflow"):
+			push_error("GATE++ worker: stack error detected in %s." % suite_path)
+			return 1
 	return exit_code
 
 
