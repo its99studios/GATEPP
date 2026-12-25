@@ -100,7 +100,7 @@ run_batch() {
 			printf '%s\t%s\n' "$estimate" "$entry" >> "$sort_file"
 		done
 		local tab
-		tab="$(printf '\\t')"
+		tab="$(printf '%b' '\011')"
 		while IFS= read -r sorted_line; do
 			entry="${sorted_line#*"$tab"}"
 			[[ -n "$entry" ]] && pending+=( "$entry" )
