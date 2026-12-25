@@ -109,11 +109,15 @@ enqueue() {
 	done
 }
 
+WORKER_RUN=0
+FAILED_WORKER_LOGS=()
+
 run_workers() {
 	local count="$1"
 	local -a pids=() logs=()
+	WORKER_RUN=$((WORKER_RUN + 1))
 	for (( i=0; i<count; i++ )); do
-		local log="$STATE_DIR/worker_$i.log"
+		local log="$STATE_DIR/worker_${WORKER_RUN}_$i.log"
 		: > "$log"
 		"$GODOT_BIN" --headless --path "$ROOT_DIR" --script res://tests/test_worker.gd -- "$QUEUE" "$STATE_DIR" "$ROOT_DIR" "$GODOT_BIN" >"$log" 2>&1 &
 		pids+=( "$!" )
@@ -123,9 +127,10 @@ run_workers() {
 	for (( i=0; i<${#pids[@]}; i++ )); do
 		local status=0
 		wait "${pids[i]}" || status=$?
-		if (( status != 0 )); then worker_failed=1; fi
-		printf '\n--- Worker %d (exit %d) ---\n' "$((i + 1))" "$status"
-		cat "${logs[i]}"
+		if (( status != 0 )); then
+			worker_failed=1
+			FAILED_WORKER_LOGS+=( "${logs[i]}" )
+		fi
 		if grep -Eq 'Failed to load script "res://tests/test_worker.gd"|Parse Error.*test_worker.gd' "${logs[i]}"; then
 			{
 				printf '\n--- Worker %d bootstrap error ---\n' "$((i + 1))"
@@ -137,8 +142,10 @@ run_workers() {
 }
 
 printf 'GATE++ test runner: %s concurrent worker(s), stopping new assignments after %d failed suites.\n' "$JOBS" "$FAILURE_LIMIT"
-enqueue "${PARALLEL[@]}"
-run_workers "$JOBS" || true
+if (( ${#PARALLEL[@]} > 0 )); then
+	enqueue "${PARALLEL[@]}"
+	run_workers "$JOBS" || true
+fi
 
 # Single-worker suites run after parallel work, using one worker process.
 # They do not require isolation and may reuse that worker's engine.
@@ -157,31 +164,35 @@ for entry in "${ISOLATED[@]}"; do
 done
 
 printf '\n=== Final test report ===\n'
+passed=0
 failed=0
 stopped=0
+started_stopped=0
 
 for entry in "${SUITES[@]}"; do
 	script="${entry%%|*}"
-	if grep -Fq "FAIL|$script|" "$RESULTS"; then
+	if grep -Fqx "PASS|$script" "$RESULTS"; then
+		passed=$((passed + 1))
+	elif grep -Fq "FAIL|$script|" "$RESULTS"; then
 		printf 'FAIL       %s\n' "$script"
 		failed=$((failed + 1))
-	fi
-done
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fqx "START|$script" "$RESULTS" &&
-		! grep -Fqx "PASS|$script" "$RESULTS" &&
-		! grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'STOPPED    %s (started but did not report completion)\n' "$script"
+	else
 		stopped=$((stopped + 1))
+		if grep -Fqx "START|$script" "$RESULTS"; then
+			printf 'STOPPED    %s (started but did not report completion)\n' "$script"
+			started_stopped=$((started_stopped + 1))
+		fi
 	fi
 done
 
-if (( failed == 0 && stopped == 0 )); then
-	printf 'No failed or stopped test suites.\n'
-else
-	printf '\nFailed: %d | Stopped: %d\n' "$failed" "$stopped"
+printf '\nPassed: %d | Failed: %d | Stopped: %d\n' "$passed" "$failed" "$stopped"
+
+if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
+	printf '\n=== Failure details ===\n'
+	for log in "${FAILED_WORKER_LOGS[@]}"; do
+		printf '\n--- %s ---\n' "${log##*/}"
+		sed -E '/^PASS:/d; /^=== PASS /d; /all tests passed\.$/d' "$log"
+	done
 fi
 
 if [[ -s "$WORKER_ERRORS" ]]; then
