@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GATEPP_TEST_MODE := "isolated"
+
 const Server := preload("res://addons/gatepp/editor/lsp_server.gd")
 
 func _initialize() -> void:
