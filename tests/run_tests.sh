@@ -3,6 +3,24 @@ set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
+DEFAULT_JOBS=4
+
+usage() {
+	printf 'Usage: GODOT_BIN=godot-mono bash tests/run_tests.sh [jobs]\n' >&2
+	printf '       jobs must be a positive integer (default: %s).\n' "$DEFAULT_JOBS" >&2
+}
+
+if (( $# > 1 )); then
+	usage
+	exit 2
+fi
+
+JOBS="${1:-$DEFAULT_JOBS}"
+if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+	printf 'GATE++ tests: invalid job count: %s\n' "$JOBS" >&2
+	usage
+	exit 2
+fi
 
 if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
 	printf 'GATE++ tests: Godot executable not found: %s\n' "$GODOT_BIN" >&2
@@ -10,24 +28,22 @@ if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
 	exit 127
 fi
 
-run_test() {
+# Every suite runs in its own Godot process. The monitor preserves the existing
+# stack-overflow safeguard without allowing one failed suite to hide other
+# failures in the same batch.
+run_one() {
 	local test_script="$1"
-	shift
-	printf '\n=== Running %s ===\n' "$test_script"
-	local log_file
-	log_file="$(mktemp)"
-	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script" -- "$@" >"$log_file" 2>&1 &
+	local log_file="$2"
+	shift 2
+
+	"$GODOT_BIN" --headless --path "$ROOT_DIR" --script "res://tests/$test_script" -- "$@" >>"$log_file" 2>&1 &
 	local godot_pid=$!
 
-	# Godot can flood the terminal after a GDScript stack failure. Watch its
-	# output and terminate the test process on the first overflow/underflow.
 	while kill -0 "$godot_pid" 2>/dev/null; do
 		if grep -Eq 'Stack overflow|Stack underflow' "$log_file"; then
 			kill -TERM "$godot_pid" 2>/dev/null || true
 			wait "$godot_pid" 2>/dev/null || true
-			cat "$log_file"
-			rm -f "$log_file"
-			printf '\nGATE++ tests: stopped %s after the first stack error.\n' "$test_script" >&2
+			printf '\nGATE++ tests: stopped %s after the first stack error.\n' "$test_script" >>"$log_file"
 			return 1
 		fi
 		sleep 0.05
@@ -35,56 +51,133 @@ run_test() {
 
 	local status=0
 	wait "$godot_pid" || status=$?
-	cat "$log_file"
-	rm -f "$log_file"
 	return "$status"
 }
 
-run_test "test_function_converter.gd"
-run_test "test_incomplete_function_converter.gd"
-run_test "test_parameter_type_grouping.gd"
-run_test "test_inferred_variable_converter.gd"
-run_test "test_vector_shorthands.gd"
-run_test "test_node_reference_shorthand.gd"
-run_test "test_grouped_variable_converter.gd"
-run_test "test_function_specific_constant_converter.gd"
-run_test "test_door_header_processor.gd"
-run_test "test_uid_literal_converter.gd"
-run_test "test_tick_function_converter.gd"
-run_test "test_tick_scheduler.gd"
-run_test "test_tick_cycle_api_converter.gd"
-run_test "test_tick_cycle_registry.gd"
-run_test "test_tick_cycle_declaration_parser.gd"
-run_test "test_incomplete_function_build.gd"
-run_test "test_explicit_converter.gd"
-run_test "test_access_modifier_converter.gd"
-run_test "test_autoinit_converter.gd"
-run_test "test_export_stats_converter.gd"
-run_test "test_block_converter.gd"
-run_test "test_strict_equality_converter.gd"
-run_test "test_string_name_converter.gd"
-run_test "test_power_operator_converter.gd"
-run_test "test_big_int.gd"
-run_test "test_big_int_literal_converter.gd"
-run_test "test_big_int_expression_converter.gd"
-run_test "test_big_int_integration.gd"
-run_test "test_multi_value_dictionary_converter.gd"
-run_test "test_builder.gd"
-run_test "test_error_annotations.gd"
-run_test "test_resource_loader.gd" "disabled_load"
-run_test "test_editor_integration.gd"
+# Arguments after the label are suite entries. Each entry is a script name,
+# optionally followed by | and its single test argument.
+run_batch() {
+	local batch_jobs="$1"
+	local batch_name="$2"
+	shift 2
+	local -a entries=( "$@" )
+	local start=0
+	local batch_failed=0
 
-# Language-server protocol, document lifecycle, diagnostics and @multi overlays.
-run_test "test_lsp_documents.gd"
-run_test "test_diagnostics.gd"
-run_test "test_lsp_protocol.gd"
-run_test "test_lsp_native_documentation.gd"
-run_test "test_lsp_server.gd"
-run_test "test_lsp_multi_overlays.gd"
-run_test "test_lsp_features.gd"
-run_test "test_lsp_symbol_index.gd"
-run_test "test_feature_defaults.gd"
-run_test "test_feature_compilation.gd"
+	while (( start < ${#entries[@]} )); do
+		local -a pids=()
+		local -a names=()
+		local -a logs=()
+		local end=$(( start + batch_jobs ))
+		if (( end > ${#entries[@]} )); then
+			end=${#entries[@]}
+		fi
+
+		printf '\n=== %s: launching %d Godot instance(s) (limit %s) ===\n' "$batch_name" "$(( end - start ))" "$batch_jobs"
+
+		for (( i=start; i<end; i++ )); do
+			local entry="${entries[i]}"
+			local test_script="${entry%%|*}"
+			local test_argument=""
+			if [[ "$entry" == *'|'* ]]; then
+				test_argument="${entry#*|}"
+			fi
+			local log_file
+			log_file="$(mktemp)"
+			local -a test_args=()
+			if [[ -n "$test_argument" ]]; then
+				test_args=( "$test_argument" )
+			fi
+
+			printf '  START %s\n' "$test_script"
+			run_one "$test_script" "$log_file" "${test_args[@]}" &
+			pids+=( "$!" )
+			names+=( "$test_script" )
+			logs+=( "$log_file" )
+		done
+
+		# Wait for every suite in this wave before deciding whether to continue.
+		local wave_failed=0
+		for (( i=0; i<${#pids[@]}; i++ )); do
+			local status=0
+			wait "${pids[i]}" || status=$?
+			printf '\n--- %s (%s) ---\n' "${names[i]}" "$([[ $status -eq 0 ]] && printf 'PASS' || printf 'FAIL')"
+			cat "${logs[i]}"
+			rm -f "${logs[i]}"
+			if (( status != 0 )); then
+				wave_failed=1
+				batch_failed=1
+			fi
+		done
+
+		if (( wave_failed != 0 )); then
+			printf '\nGATE++ tests: stopping after failures in %s.\n' "$batch_name" >&2
+			return 1
+		fi
+		start=$end
+	done
+
+	return "$batch_failed"
+}
+
+printf 'GATE++ test runner: %s concurrent job(s) maximum.\n' "$JOBS"
+
+# Pure converter/unit suites: these operate on in-memory source and are safe
+# to run concurrently in separate Godot processes.
+run_batch "$JOBS" "Compiler unit tests" \
+	"test_function_converter.gd" \
+	"test_incomplete_function_converter.gd" \
+	"test_parameter_type_grouping.gd" \
+	"test_inferred_variable_converter.gd" \
+	"test_vector_shorthands.gd" \
+	"test_node_reference_shorthand.gd" \
+	"test_grouped_variable_converter.gd" \
+	"test_function_specific_constant_converter.gd" \
+	"test_door_header_processor.gd" \
+	"test_uid_literal_converter.gd" \
+	"test_tick_function_converter.gd" \
+	"test_tick_cycle_api_converter.gd" \
+	"test_tick_cycle_declaration_parser.gd" \
+	"test_explicit_converter.gd" \
+	"test_access_modifier_converter.gd" \
+	"test_autoinit_converter.gd" \
+	"test_export_stats_converter.gd" \
+	"test_block_converter.gd" \
+	"test_strict_equality_converter.gd" \
+	"test_string_name_converter.gd" \
+	"test_power_operator_converter.gd" \
+	"test_big_int.gd" \
+	"test_big_int_literal_converter.gd" \
+	"test_big_int_expression_converter.gd" \
+	"test_multi_value_dictionary_converter.gd" \
+	"test_error_annotations.gd"
+
+# These suites touch shared project/user:// files or exercise integration
+# behavior, so they still get fresh Godot instances but run one at a time.
+run_batch 1 "Stateful compiler and builder tests" \
+	"test_tick_scheduler.gd" \
+	"test_tick_cycle_registry.gd" \
+	"test_incomplete_function_build.gd" \
+	"test_big_int_integration.gd" \
+	"test_builder.gd"
+
+run_batch 1 "Resource and editor integration tests" \
+	"test_resource_loader.gd|disabled_load" \
+	"test_editor_integration.gd"
+
+# LSP suites are isolated as well. Keep them serial until their fixture and
+# port usage has been explicitly proven safe for parallel execution.
+run_batch 1 "Language-server tests" \
+	"test_lsp_documents.gd" \
+	"test_diagnostics.gd" \
+	"test_lsp_protocol.gd" \
+	"test_lsp_native_documentation.gd" \
+	"test_lsp_server.gd" \
+	"test_lsp_multi_overlays.gd" \
+	"test_lsp_features.gd" \
+	"test_lsp_symbol_index.gd" \
+	"test_feature_defaults.gd" \
+	"test_feature_compilation.gd"
 
 printf '\n=== Running editor restart smoke test ===\n'
 GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
