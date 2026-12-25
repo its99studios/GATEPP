@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GATEPP_TEST_MODE := "isolated"
+
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const TEST_ROOT := "user://gatepp_builder_tests"
