@@ -11,6 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_explicit_completion_and_hover())
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
 	failures += int(not _test_modifier_hover())
@@ -38,6 +39,25 @@ func _test_annotation_completion() -> bool:
 		and "@autoinit" in labels
 		and "@tick_cycle" in labels
 		and "@export_stats" in labels
+	)
+
+
+func _test_explicit_completion_and_hover() -> bool:
+	var items := Features.completion("@", {"line": 0, "character": 1}, Positions.UTF16)
+	var detail := ""
+	for item in items:
+		if String(item.get("label", "")) == "@explicit":
+			detail = String(item.get("detail", ""))
+	var result: Variant = Features.hover("@explicit(var, func)", {"line": 0, "character": 2}, Positions.UTF16)
+	var documentation := String(result.get("contents", {}).get("value", "")) if result is Dictionary else ""
+	return _report(
+		"documents all @explicit modes in completion and hover",
+		detail.contains("variable, parameter, and return types")
+		and documentation.contains("`@explicit(var)`")
+		and documentation.contains("`@explicit(func)`")
+		and documentation.contains("`@explicit(var, func)`")
+		and documentation.contains("Every parameter and the return type")
+		and documentation.contains("return-type-first syntax")
 	)
 
 
