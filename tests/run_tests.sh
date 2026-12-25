@@ -180,7 +180,7 @@ run_persistent_batch() {
 	if (( worker_count > ${#entries[@]} )); then
 		worker_count=${#entries[@]}
 	fi
-		local -a lanes=()
+	local -a lanes=()
 	for (( i=0; i<worker_count; i++ )); do lanes[i]=""; done
 	for (( i=0; i<${#entries[@]}; i++ )); do
 		local lane=$(( i % worker_count ))
@@ -247,8 +247,8 @@ run_batch "Compiler unit tests" \
 	"test_multi_value_dictionary_converter.gd" \
 	"test_error_annotations.gd"
 
-# These suites touch shared project/user:// files or exercise integration
-# behavior, so they still get fresh Godot instances but run one at a time.
+# These integration suites run in separate Godot processes. Suites that mutate
+# shared project fixtures declare GATEPP_TEST_MODE = "isolated" themselves.
 run_batch "Stateful compiler and builder tests" \
 	"test_tick_scheduler.gd" \
 	"test_tick_cycle_registry.gd" \
@@ -260,8 +260,8 @@ run_batch "Resource and editor integration tests" \
 	"test_resource_loader.gd|disabled_load" \
 	"test_editor_integration.gd"
 
-# LSP suites are isolated as well. Keep them serial until their fixture and
-# port usage has been explicitly proven safe for parallel execution.
+# LSP suites use the global concurrency limit. Any suite requiring exclusivity
+# must declare GATEPP_TEST_MODE = "isolated" in its own test script.
 run_batch "Language-server tests" \
 	"test_lsp_documents.gd" \
 	"test_diagnostics.gd" \
