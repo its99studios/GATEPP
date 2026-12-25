@@ -30,17 +30,42 @@ func void attack():
 """,
 	"@explicit": """### `@explicit`
 
-Requires variable declarations in the file to have explicit types.
+Requires explicit types in selected parts of a file. The annotation applies to the entire file.
+
+| Form | Enforces |
+| --- | --- |
+| `@explicit` | Variable declarations (default mode) |
+| `@explicit(var)` | Variable declarations |
+| `@explicit(func)` | Every function parameter and return type |
+| `@explicit(var, func)` | Both variable declarations and function signatures |
+
+**Variable mode**
 
 ```gdscript
-@explicit
+@explicit(var)
 
 var health: int
 var name: String = "Player"
-bool is_dead = false
+int lives = 3
 ```
 
-In an `@explicit` file, inferred declarations such as `:=`, untyped assignments, and `let` are invalid. Node Reference Shorthand must include its explicit node type.
+In variable mode, inferred declarations such as `:=`, untyped assignments, and `let` are invalid. Node Reference Shorthand must include its explicit node type.
+
+**Function mode**
+
+```gdscript
+@explicit(func)
+
+func take_damage(amount: int) -> void:
+	pass
+
+func void heal(amount: int):
+	pass
+```
+
+Every parameter and the return type must be declared. Both standard GDScript return syntax (`-> Type`) and GATE++ return-type-first syntax (`func Type name(...)`) are supported.
+
+Unknown modes and an empty mode list (`@explicit()`) are invalid.
 """,
 	"@autoinit": """### `@autoinit`
 
