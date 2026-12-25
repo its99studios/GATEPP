@@ -1,13 +1,9 @@
-extends SceneTree
+extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/string_name_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _expect(
 		"typed Node API StringName argument",
@@ -67,10 +63,10 @@ func _run() -> void:
 
 	if failures == 0:
 		print("GATE++ StringName converter: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ StringName converter: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _expect(test_name: String, source: String, expected: String) -> bool:
