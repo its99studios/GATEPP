@@ -45,7 +45,7 @@ static func convert(source: String) -> String:
 			if variable_type != "float":
 				continue
 
-			var reciprocal := String.num_scientific(1.0 / float(divisor), 17)
+			var reciprocal := str(1.0 / float(divisor))
 			replacements.append({
 				"start": start,
 				"end": end,
