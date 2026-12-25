@@ -8,6 +8,7 @@ FAILURE_LIMIT=3
 
 usage() {
 	printf 'Usage: GODOT_BIN=godot-mono bash tests/run_tests.sh [jobs]\n' >&2
+	printf '       GATEPP_PROFILE=1 enables per-suite timing output.\n' >&2
 	printf '       jobs must be a positive integer (default: %s).\n' "$DEFAULT_JOBS" >&2
 }
 
@@ -186,6 +187,11 @@ for entry in "${SUITES[@]}"; do
 done
 
 printf '\nPassed: %d | Failed: %d | Stopped: %d\n' "$passed" "$failed" "$stopped"
+
+if [[ "${GATEPP_PROFILE:-0}" == "1" ]]; then
+	printf '\n=== Suite timings (slowest first) ===\n'
+	awk -F'|' '$1 == "TIME" { printf "%10.2f ms  %s\\n", $3 / 1000, $2 }' "$RESULTS" | sort -nr
+fi
 
 if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
 	printf '\n=== Failure details ===\n'
