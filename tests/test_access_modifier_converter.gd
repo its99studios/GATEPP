@@ -1,5 +1,7 @@
 extends RefCounted
 
+const GATEPP_TEST_MODE := "parallel"
+
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 
 
