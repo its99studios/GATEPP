@@ -180,12 +180,9 @@ run_persistent_batch() {
 	local batch_name="$1"
 	shift
 	local -a entries=( "$@" )
-	local worker_count=$(( ${#entries[@]} / 2 ))
-	if (( worker_count < 1 )); then
-		worker_count=1
-	fi
-	if (( worker_count > JOBS )); then
-		worker_count=JOBS
+	local worker_count="$JOBS"
+	if (( worker_count > ${#entries[@]} )); then
+		worker_count=${#entries[@]}
 	fi
 	local -a lanes=()
 	for (( i=0; i<worker_count; i++ )); do lanes[i]=""; done
