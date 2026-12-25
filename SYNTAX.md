@@ -367,19 +367,43 @@ These operators check whether two values have the same type, value, and memory r
 
 ### Parameter Type Grouping
 
-When neighboring function parameters share a type, the type can be written once for the group.
+Use semicolons (`;`) to group function parameters that share a type. The final parameter in the group declares the type, which is applied to every preceding untyped parameter in that semicolon-delimited group.
 
 ```gdscript
-# GDScript / GATE
-func damage(amount: int, bonus: int, damage_type: String) -> void:
+# GATE++
+func damage(amount; bonus: int) -> void:
     pass
 
-# GATE++
-func damage(amount, bonus, damage_type: String) -> void:
+# Generated GATE / GDScript
+func damage(amount: int, bonus: int) -> void:
     pass
 ```
 
-The type applies to the parameters in the group that precedes it.
+Use a semicolon between every parameter in a group:
+
+```gdscript
+# GATE++
+func example(a; b; c: int, d; e: float) -> void:
+    pass
+
+# Generated GATE / GDScript
+func example(a: int, b: int, c: int, d: float, e: float) -> void:
+    pass
+```
+
+Commas remain ordinary parameter separators and do not group parameters. A comma ends the current group, so a later semicolon starts a new group.
+
+```gdscript
+# No grouping: a remains untyped.
+func example(a, b: int) -> void:
+    pass
+
+# Only b and c share the type.
+func example(a, b; c: int) -> void:
+    pass
+```
+
+The semicolons are transpiled to commas in the generated GATE source.
 
 ### Multi-Value Dictionaries
 
