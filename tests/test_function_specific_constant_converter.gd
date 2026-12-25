@@ -65,14 +65,14 @@ func void move():
 	var multiple_output := String(multiple_result.get("output", ""))
 	if not bool(multiple_result.get("success", false)) or not multiple_output.contains("print(moveSCALE + moveOFFSET)"):
 		push_error("FAIL: multiple specialized constants in one function were not combined.")
-		quit(1)
+		return 1
 		return
 	print("PASS: supports multiple specialized constants in one function")
 
 	var invalid := Converter.convert("const VALUE = (missing(): 2) else 1")
 	if bool(invalid.get("success", false)):
 		push_error("FAIL: unknown function target was accepted.")
-		quit(1)
+		return 1
 		return
 	print("PASS: rejects unknown function targets")
 	return 0
