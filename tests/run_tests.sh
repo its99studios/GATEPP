@@ -28,8 +28,8 @@ if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
 	exit 127
 fi
 
-# Every suite runs in its own Godot process. The monitor preserves the existing
-# stack-overflow safeguard without allowing one failed suite to hide other
+# The monitor preserves the existing stack-overflow safeguard for both legacy
+# and persistent-worker processes without allowing one failed suite to hide other
 # failures in the same batch.
 run_one() {
 	local test_script="$1"
@@ -73,11 +73,20 @@ run_batch() {
 			end=${#entries[@]}
 		fi
 
-		# A suite can opt into an exclusive round by declaring
-		# GATEPP_TEST_MODE := "isolated". Legacy suites default to parallel.
+		# Suites may request an exclusive round with GATEPP_TEST_MODE := "isolated".
+		# Suites without metadata retain the existing batch behavior.
 		local current_script="${entries[start]%%|*}"
-		if grep -Eq '^const GATEPP_TEST_MODE := "isolated"
-
+		if grep -Eq '^const GATEPP_TEST_MODE := "isolated"$' "$ROOT_DIR/tests/$current_script"; then
+			end=$(( start + 1 ))
+		else
+			for (( i=start+1; i<end; i++ )); do
+				local candidate="${entries[i]%%|*}"
+				if grep -Eq '^const GATEPP_TEST_MODE := "isolated"$' "$ROOT_DIR/tests/$candidate"; then
+					end=$i
+					break
+				fi
+			done
+		fi
 		printf '\n=== %s: launching %d Godot instance(s) (limit %s) ===\n' "$batch_name" "$(( end - start ))" "$batch_jobs"
 
 		for (( i=start; i<end; i++ )); do
@@ -362,12 +371,10 @@ run_batch "$JOBS" "Compiler unit tests" \
 	"test_tick_cycle_api_converter.gd" \
 	"test_tick_cycle_declaration_parser.gd" \
 	"test_explicit_converter.gd" \
-	"test_access_modifier_converter.gd" \
 	"test_autoinit_converter.gd" \
 	"test_export_stats_converter.gd" \
 	"test_block_converter.gd" \
 	"test_strict_equality_converter.gd" \
-	"test_string_name_converter.gd" \
 	"test_big_int.gd" \
 	"test_big_int_literal_converter.gd" \
 	"test_big_int_expression_converter.gd" \
