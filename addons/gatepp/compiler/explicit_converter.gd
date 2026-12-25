@@ -25,7 +25,8 @@ static func convert(source: String) -> Dictionary:
 		var annotation := _annotation_regex.search(trimmed)
 		if annotation != null:
 			var options_text := String(annotation.get_string(1)).strip_edges()
-			var options := ["var"] if options_text.is_empty() else options_text.split(",", false)
+			var has_parentheses := String(annotation.get_string(0)).contains("(")
+			var options := ([] if has_parentheses else ["var"]) if options_text.is_empty() else options_text.split(",", false)
 			explicit_vars = false
 			explicit_funcs = false
 			for option_value in options:
@@ -155,7 +156,7 @@ static func _validate_function(line: String) -> String:
 	if not has_arrow_return and not has_prefix_return:
 		return "@explicit(func) requires an explicit return type for every function."
 
-	if has_arrow_return and suffix.substr(2).strip_edges().is_empty():
+	if has_arrow_return and suffix.substr(2).trim_suffix(":").strip_edges().is_empty():
 		return "@explicit(func) requires an explicit return type for every function."
 
 	return ""
