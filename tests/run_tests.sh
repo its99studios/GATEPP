@@ -155,6 +155,7 @@ run_batch() {
 
 		local finished=0
 		local round_failed=0
+		local reserved_isolated=0
 		while (( finished < active_count )); do
 			for (( i=0; i<active_count; i++ )); do
 				(( completed[i] == 0 )) || continue
@@ -181,9 +182,15 @@ run_batch() {
 					# Reserve, but never launch, the next LPT suite for this
 					# newly free worker. An isolated suite blocks further
 					# reservations and therefore becomes its own next round.
-					if (( ${#pending[@]} > 0 && round_failed == 0 )); then
+					if (( ${#pending[@]} > 0 && round_failed == 0 && reserved_isolated == 0 )); then
 						local next_script="${pending[0]%%|*}"
-						if ! suite_is_isolated "$next_script" || (( ${#reserved_entries[@]} == 0 )); then
+						if suite_is_isolated "$next_script"; then
+							if (( ${#reserved_entries[@]} == 0 )); then
+								reserved_entries+=( "${pending[0]}" )
+								pending=( "${pending[@]:1}" )
+								reserved_isolated=1
+							fi
+						else
 							reserved_entries+=( "${pending[0]}" )
 							pending=( "${pending[@]:1}" )
 						fi
