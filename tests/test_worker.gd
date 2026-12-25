@@ -34,7 +34,7 @@ func _run() -> void:
 			break
 
 		var status := int(suite.run())
-		print("=== ", status == 0 ? "PASS " : "FAIL ", suite_path, " (", status, ") ===")
+		print("=== ", ("PASS " if status == 0 else "FAIL "), suite_path, " (", status, ") ===")
 		suite = null
 		if status != 0:
 			failures += 1
