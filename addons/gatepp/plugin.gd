@@ -32,7 +32,6 @@ var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
 var _initial_build_complete := false
-var _initial_build_wait_frames := 2
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
@@ -74,6 +73,10 @@ func _enter_tree() -> void:
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
+	# GATE schedules its own initial compile with call_deferred(). Build GATE++
+	# sources now, before that deferred compile can consume stale generated .gate
+	# files from the previous editor session.
+	_build_project()
 	set_process(true)
 
 
@@ -211,14 +214,6 @@ func _register_settings() -> void:
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
 	if not _initial_build_complete:
-		# Let other editor plugins finish their deferred startup work before
-		# building GATE++ sources. In particular, GATE schedules its initial
-		# compilation during _enter_tree().
-		if _initial_build_wait_frames > 0:
-			_initial_build_wait_frames -= 1
-			return
-		if _file_system != null and _file_system.is_scanning():
-			return
 		_build_project()
 		return
 	_poll_elapsed += delta
