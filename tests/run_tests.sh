@@ -61,9 +61,8 @@ suite_is_isolated() {
 # Suites retain their declared order. When a worker finishes, reserve the next
 # pending suite for the next round; reservations wait behind the round barrier.
 run_batch() {
-	local batch_jobs="$1"
-	local batch_name="$2"
-	shift 2
+	local batch_name="$1"
+	shift
 	local -a pending=( "$@" )
 	local batch_failed=0
 
@@ -79,7 +78,7 @@ run_batch() {
 			round_entries+=( "${pending[0]}" )
 			pending=( "${pending[@]:1}" )
 		else
-			while (( ${#round_entries[@]} < batch_jobs && ${#pending[@]} > 0 )); do
+			while (( ${#round_entries[@]} < JOBS && ${#pending[@]} > 0 )); do
 				local candidate="${pending[0]}"
 				local candidate_script="${candidate%%|*}"
 				if suite_is_isolated "$candidate_script"; then
@@ -92,7 +91,7 @@ run_batch() {
 
 		local active_count=${#round_entries[@]}
 		local -a pids=() names=() logs=() completed=()
-		printf '\n=== %s: round %d, %d worker(s) (limit %s) ===\n' "$batch_name" "$round_number" "$active_count" "$batch_jobs"
+		printf '\n=== %s: round %d, %d worker(s) (limit %s) ===\n' "$batch_name" "$round_number" "$active_count" "$JOBS"
 
 		for (( i=0; i<active_count; i++ )); do
 			local entry="${round_entries[i]}"
@@ -181,11 +180,7 @@ run_persistent_batch() {
 	if (( worker_count > ${#entries[@]} )); then
 		worker_count=${#entries[@]}
 	fi
-	if (( worker_count > 1 )); then
-		local reuse_limit=$(( (${#entries[@]} + 1) / 2 ))
-		if (( worker_count > reuse_limit )); then worker_count=$reuse_limit; fi
-	fi
-	local -a lanes=()
+		local -a lanes=()
 	for (( i=0; i<worker_count; i++ )); do lanes[i]=""; done
 	for (( i=0; i<${#entries[@]}; i++ )); do
 		local lane=$(( i % worker_count ))
@@ -227,7 +222,7 @@ run_persistent_batch "Persistent compiler unit tests" \
 
 # Pure converter/unit suites: these operate on in-memory source and are safe
 # to run concurrently in separate Godot processes.
-run_batch "$JOBS" "Compiler unit tests" \
+run_batch "Compiler unit tests" \
 	"test_function_converter.gd" \
 	"test_incomplete_function_converter.gd" \
 	"test_parameter_type_grouping.gd" \
@@ -254,20 +249,20 @@ run_batch "$JOBS" "Compiler unit tests" \
 
 # These suites touch shared project/user:// files or exercise integration
 # behavior, so they still get fresh Godot instances but run one at a time.
-run_batch 1 "Stateful compiler and builder tests" \
+run_batch "Stateful compiler and builder tests" \
 	"test_tick_scheduler.gd" \
 	"test_tick_cycle_registry.gd" \
 	"test_incomplete_function_build.gd" \
 	"test_big_int_integration.gd" \
 	"test_builder.gd"
 
-run_batch 1 "Resource and editor integration tests" \
+run_batch "Resource and editor integration tests" \
 	"test_resource_loader.gd|disabled_load" \
 	"test_editor_integration.gd"
 
 # LSP suites are isolated as well. Keep them serial until their fixture and
 # port usage has been explicitly proven safe for parallel execution.
-run_batch 1 "Language-server tests" \
+run_batch "Language-server tests" \
 	"test_lsp_documents.gd" \
 	"test_diagnostics.gd" \
 	"test_lsp_protocol.gd" \
