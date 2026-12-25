@@ -289,32 +289,12 @@ run_suites "Compiler unit tests" \
 	"test_big_int_expression_converter.gd" \
 	"test_big_int.gd" \
 	"test_multi_value_dictionary_converter.gd" \
-	"test_function_converter.gd" \
-	"test_incomplete_function_converter.gd" \
-	"test_parameter_type_grouping.gd" \
-	"test_inferred_variable_converter.gd" \
-	"test_vector_shorthands.gd" \
 	"test_node_reference_shorthand.gd" \
 	"test_grouped_variable_converter.gd" \
-	"test_function_specific_constant_converter.gd" \
 	"test_door_header_processor.gd" \
 	"test_uid_literal_converter.gd" \
-	"test_tick_function_converter.gd" \
-	"test_tick_cycle_api_converter.gd" \
-	"test_tick_cycle_declaration_parser.gd" \
-	"test_explicit_converter.gd" \
-	"test_autoinit_converter.gd" \
-	"test_export_stats_converter.gd" \
-	"test_block_converter.gd" \
-	"test_strict_equality_converter.gd" \
-	"test_big_int.gd" \
-	"test_big_int_literal_converter.gd" \
-	"test_big_int_expression_converter.gd" \
-	"test_multi_value_dictionary_converter.gd" \
 	"test_error_annotations.gd"
 
-# These integration suites run in separate Godot processes. Suites that mutate
-# shared project fixtures declare GATEPP_TEST_MODE = "isolated" themselves.
 run_suites "Stateful compiler and builder tests" \
 	"test_tick_scheduler.gd" \
 	"test_tick_cycle_registry.gd" \
@@ -335,14 +315,8 @@ run_suites "Language-server tests" \
 	"test_lsp_native_documentation.gd" \
 	"test_lsp_features.gd" \
 	"test_lsp_symbol_index.gd" \
-	"test_lsp_documents.gd" \
-	"test_diagnostics.gd" \
-	"test_lsp_protocol.gd" \
-	"test_lsp_native_documentation.gd" \
 	"test_lsp_server.gd" \
 	"test_lsp_multi_overlays.gd" \
-	"test_lsp_features.gd" \
-	"test_lsp_symbol_index.gd" \
 	"test_feature_defaults.gd" \
 	"test_feature_compilation.gd"
 
