@@ -12,6 +12,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 
 - [Installation](#installation)
 - [Usage](#usage)
+- [GDScript Parse Errors](#gdscript-parse-errors)
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
@@ -87,6 +88,16 @@ func hurt(amount: int) -> void:
 	if target != null:
 		target.notify_damage(amount)
 ```
+
+# GDScript Parse Errors
+
+You may occasionally see parse errors referencing temporary `gdscript://` resources in Godot's Output panel while GATE++ is compiling files through GATE.
+
+These messages can occur when GATE performs temporary GDScript validation before all project declarations have finished loading.
+
+**In most cases, these messages are harmless and do not mean your project is broken.** They do not necessarily indicate that your GATE++ files failed to compile or that your project scripts contain errors.
+
+If your project builds and runs correctly, you can generally ignore these messages.
 
 # Features
 ## Custom Tick Cycles
