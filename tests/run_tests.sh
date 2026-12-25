@@ -287,6 +287,8 @@ run_suites "Compiler unit tests" \
 	"test_strict_equality_converter.gd" \
 	"test_big_int_literal_converter.gd" \
 	"test_big_int_expression_converter.gd" \
+	"test_big_int.gd" \
+	"test_multi_value_dictionary_converter.gd" \
 	"test_function_converter.gd" \
 	"test_incomplete_function_converter.gd" \
 	"test_parameter_type_grouping.gd" \
