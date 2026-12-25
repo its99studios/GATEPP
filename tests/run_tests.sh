@@ -70,7 +70,13 @@ SUITES=(
 )
 
 suite_is_isolated() {
-	grep -Eq '^const GATEPP_TEST_MODE := "isolated"
+	grep -Eq '^const GATEPP_TEST_MODE := "isolated"$' "$ROOT_DIR/tests/$1"
+}
+
+suite_is_single_worker() {
+	grep -Eq '^const GATEPP_TEST_MAX_WORKERS := 1$' "$ROOT_DIR/tests/$1"
+}
+
 STATE_DIR="$(mktemp -d)"
 trap 'rm -rf "$STATE_DIR"' EXIT
 QUEUE="$STATE_DIR/queue.txt"
@@ -134,244 +140,16 @@ printf 'GATE++ test runner: %s concurrent worker(s), stopping new assignments af
 enqueue "${PARALLEL[@]}"
 run_workers "$JOBS" || true
 
-# Single-worker suites run after parallel work, using one persistent worker.
-# They do not require isolated execution and may reuse the worker engine.
+# Single-worker suites run after parallel work, using one worker process.
+# They do not require isolation and may reuse that worker's engine.
 if (( $(cat "$FAILURES") < FAILURE_LIMIT )) && (( ${#SINGLE_WORKER[@]} > 0 )); then
-	printf '\\n=== Running single-worker test suites ===\\n'
+	printf '\n=== Running single-worker test suites ===\n'
 	enqueue "${SINGLE_WORKER[@]}"
 	run_workers 1 || true
 fi
 
-# Isolated suites run last, after both parallel and single-worker work. Each
-# suite gets its own worker process and still observes the global failure limit.
-for entry in "${ISOLATED[@]}"; do
-	if (( $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
-	enqueue "$entry"
-	run_workers 1 || true
-done
-
-printf '\n=== Final test report ===\n'
-failed=0
-stopped=0
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'FAIL       %s\n' "$script"
-		failed=$((failed + 1))
-	fi
-done
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fqx "START|$script" "$RESULTS" &&
-		! grep -Fqx "PASS|$script" "$RESULTS" &&
-		! grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'STOPPED    %s (started but did not report completion)\n' "$script"
-		stopped=$((stopped + 1))
-	fi
-done
-
-if (( failed == 0 && stopped == 0 )); then
-	printf 'No failed or stopped test suites.\n'
-else
-	printf '\nFailed: %d | Stopped: %d\n' "$failed" "$stopped"
-fi
-
-if [[ -s "$WORKER_ERRORS" ]]; then
-	printf '\n=== Runner / worker bootstrap errors ===\n'
-	cat "$WORKER_ERRORS"
-fi
-
-if (( failed == 0 && stopped == 0 )) && [[ ! -s "$WORKER_ERRORS" ]]; then
-	printf '\n=== Running editor restart smoke test ===\n'
-	GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
-	printf '\nGATE++: all test suites passed.\n'
-	exit 0
-fi
-
-printf '\nGATE++: test run incomplete or failed.\n' >&2
-exit 1
- "$ROOT_DIR/tests/$1"
-}
-
-suite_is_single_worker() {
-	grep -Eq '^const GATEPP_TEST_MAX_WORKERS := 1
-STATE_DIR="$(mktemp -d)"
-trap 'rm -rf "$STATE_DIR"' EXIT
-QUEUE="$STATE_DIR/queue.txt"
-RESULTS="$STATE_DIR/results.txt"
-FAILURES="$STATE_DIR/failures.txt"
-: > "$QUEUE"
-: > "$RESULTS"
-WORKER_ERRORS="$STATE_DIR/worker_errors.txt"
-: > "$WORKER_ERRORS"
-printf '0' > "$FAILURES"
-
-PARALLEL=()
-ISOLATED=()
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if suite_is_isolated "$script"; then
-		ISOLATED+=( "$entry" )
-	else
-		PARALLEL+=( "$entry" )
-	fi
-done
-
-enqueue() {
-	: > "$QUEUE"
-	for entry in "$@"; do
-		printf '%s\n' "$entry" >> "$QUEUE"
-	done
-}
-
-run_workers() {
-	local count="$1"
-	local -a pids=() logs=()
-	for (( i=0; i<count; i++ )); do
-		local log="$STATE_DIR/worker_$i.log"
-		: > "$log"
-		"$GODOT_BIN" --headless --path "$ROOT_DIR" --script res://tests/test_worker.gd -- "$QUEUE" "$STATE_DIR" "$ROOT_DIR" "$GODOT_BIN" >"$log" 2>&1 &
-		pids+=( "$!" )
-		logs+=( "$log" )
-	done
-	local worker_failed=0
-	for (( i=0; i<${#pids[@]}; i++ )); do
-		local status=0
-		wait "${pids[i]}" || status=$?
-		if (( status != 0 )); then worker_failed=1; fi
-		printf '\n--- Worker %d (exit %d) ---\n' "$((i + 1))" "$status"
-		cat "${logs[i]}"
-		if grep -Eq 'Failed to load script "res://tests/test_worker.gd"|Parse Error.*test_worker.gd' "${logs[i]}"; then
-			{
-				printf '\n--- Worker %d bootstrap error ---\n' "$((i + 1))"
-				cat "${logs[i]}"
-			} >> "$WORKER_ERRORS"
-		fi
-	done
-	return "$worker_failed"
-}
-
-printf 'GATE++ test runner: %s concurrent worker(s), stopping new assignments after %d failed suites.\n' "$JOBS" "$FAILURE_LIMIT"
-enqueue "${PARALLEL[@]}"
-run_workers "$JOBS" || true
-
-# Isolated suites run only after all parallel workers have exited. Each is
-# dispatched alone and still participates in the same global failure limit.
-for entry in "${ISOLATED[@]}"; do
-	if (( $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
-	enqueue "$entry"
-	run_workers 1 || true
-done
-
-printf '\n=== Final test report ===\n'
-failed=0
-stopped=0
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'FAIL       %s\n' "$script"
-		failed=$((failed + 1))
-	fi
-done
-
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if grep -Fqx "START|$script" "$RESULTS" &&
-		! grep -Fqx "PASS|$script" "$RESULTS" &&
-		! grep -Fq "FAIL|$script|" "$RESULTS"; then
-		printf 'STOPPED    %s (started but did not report completion)\n' "$script"
-		stopped=$((stopped + 1))
-	fi
-done
-
-if (( failed == 0 && stopped == 0 )); then
-	printf 'No failed or stopped test suites.\n'
-else
-	printf '\nFailed: %d | Stopped: %d\n' "$failed" "$stopped"
-fi
-
-if [[ -s "$WORKER_ERRORS" ]]; then
-	printf '\n=== Runner / worker bootstrap errors ===\n'
-	cat "$WORKER_ERRORS"
-fi
-
-if (( failed == 0 && stopped == 0 )) && [[ ! -s "$WORKER_ERRORS" ]]; then
-	printf '\n=== Running editor restart smoke test ===\n'
-	GODOT_BIN="$GODOT_BIN" bash "$ROOT_DIR/tests/test_editor_restart.sh"
-	printf '\nGATE++: all test suites passed.\n'
-	exit 0
-fi
-
-printf '\nGATE++: test run incomplete or failed.\n' >&2
-exit 1
- "$ROOT_DIR/tests/$1"
-}
-
-STATE_DIR="$(mktemp -d)"
-trap 'rm -rf "$STATE_DIR"' EXIT
-QUEUE="$STATE_DIR/queue.txt"
-RESULTS="$STATE_DIR/results.txt"
-FAILURES="$STATE_DIR/failures.txt"
-: > "$QUEUE"
-: > "$RESULTS"
-WORKER_ERRORS="$STATE_DIR/worker_errors.txt"
-: > "$WORKER_ERRORS"
-printf '0' > "$FAILURES"
-
-PARALLEL=()
-ISOLATED=()
-for entry in "${SUITES[@]}"; do
-	script="${entry%%|*}"
-	if suite_is_isolated "$script"; then
-		ISOLATED+=( "$entry" )
-	else
-		PARALLEL+=( "$entry" )
-	fi
-done
-
-enqueue() {
-	: > "$QUEUE"
-	for entry in "$@"; do
-		printf '%s\n' "$entry" >> "$QUEUE"
-	done
-}
-
-run_workers() {
-	local count="$1"
-	local -a pids=() logs=()
-	for (( i=0; i<count; i++ )); do
-		local log="$STATE_DIR/worker_$i.log"
-		: > "$log"
-		"$GODOT_BIN" --headless --path "$ROOT_DIR" --script res://tests/test_worker.gd -- "$QUEUE" "$STATE_DIR" "$ROOT_DIR" "$GODOT_BIN" >"$log" 2>&1 &
-		pids+=( "$!" )
-		logs+=( "$log" )
-	done
-	local worker_failed=0
-	for (( i=0; i<${#pids[@]}; i++ )); do
-		local status=0
-		wait "${pids[i]}" || status=$?
-		if (( status != 0 )); then worker_failed=1; fi
-		printf '\n--- Worker %d (exit %d) ---\n' "$((i + 1))" "$status"
-		cat "${logs[i]}"
-		if grep -Eq 'Failed to load script "res://tests/test_worker.gd"|Parse Error.*test_worker.gd' "${logs[i]}"; then
-			{
-				printf '\n--- Worker %d bootstrap error ---\n' "$((i + 1))"
-				cat "${logs[i]}"
-			} >> "$WORKER_ERRORS"
-		fi
-	done
-	return "$worker_failed"
-}
-
-printf 'GATE++ test runner: %s concurrent worker(s), stopping new assignments after %d failed suites.\n' "$JOBS" "$FAILURE_LIMIT"
-enqueue "${PARALLEL[@]}"
-run_workers "$JOBS" || true
-
-# Isolated suites run only after all parallel workers have exited. Each is
-# dispatched alone and still participates in the same global failure limit.
+# Isolated suites run last, after parallel and single-worker work. Each suite
+# is dispatched in its own worker process and observes the global failure limit.
 for entry in "${ISOLATED[@]}"; do
 	if (( $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
 	enqueue "$entry"
