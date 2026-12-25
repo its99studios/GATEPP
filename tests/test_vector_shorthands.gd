@@ -1,9 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 
 
-func _initialize() -> void:
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
+
+
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_float_vectors())
 	failures += int(not _test_integer_vectors())
@@ -15,10 +19,10 @@ func _initialize() -> void:
 	failures += int(not _test_preserves_function_and_method_names())
 	if failures == 0:
 		print("GATE++ vector shorthands: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ vector shorthands: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_float_vectors() -> bool:
