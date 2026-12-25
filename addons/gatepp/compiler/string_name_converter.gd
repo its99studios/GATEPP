@@ -236,28 +236,32 @@ static func _find_matching_closing(source: String, opening: int) -> int:
 	var depth := 0
 	var quote := ""
 	var escaped := false
-	for index in range(opening, source.length()):
+	var in_comment := false
+	var index := opening
+	while index < source.length():
 		var character := source[index]
-		if not quote.is_empty():
+		if in_comment:
+			if character == "\\n":
+				in_comment = false
+		elif not quote.is_empty():
 			if escaped:
 				escaped = false
 			elif character == "\\\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
-		elif character in ["\"", "'"]:
-			quote = character
 		elif character == "#":
-			while index < source.length() and source[index] != "\\n":
-				index += 1
+			in_comment = true
+		elif character in ["\\\"", "'"]:
+			quote = character
 		elif character == "(":
 			depth += 1
 		elif character == ")":
 			depth -= 1
 			if depth == 0:
 				return index
+		index += 1
 	return -1
-
 
 static func _split_arguments(source: String, start: int, end: int) -> Array:
 	var arguments: Array = []
@@ -267,8 +271,13 @@ static func _split_arguments(source: String, start: int, end: int) -> Array:
 	var brace_depth := 0
 	var quote := ""
 	var escaped := false
+	var in_comment := false
 	for index in range(start, end):
 		var character := source[index]
+		if in_comment:
+			if character == "\\n":
+				in_comment = false
+			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
@@ -277,7 +286,9 @@ static func _split_arguments(source: String, start: int, end: int) -> Array:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\"", "'"]:
+		if character == "#":
+			in_comment = true
+		elif character in ["\\\"", "'"]:
 			quote = character
 		elif character == "(":
 			round_depth += 1
@@ -297,7 +308,6 @@ static func _split_arguments(source: String, start: int, end: int) -> Array:
 	if argument_start < end or not arguments.is_empty():
 		arguments.append({"start": argument_start, "end": end})
 	return arguments
-
 
 static func _without_strings_and_comments(source: String) -> String:
 	var output := ""
