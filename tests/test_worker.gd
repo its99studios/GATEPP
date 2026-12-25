@@ -21,9 +21,14 @@ func _run() -> void:
 			failures += 1
 			break
 
-		var suite_mode := String(suite_script.get_script_constant_map().get("GATEPP_TEST_MODE", "isolated"))
-		if suite_mode != "parallel":
-			push_error("GATE++ test worker: %s is not marked parallel." % suite_path)
+		var suite_constants := suite_script.get_script_constant_map()
+		var suite_mode := String(suite_constants.get("GATEPP_TEST_MODE", "isolated"))
+		if suite_mode not in ["parallel", "isolated"]:
+			push_error("GATE++ test worker: %s has an invalid GATEPP_TEST_MODE." % suite_path)
+			failures += 1
+			break
+		if not bool(suite_constants.get("GATEPP_REUSE_ENGINE", false)):
+			push_error("GATE++ test worker: %s does not opt into engine reuse." % suite_path)
 			failures += 1
 			break
 
