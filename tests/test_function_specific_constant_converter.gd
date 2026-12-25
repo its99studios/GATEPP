@@ -28,7 +28,6 @@ func void calculate_default():
 	if not bool(result.get("success", false)):
 		push_error("Function-specific constants failed: %s" % String(result.get("message", "")))
 		return 1
-		return
 	var output := String(result.get("output", ""))
 	var expected := """const PRECISION: float = 0.1
 const calculate_physicsPRECISION: float = 0.001
@@ -48,7 +47,6 @@ func void calculate_default():
 	if output != expected:
 		push_error("Unexpected function-specific constant output.\nExpected:\n%s\nActual:\n%s" % [expected, output])
 		return 1
-		return
 	print("PASS: specializes constants per function and preserves fallback references")
 
 	var multiple_source := """const SCALE: float = (
@@ -66,13 +64,11 @@ func void move():
 	if not bool(multiple_result.get("success", false)) or not multiple_output.contains("print(moveSCALE + moveOFFSET)"):
 		push_error("FAIL: multiple specialized constants in one function were not combined.")
 		return 1
-		return
 	print("PASS: supports multiple specialized constants in one function")
 
 	var invalid := Converter.convert("const VALUE = (missing(): 2) else 1")
 	if bool(invalid.get("success", false)):
 		push_error("FAIL: unknown function target was accepted.")
 		return 1
-		return
 	print("PASS: rejects unknown function targets")
 	return 0
