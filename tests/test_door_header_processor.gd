@@ -1,4 +1,7 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const SourceLanguage := preload("res://addons/gatepp/editor/source_language.gd")
@@ -10,11 +13,7 @@ const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 const TEST_ROOT := "res://tests/.door_header_processor_test"
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
 	var passed := true
 	passed = _test_editor_language_recognizes_door_headers() and passed
@@ -27,9 +26,8 @@ func _run() -> void:
 	_remove_test_directory()
 	if passed:
 		print("GATE++: Door Header tests passed.")
-		quit(0)
-	else:
-		quit(1)
+		return 0
+	return 1
 
 
 func _test_editor_language_recognizes_door_headers() -> bool:
