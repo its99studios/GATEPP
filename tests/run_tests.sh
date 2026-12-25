@@ -262,8 +262,8 @@ run_suites() {
 	flush_fresh
 }
 
-# Pure converter/unit suites: these operate on in-memory source and are safe
-# to run concurrently in separate Godot processes.
+# In-memory converter/runtime suites opt into persistent workers. Tests that
+# touch project fixtures remain on the fresh-process path unless they opt in.
 run_suites "Compiler unit tests" \
 	"test_access_modifier_converter.gd" \
 	"test_string_name_converter.gd" \
