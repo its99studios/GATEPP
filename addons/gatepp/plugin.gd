@@ -32,6 +32,7 @@ var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
 var _initial_build_complete := false
+var _initial_build_wait_frames := 2
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
 var _tick_cycle_registry_initialized := false
@@ -210,6 +211,15 @@ func _register_settings() -> void:
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
 	if not _initial_build_complete:
+		# Let other editor plugins finish their deferred startup work before
+		# building GATE++ sources. In particular, GATE schedules its initial
+		# compilation during _enter_tree().
+		if _initial_build_wait_frames > 0:
+			_initial_build_wait_frames -= 1
+			return
+		if _file_system != null and _file_system.is_scanning():
+			return
+		_build_project()
 		return
 	_poll_elapsed += delta
 	if _poll_elapsed < SOURCE_POLL_INTERVAL:
@@ -474,7 +484,6 @@ func _install_tick_scheduler_autoload() -> void:
 func _cleanup_intermediate_uids() -> void:
 	if _remove_intermediate_uids("res://") and _file_system != null:
 		_file_system.scan.call_deferred()
-	_build_project.call_deferred()
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:
