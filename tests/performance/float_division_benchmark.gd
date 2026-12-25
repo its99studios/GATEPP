@@ -347,24 +347,24 @@ func _format_report(
 	division_16: Array[int], multiplication_16: Array[int]
 ) -> String:
 	var total_operations := ITERATIONS * OPERATIONS_PER_ITERATION
-	var report := "GATE++ float division optimization benchmark (unrolled loops)\\n"
-	report += "Godot %s | %s loop iterations | %s arithmetic operations per sample | %s measured samples\\n" % [
+	var report := "GATE++ float division optimization benchmark (unrolled loops)\n"
+	report += "Godot %s | %s loop iterations | %s arithmetic operations per sample | %s measured samples\n" % [
 		Engine.get_version_info().get("string", "unknown"),
 		_format_integer(ITERATIONS),
 		OPERATIONS_PER_ITERATION,
 		SAMPLE_COUNT
 	]
-	report += "Warm-up: %s loop iterations per workload\\n\\n" % _format_integer(WARMUP_ITERATIONS)
+	report += "Warm-up: %s loop iterations per workload\n\n" % _format_integer(WARMUP_ITERATIONS)
 	report += _format_section("float division by 2 (x / 2 vs x * 0.5)", division_2, multiplication_2, total_operations)
-	report += "\\n"
+	report += "\n"
 	report += _format_section("float division by 4 (x / 4 vs x * 0.25)", division_4, multiplication_4, total_operations)
-	report += "\\n"
+	report += "\n"
 	report += _format_section("float division by 8 (x / 8 vs x * 0.125)", division_8, multiplication_8, total_operations)
-	report += "\\n"
+	report += "\n"
 	report += _format_section("float division by 16 (x / 16 vs x * 0.0625)", division_16, multiplication_16, total_operations)
-	report += "\\n"
-	report += "Each loop iteration performs 8 independent state updates; arithmetic operation count is normalized in ns/op.\\n"
-	report += "The lower time is faster. Speedup compares division median / multiplication median.\\n"
+	report += "\n"
+	report += "Each loop iteration performs 8 independent state updates; arithmetic operation count is normalized in ns/op.\n"
+	report += "The lower time is faster. Speedup compares division median / multiplication median.\n"
 	report += "These are local loop microbenchmarks; compare runs in the same Godot build and environment."
 	return report
 
@@ -376,13 +376,13 @@ func _format_section(title: String, division_times: Array[int], multiplication_t
 	var multiplication_median := float(multiplication_stats["median"])
 	var speedup := division_median / maxf(multiplication_median, 0.001)
 
-	var output := title + "\\n"
-	output += "  Division: %s median (%s min / %s max)\\n" % [
+	var output := title + "\n"
+	output += "  Division: %s median (%s min / %s max)\n" % [
 		_format_duration(division_median, total_operations),
 		_format_duration(float(division_stats["min"]), total_operations),
 		_format_duration(float(division_stats["max"]), total_operations)
 	]
-	output += "  Multiplication: %s median (%s min / %s max)\\n" % [
+	output += "  Multiplication: %s median (%s min / %s max)\n" % [
 		_format_duration(multiplication_median, total_operations),
 		_format_duration(float(multiplication_stats["min"]), total_operations),
 		_format_duration(float(multiplication_stats["max"]), total_operations)
@@ -394,7 +394,7 @@ func _format_section(title: String, division_times: Array[int], multiplication_t
 		output += " (%.1f%% slower)" % ((1.0 - speedup) * 100.0)
 	else:
 		output += " (no measured difference)"
-	output += "\\n"
+	output += "\n"
 	return output
 
 
