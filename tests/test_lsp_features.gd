@@ -1,14 +1,14 @@
-extends SceneTree
+extends RefCounted
 
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
 	failures += int(not _test_explicit_completion_and_hover())
@@ -21,10 +21,10 @@ func _run() -> void:
 	failures += int(not _test_unicode_positions())
 	if failures == 0:
 		print("GATE++ LSP features: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ LSP features: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_annotation_completion() -> bool:
