@@ -32,7 +32,7 @@ func _run() -> void:
 	failures += int(not _expect(
 		"comma ends an ungrouped parameter sequence",
 		"func example(a, b; c: int):\n\tpass",
-		"func example(a, b: int; c: int):\n\tpass"
+		"func example(a, b: int, c: int):\n\tpass"
 	))
 	failures += int(not _expect(
 		"default values",
@@ -77,6 +77,10 @@ func _run() -> void:
 	failures += int(not _expect_error(
 		"untyped trailing grouped parameter",
 		"func example(a; b):\n\tpass"
+	))
+	failures += int(not _expect_error(
+		"comma cannot terminate an unfinished group",
+		"func example(a; b, c: int):\n\tpass"
 	))
 	failures += int(not _expect_error(
 		"empty group type",
