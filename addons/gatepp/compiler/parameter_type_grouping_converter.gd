@@ -33,11 +33,6 @@ static func convert(source: String) -> Dictionary:
 
 		for part in parts:
 			var separator := String(part.separator)
-			if separator == ";":
-				grouping_requested = true
-			elif separator == "," and not grouping_requested:
-				pending.clear()
-
 			var start := int(part.start)
 			var finish := int(part.end)
 			var segment := parameters.substr(start, finish - start)
@@ -70,6 +65,11 @@ static func convert(source: String) -> Dictionary:
 					"start": start,
 					"name_end": name_end
 				})
+
+			if separator == ";":
+				grouping_requested = true
+			elif separator == "," and not grouping_requested:
+				pending.clear()
 
 		if grouping_requested and not pending.is_empty():
 			var last: Dictionary = pending.back()
