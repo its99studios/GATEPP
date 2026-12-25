@@ -276,6 +276,22 @@ run_suites "Compiler unit tests" \
 	"test_parameter_type_grouping.gd" \
 	"test_inferred_variable_converter.gd" \
 	"test_vector_shorthands.gd" \
+	"test_function_specific_constant_converter.gd" \
+	"test_tick_function_converter.gd" \
+	"test_tick_cycle_api_converter.gd" \
+	"test_tick_cycle_declaration_parser.gd" \
+	"test_explicit_converter.gd" \
+	"test_autoinit_converter.gd" \
+	"test_export_stats_converter.gd" \
+	"test_block_converter.gd" \
+	"test_strict_equality_converter.gd" \
+	"test_big_int_literal_converter.gd" \
+	"test_big_int_expression_converter.gd" \
+	"test_function_converter.gd" \
+	"test_incomplete_function_converter.gd" \
+	"test_parameter_type_grouping.gd" \
+	"test_inferred_variable_converter.gd" \
+	"test_vector_shorthands.gd" \
 	"test_node_reference_shorthand.gd" \
 	"test_grouped_variable_converter.gd" \
 	"test_function_specific_constant_converter.gd" \
