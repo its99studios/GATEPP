@@ -1,4 +1,7 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const Converter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
@@ -9,11 +12,7 @@ const TEST_SOURCE := "res://tests/grouped_variable_fixture.gatepp"
 const TEST_OUTPUT := "res://gatepp_build/tests/grouped_variable_fixture.gate"
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _expect(
 		"typed declarations with individual values",
@@ -83,10 +82,9 @@ func _run() -> void:
 	_cleanup()
 	if failures == 0:
 		print("GATE++ grouped variable declarations: all tests passed.")
-		quit(0)
-	else:
-		push_error("GATE++ grouped variable declarations: %d test(s) failed." % failures)
-		quit(1)
+		return 0
+	push_error("GATE++ grouped variable declarations: %d test(s) failed." % failures)
+	return 1
 
 
 
