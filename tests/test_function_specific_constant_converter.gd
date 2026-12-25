@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var source := """const PRECISION: float = (
 	calculate_physics(): 0.001,
 	calculate_distance(): 0.01
@@ -27,7 +27,7 @@ func void calculate_default():
 	var result: Dictionary = Converter.convert(source)
 	if not bool(result.get("success", false)):
 		push_error("Function-specific constants failed: %s" % String(result.get("message", "")))
-		quit(1)
+		return 1
 		return
 	var output := String(result.get("output", ""))
 	var expected := """const PRECISION: float = 0.1
@@ -47,7 +47,7 @@ func void calculate_default():
 """
 	if output != expected:
 		push_error("Unexpected function-specific constant output.\nExpected:\n%s\nActual:\n%s" % [expected, output])
-		quit(1)
+		return 1
 		return
 	print("PASS: specializes constants per function and preserves fallback references")
 
@@ -75,4 +75,4 @@ func void move():
 		quit(1)
 		return
 	print("PASS: rejects unknown function targets")
-	quit(0)
+	return 0
