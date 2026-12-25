@@ -2,10 +2,11 @@ extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
-func _run() -> void:
+
+func run() -> int:
 	var source := "let health = 100\nfunc update():\n\tlet speed = 150.0"
 	var expected := "var health := 100\nfunc update():\n\tvar speed := 150.0"
 	var actual := Converter.convert(source)
