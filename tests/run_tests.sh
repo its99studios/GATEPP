@@ -122,6 +122,55 @@ run_batch() {
 
 printf 'GATE++ test runner: %s concurrent job(s) maximum.\n' "$JOBS"
 
+# Persistent workers keep one Godot process alive while it executes multiple
+# compatible suites. Each worker receives a lane of suites and stops its lane
+# on the first failure; the runner waits for every worker before continuing.
+run_persistent_batch() {
+	local batch_name="$1"
+	shift
+	local -a entries=( "$@" )
+	local worker_count="$JOBS"
+	if (( worker_count > ${#entries[@]} )); then
+		worker_count=${#entries[@]}
+	fi
+	local -a lanes=()
+	for (( i=0; i<worker_count; i++ )); do lanes[i]=""; done
+	for (( i=0; i<${#entries[@]}; i++ )); do
+		local lane=$(( i % worker_count ))
+		lanes[lane]+="${lanes[lane]:+ }"\${entries[i]}
+	done
+
+	local -a pids=() names=() logs=()
+	printf '\\n=== %s: launching %d persistent worker(s) ===\\n' "$batch_name" "$worker_count"
+	for (( i=0; i<worker_count; i++ )); do
+		local log_file
+		log_file="$(mktemp)"
+		local -a lane_args=()
+		read -r -a lane_args <<< "${lanes[i]}"
+		printf '  START worker %d (%d suite(s))\\n' "$((i + 1))" "${#lane_args[@]}"
+		run_one "test_worker.gd" "$log_file" "${lane_args[@]}" &
+		pids+=( "$!" ); names+=( "worker $((i + 1))" ); logs+=( "$log_file" )
+	done
+
+	local failed=0
+	for (( i=0; i<${#pids[@]}; i++ )); do
+		local status=0
+		wait "${pids[i]}" || status=$?
+		printf '\\n--- %s (%s) ---\\n' "${names[i]}" "$([[ $status -eq 0 ]] && printf 'PASS' || printf 'FAIL')"
+		cat "${logs[i]}"; rm -f "${logs[i]}"
+		if (( status != 0 )); then failed=1; fi
+	done
+	if (( failed != 0 )); then
+		printf '\\nGATE++ tests: stopping after failures in %s.\\n' "$batch_name" >&2
+		return 1
+	fi
+}
+
+# Initial persistent-worker suites. Their RefCounted run() interface allows
+# multiple suites to execute in one Godot process.
+run_persistent_batch "Persistent compiler unit tests" \
+	"test_power_operator_converter.gd"
+
 # Pure converter/unit suites: these operate on in-memory source and are safe
 # to run concurrently in separate Godot processes.
 run_batch "$JOBS" "Compiler unit tests" \
@@ -145,7 +194,6 @@ run_batch "$JOBS" "Compiler unit tests" \
 	"test_block_converter.gd" \
 	"test_strict_equality_converter.gd" \
 	"test_string_name_converter.gd" \
-	"test_power_operator_converter.gd" \
 	"test_big_int.gd" \
 	"test_big_int_literal_converter.gd" \
 	"test_big_int_expression_converter.gd" \
