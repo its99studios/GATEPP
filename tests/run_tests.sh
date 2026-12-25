@@ -54,59 +54,18 @@ run_one() {
 	return "$status"
 }
 
-# Persist measured suite durations outside the repository. Estimates are keyed by
-# suite filename and updated after each completed run.
-DURATION_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/gatepp-test-durations.tsv"
-mkdir -p "$(dirname -- "$DURATION_FILE")"
-declare -A DURATION_ESTIMATES=()
-if [[ -f "$DURATION_FILE" ]]; then
-	while IFS=$'\t' read -r suite_name duration; do
-		[[ -n "$suite_name" && "$duration" =~ ^[0-9]+([.][0-9]+)?$ ]] || continue
-		DURATION_ESTIMATES["$suite_name"]="$duration"
-	done < "$DURATION_FILE"
-fi
-
 suite_is_isolated() {
 	grep -Eq '^const GATEPP_TEST_MODE := "isolated"$' "$ROOT_DIR/tests/$1"
 }
 
-record_duration() {
-	local suite_name="$1"
-	local elapsed="$2"
-	DURATION_ESTIMATES["$suite_name"]="$elapsed"
-	printf '%s\t%s\n' "$suite_name" "$elapsed" >> "$DURATION_FILE"
-}
-
-# LPT rounds: sort by historical duration, launch one suite per worker, and
-# reserve the next suite for each worker as soon as it finishes. Reservations
-# are held until every suite in the current round has completed.
+# Suites retain their declared order. When a worker finishes, reserve the next
+# pending suite for the next round; reservations wait behind the round barrier.
 run_batch() {
 	local batch_jobs="$1"
 	local batch_name="$2"
 	shift 2
-	local -a pending=()
-	local -a sorted_lines=()
+	local -a pending=( "$@" )
 	local batch_failed=0
-
-	if (( batch_jobs == 1 )); then
-		# Preserve intentional ordering in serial integration batches.
-		pending=( "$@" )
-	else
-		local sort_file
-		sort_file="$(mktemp)"
-		for entry in "$@"; do
-			local suite_name="${entry%%|*}"
-			local estimate="${DURATION_ESTIMATES[$suite_name]:-1}"
-			printf '%s\t%s\n' "$estimate" "$entry" >> "$sort_file"
-		done
-		local tab
-		tab="$(printf '%b' '\011')"
-		while IFS= read -r sorted_line; do
-			entry="${sorted_line#*"$tab"}"
-			[[ -n "$entry" ]] && pending+=( "$entry" )
-		done < <(sort -t "$tab" -k1,1nr -k2,2 "$sort_file")
-		rm -f "$sort_file"
-	fi
 
 	local round_number=0
 	while (( ${#pending[@]} > 0 )); do
@@ -166,12 +125,7 @@ run_batch() {
 					wait "${pids[i]}" || status=$?
 					completed[i]=1
 					finished=$(( finished + 1 ))
-					local end_ns
-					end_ns="$(date +%s%N)"
-					local elapsed
-					elapsed="$(awk -v start="${starts[i]}" -v end="$end_ns" 'BEGIN { printf "%.3f", (end-start)/1000000000 }')"
-					record_duration "${names[i]}" "$elapsed"
-					printf '\n--- %s (%s, %ss) ---\n' "${names[i]}" "$([[ $status -eq 0 ]] && printf 'PASS' || printf 'FAIL')" "$elapsed"
+					printf '\n--- %s (%s) ---\n' "${names[i]}" "$([[ $status -eq 0 ]] && printf 'PASS' || printf 'FAIL')"
 					cat "${logs[i]}"
 					rm -f "${logs[i]}"
 					if (( status != 0 )); then
@@ -179,7 +133,7 @@ run_batch() {
 						batch_failed=1
 					fi
 
-					# Reserve, but never launch, the next LPT suite for this
+					# Reserve, but never launch, the next suite in declared order for this
 					# newly free worker. An isolated suite blocks further
 					# reservations and therefore becomes its own next round.
 					if (( ${#pending[@]} > 0 && round_failed == 0 && reserved_isolated == 0 )); then
