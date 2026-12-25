@@ -91,7 +91,7 @@ run_batch() {
 		fi
 
 		local active_count=${#round_entries[@]}
-		local -a pids=() names=() logs=() starts=() completed=()
+		local -a pids=() names=() logs=() completed=()
 		printf '\n=== %s: round %d, %d worker(s) (limit %s) ===\n' "$batch_name" "$round_number" "$active_count" "$batch_jobs"
 
 		for (( i=0; i<active_count; i++ )); do
@@ -104,7 +104,6 @@ run_batch() {
 			local log_file
 			log_file="$(mktemp)"
 			printf '  START %s\n' "$test_script"
-			starts[i]="$(date +%s%N)"
 			run_one "$test_script" "$log_file" "${test_args[@]}" &
 			pids[i]=$!
 			names[i]="$test_script"
