@@ -24,6 +24,9 @@ static func convert(source: String) -> String:
 				continue
 			if after in [".", "_"] or _is_identifier_character(after):
 				continue
+			var following_operator := _skip_whitespace_forward(masked, end)
+			if following_operator + 1 < masked.length() and masked.substr(following_operator, 2) == "**":
+				continue
 
 			var divisor_text := matched.get_string(2)
 			if divisor_text.length() > 18:
@@ -95,3 +98,9 @@ static func _is_identifier_character(character: String) -> bool:
 	return not character.is_empty() and (
 		character == "_" or character.is_valid_identifier() or character.is_valid_int()
 	)
+
+
+static func _skip_whitespace_forward(source: String, index: int) -> int:
+	while index < source.length() and source[index] in [" ", "\t", "\r"]:
+		index += 1
+	return index
