@@ -178,7 +178,7 @@ A function's return type can be written before the function name. This is purely
 
 ## Explicit Declaration Annotation
 ```GDScript
-@explicit(var, func)
+@explicit(var)
 
 # Valid for file
 var health: int
@@ -190,7 +190,7 @@ var age := 100
 var time = 3.0
 ```
 
-The `@explicit` annotation forces all variables in a file to be explicitly declared rather than inferred. You can decide if variables and/or functions require explicit annotation (`@explicit(var)`, `@explicit(func)`, or `@explicit(var, func)`). `@explicit` defaults to both variables and functions.
+The `@explicit` annotation forces all variables in a file to be explicitly declared rather than inferred. You can decide if variables and/or functions require explicit annotation (`@explicit(var)`, `@explicit(func)`, or `@explicit(var, func)`). `@explicit` with no parameters defaults to only variables.
 
 ## `public` and `private` Access Modifiers
 ```GDScript
