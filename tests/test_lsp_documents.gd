@@ -2,10 +2,11 @@ extends RefCounted
 
 const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
-func _run() -> void:
+
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_project_gatepp_uri())
 	failures += int(not _test_rejects_other_extensions())
