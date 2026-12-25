@@ -180,9 +180,12 @@ run_persistent_batch() {
 	local batch_name="$1"
 	shift
 	local -a entries=( "$@" )
-	local worker_count="$JOBS"
-	if (( worker_count > ${#entries[@]} )); then
-		worker_count=${#entries[@]}
+	local worker_count=$(( ${#entries[@]} / 2 ))
+	if (( worker_count < 1 )); then
+		worker_count=1
+	fi
+	if (( worker_count > JOBS )); then
+		worker_count=JOBS
 	fi
 	local -a lanes=()
 	for (( i=0; i<worker_count; i++ )); do lanes[i]=""; done
@@ -265,6 +268,9 @@ run_suites() {
 # Pure converter/unit suites: these operate on in-memory source and are safe
 # to run concurrently in separate Godot processes.
 run_suites "Compiler unit tests" \
+	"test_access_modifier_converter.gd" \
+	"test_string_name_converter.gd" \
+	"test_power_operator_converter.gd" \
 	"test_function_converter.gd" \
 	"test_incomplete_function_converter.gd" \
 	"test_parameter_type_grouping.gd" \
