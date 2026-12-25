@@ -67,6 +67,10 @@ static func convert(source: String) -> Dictionary:
 				})
 
 			if separator == ";":
+				edits.append({
+					"position": absolute_open + 1 + finish,
+					"text": ","
+				})
 				grouping_requested = true
 			elif separator == "," and not grouping_requested:
 				pending.clear()
