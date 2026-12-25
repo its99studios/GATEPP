@@ -1,4 +1,7 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
@@ -7,21 +10,17 @@ const PRIMARY := FIXTURE_DIR + "/primary.gatepp"
 const CONTRIBUTOR := FIXTURE_DIR + "/contributor.gatepp"
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_unsaved_contributor_overlay())
 	failures += int(not _test_document_group_paths())
 	_fail_cleanup()
 	if failures == 0:
 		print("GATE++ LSP @multi overlays: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ LSP @multi overlays: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_unsaved_contributor_overlay() -> bool:
