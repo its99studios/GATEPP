@@ -32,6 +32,8 @@ func _run() -> void:
 	failures += int(not _test_func_mode_does_not_check_variables())
 	failures += int(not _test_both_modes())
 	failures += int(not _test_rejects_unknown_mode())
+	failures += int(not _test_rejects_empty_mode_list())
+	failures += int(not _test_func_rejects_empty_return_type())
 
 	if failures == 0:
 		print("GATE++ explicit declarations: all tests passed.")
@@ -171,3 +173,12 @@ func _test_rejects_unknown_mode() -> bool:
 	return _report("rejects unknown @explicit modes", not bool(result.success) and int(result.line) == 1)
 
 
+
+func _test_rejects_empty_mode_list() -> bool:
+	var result := _convert("@explicit()\nvar age: int")
+	return _report("rejects an empty @explicit mode list", not bool(result.success) and int(result.line) == 1)
+
+
+func _test_func_rejects_empty_return_type() -> bool:
+	var result := _convert("@explicit(func)\nfunc greet() -> :\n\tpass")
+	return _report("rejects an empty function return type", not bool(result.success) and int(result.line) == 2)
