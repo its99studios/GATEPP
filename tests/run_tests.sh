@@ -331,6 +331,12 @@ run_suites "Language-server tests" \
 	"test_diagnostics.gd" \
 	"test_lsp_protocol.gd" \
 	"test_lsp_native_documentation.gd" \
+	"test_lsp_features.gd" \
+	"test_lsp_symbol_index.gd" \
+	"test_lsp_documents.gd" \
+	"test_diagnostics.gd" \
+	"test_lsp_protocol.gd" \
+	"test_lsp_native_documentation.gd" \
 	"test_lsp_server.gd" \
 	"test_lsp_multi_overlays.gd" \
 	"test_lsp_features.gd" \
