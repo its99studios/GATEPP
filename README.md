@@ -35,6 +35,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
   - [Function-Specific Constant Values](#function-specific-constant-values)
+  - [Autoload Annotation](#autoload-annotation)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -493,7 +494,17 @@ func void calculate_physics:
 func void calculate_distance():
 	print(PRECISION)	# 0.01
 ```
+
 Constants can be declared with values different from their default value for specific functions.
+
+## Autoload Annotation
+```GDScript
+@autoload
+
+@autoload_enable
+```
+
+`@autoload` automatically registers a script as an autoload during compilation, while `@autoload_enable` force-enables the autoload, even after manually disabling it.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
