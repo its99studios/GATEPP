@@ -10,7 +10,8 @@ static func convert(source: String) -> String:
 	var code := _without_strings_and_comments(source)
 	var string_name_variables := _collect_string_name_variables(code)
 	var replacements: Array[Dictionary] = []
-	_collect_api_argument_replacements(source, code, replacements)
+	var receiver_types := _collect_receiver_types(code)
+	_collect_api_argument_replacements(source, code, receiver_types, replacements)
 	_collect_comparison_replacements(source, code, string_name_variables, replacements)
 	return _apply_replacements(source, replacements)
 
@@ -18,6 +19,7 @@ static func convert(source: String) -> String:
 static func _collect_api_argument_replacements(
 	source: String,
 	code: String,
+	receiver_types: Dictionary,
 	replacements: Array[Dictionary]
 ) -> void:
 	var call_pattern := RegEx.create_from_string("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\.\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(")
@@ -28,8 +30,8 @@ static func _collect_api_argument_replacements(
 		var closing := _find_matching_closing(source, opening)
 		if closing < 0:
 			continue
-		var receiver_type := receiver
-		if not ClassDB.class_exists(receiver_type):
+		var receiver_type := String(receiver_types.get(receiver, receiver if ClassDB.class_exists(receiver) else ""))
+		if receiver_type.is_empty() or not ClassDB.class_exists(receiver_type):
 			continue
 		var arguments := _split_arguments(source, opening + 1, closing)
 		if arguments.is_empty():
@@ -43,6 +45,25 @@ static func _collect_api_argument_replacements(
 			var end := int(argument["end"])
 			if _is_string_literal(source, start, end):
 				replacements.append({"start": start, "end": start, "text": "&"})
+
+
+static func _collect_receiver_types(code: String) -> Dictionary:
+	var types: Dictionary = {}
+	var patterns := [
+		"\\b(?:var|let|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)",
+		"\\b([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z_][A-Za-z0-9_]*)",
+		"(?m)^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*="
+	]
+	for pattern_index in range(patterns.size()):
+		var regex := RegEx.create_from_string(patterns[pattern_index])
+		for match in regex.search_all(code):
+			var variable_name := match.get_string(1)
+			var type_name := match.get_string(2) if pattern_index < 2 else match.get_string(1)
+			if pattern_index == 2:
+				variable_name = match.get_string(2)
+			if ClassDB.class_exists(type_name):
+				types[variable_name] = type_name
+	return types
 
 
 static func _get_string_name_arguments(class_name_value: String, method_name: String) -> Array:
