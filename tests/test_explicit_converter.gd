@@ -22,6 +22,17 @@ func _run() -> void:
 	failures += int(not _test_annotation_removed())
 	failures += int(not _test_unannotated_file_unchanged())
 
+	failures += int(not _test_default_mode_is_var())
+	failures += int(not _test_func_accepts_fully_typed_signature())
+	failures += int(not _test_func_accepts_return_type_first_signature())
+	failures += int(not _test_func_rejects_untyped_parameter())
+	failures += int(not _test_func_rejects_missing_return_type())
+	failures += int(not _test_func_checks_nested_parameters())
+	failures += int(not _test_var_mode_does_not_check_functions())
+	failures += int(not _test_func_mode_does_not_check_variables())
+	failures += int(not _test_both_modes())
+	failures += int(not _test_rejects_unknown_mode())
+
 	if failures == 0:
 		print("GATE++ explicit declarations: all tests passed.")
 		quit(0)
@@ -109,3 +120,54 @@ func _report(name: String, passed: bool) -> bool:
 	else:
 		push_error("FAIL: ", name)
 	return passed
+
+func _test_default_mode_is_var() -> bool:
+	var result := _convert("@explicit\nvar age = 100")
+	return _report("bare @explicit defaults to var mode", not bool(result.success))
+
+
+func _test_func_accepts_fully_typed_signature() -> bool:
+	var result := _convert("@explicit(func)\nfunc take_damage(amount: int, bonus: float) -> void:\n\tpass")
+	return _report("accepts fully typed function signatures", bool(result.success))
+
+
+func _test_func_accepts_return_type_first_signature() -> bool:
+	var result := _convert("@explicit(func)\nfunc void greet(name: String):\n\tpass")
+	return _report("accepts return-type-first function signatures", bool(result.success))
+
+
+func _test_func_rejects_untyped_parameter() -> bool:
+	var result := _convert("@explicit(func)\nfunc take_damage(amount, bonus: int) -> void:\n\tpass")
+	return _report("rejects untyped function parameters", not bool(result.success) and int(result.line) == 2)
+
+
+func _test_func_rejects_missing_return_type() -> bool:
+	var result := _convert("@explicit(func)\nfunc greet(name: String):\n\tpass")
+	return _report("rejects missing function return types", not bool(result.success) and int(result.line) == 2)
+
+
+func _test_func_checks_nested_parameters() -> bool:
+	var result := _convert("@explicit(func)\nfunc configure(options: Dictionary = {}, callback: Callable = Callable()) -> void:\n\tpass")
+	return _report("handles nested/default parameter expressions", bool(result.success))
+
+
+func _test_var_mode_does_not_check_functions() -> bool:
+	var result := _convert("@explicit(var)\nfunc greet(name) -> void:\n\tpass")
+	return _report("var mode does not enforce function signatures", bool(result.success))
+
+
+func _test_func_mode_does_not_check_variables() -> bool:
+	var result := _convert("@explicit(func)\nvar age = 100\nfunc greet() -> void:\n\tpass")
+	return _report("func mode does not enforce variable declarations", bool(result.success))
+
+
+func _test_both_modes() -> bool:
+	var result := _convert("@explicit(var, func)\nvar age: int = 100\nfunc greet(name: String) -> void:\n\tpass")
+	return _report("enables variable and function checks together", bool(result.success))
+
+
+func _test_rejects_unknown_mode() -> bool:
+	var result := _convert("@explicit(const)\nvar age: int")
+	return _report("rejects unknown @explicit modes", not bool(result.success) and int(result.line) == 1)
+
+
