@@ -183,13 +183,13 @@ func _format_report(
 		SAMPLE_COUNT
 	]
 	report += "Warm-up: %s iterations per workload\n\n" % _format_integer(WARMUP_ITERATIONS)
-	report += _format_section("int square (x ** 2 vs x * x)", "Power operator", int_square_power, "Multiplication", int_square_multiply)
+	report += _format_section("int square (x ** 2 vs x * x)", int_square_power, int_square_multiply)
 	report += "\n"
-	report += _format_section("int cube (x ** 3 vs x * x * x)", "Power operator", int_cube_power, "Multiplication", int_cube_multiply)
+	report += _format_section("int cube (x ** 3 vs x * x * x)", int_cube_power, int_cube_multiply)
 	report += "\n"
-	report += _format_section("float square (x ** 2 vs x * x)", "Power operator", float_square_power, "Multiplication", float_square_multiply)
+	report += _format_section("float square (x ** 2 vs x * x)", float_square_power, float_square_multiply)
 	report += "\n"
-	report += _format_section("float cube (x ** 3 vs x * x * x)", "Power operator", float_cube_power, "Multiplication", float_cube_multiply)
+	report += _format_section("float cube (x ** 3 vs x * x * x)", float_cube_power, float_cube_multiply)
 	report += "\n"
 	report += "The lower time is faster. Speedup compares power-operator median / multiplication median.\n"
 	report += "These are local loop microbenchmarks, not whole-game performance measurements. Run in the same Godot build and environment when comparing results."
