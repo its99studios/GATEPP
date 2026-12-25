@@ -12,17 +12,17 @@ func _run() -> void:
 	failures += int(not _expect(
 		"single parameter group",
 		"func damage(amount; bonus: int):\n\tpass",
-		"func damage(amount: int; bonus: int):\n\tpass"
+		"func damage(amount: int, bonus: int):\n\tpass"
 	))
 	failures += int(not _expect(
 		"multiple parameter groups",
 		"func example(a; b: int, c; d: float):\n\tpass",
-		"func example(a: int; b: int, c: float; d: float):\n\tpass"
+		"func example(a: int, b: int, c: float, d: float):\n\tpass"
 	))
 	failures += int(not _expect(
 		"multiple untyped parameters in one group",
 		"func example(a; b; c: int):\n\tpass",
-		"func example(a: int; b: int; c: int):\n\tpass"
+		"func example(a: int, b: int, c: int):\n\tpass"
 	))
 	failures += int(not _expect(
 		"commas remain ordinary separators",
@@ -37,32 +37,32 @@ func _run() -> void:
 	failures += int(not _expect(
 		"default values",
 		"func example(amount = 10; bonus: int = 20):\n\tpass",
-		"func example(amount: int = 10; bonus: int = 20):\n\tpass"
+		"func example(amount: int = 10, bonus: int = 20):\n\tpass"
 	))
 	failures += int(not _expect(
 		"multiline parameters",
 		"func example(\n\tamount;\n\tbonus: int\n):\n\tpass",
-		"func example(\n\tamount: int;\n\tbonus: int\n):\n\tpass"
+		"func example(\n\tamount: int,\n\tbonus: int\n):\n\tpass"
 	))
 	failures += int(not _expect(
 		"nested default expressions",
 		"func example(a = call(1, [2, 3]); b: Array = [1, 2]):\n\tpass",
-		"func example(a: Array = call(1, [2, 3]); b: Array = [1, 2]):\n\tpass"
+		"func example(a: Array = call(1, [2, 3]), b: Array = [1, 2]):\n\tpass"
 	))
 	failures += int(not _expect(
 		"dictionary colons and commas in defaults",
 		"func example(a = {\"x\": 1, \"y\": 2}; b: Dictionary = {}):\n\tpass",
-		"func example(a: Dictionary = {\"x\": 1, \"y\": 2}; b: Dictionary = {}):\n\tpass"
+		"func example(a: Dictionary = {\"x\": 1, \"y\": 2}, b: Dictionary = {}):\n\tpass"
 	))
 	failures += int(not _expect(
 		"quoted separators in defaults",
 		"func example(a = \"x,y;z\"; b: String = \"ok\"):\n\tpass",
-		"func example(a: String = \"x,y;z\"; b: String = \"ok\"):\n\tpass"
+		"func example(a: String = \"x,y;z\", b: String = \"ok\"):\n\tpass"
 	))
 	failures += int(not _expect(
 		"comments between parameters",
 		"func example(\n\ta; # grouped parameter\n\tb: int\n):\n\tpass",
-		"func example(\n\ta: int; # grouped parameter\n\tb: int\n):\n\tpass"
+		"func example(\n\ta: int, # grouped parameter\n\tb: int\n):\n\tpass"
 	))
 	failures += int(not _expect(
 		"already typed parameters",
