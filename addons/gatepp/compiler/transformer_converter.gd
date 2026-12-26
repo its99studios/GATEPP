@@ -2,8 +2,6 @@
 class_name GATEPPTransformerConverter
 extends RefCounted
 
-const HEADER := "^[ \\t]*transformer\\s+(part|additive|whole)\\s+(.+?)\\s*(->\\s*([^:{]+)|\\{)\\s*:?\\s*$"
-
 
 static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
@@ -118,7 +116,7 @@ static func _parse_header(line: String) -> Dictionary:
 	}
 
 
-static func _parse_body(body: Array[String], name: String, input_type: String, output_type: String) -> Dictionary:
+static func _parse_body(body: Array[String], _name: String, input_type: String, _output_type: String) -> Dictionary:
 	var mappings: Array[Dictionary] = []
 	var fallback := ""
 	var has_fallback := false
