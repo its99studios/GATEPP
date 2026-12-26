@@ -17,6 +17,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
   - [Transformers](#transformers)
+  - [Custom Versioning Systems](#custom-versioning-systems)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -245,6 +246,57 @@ Transformers define an object that convert inputs into declared outputs. There a
 `additive` also splits an input, but adds the outputs together according to the output type's addition behavior.
 
 `whole` takes the entire input without splitting it.
+
+## Custom Versioning Systems
+```GDScript
+# Creating a version system
+versioning PhaseVer(P, M, m, p, b1, b2):	# Capital letter = breaking change
+	format = PM.m.p.b1.b2
+
+	# Format version increasing
+	P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()	# Removes P after bumping from om
+
+	b1.optional()	# Build number is optional
+	b2.no_reset()	# Build 2 does not reset to 0 after higher version bump
+
+	# Allow _devtest and _dev3 suffixes
+	accept_suffixes("devtest", "dev"X)	# X = integer
+
+	p.is_bump()	# Patch is the default for bump()
+
+	# Connect functions to change signals
+	change.connect(_on_editor_version_change)
+	breaking_change.connect(_on_editor_version_breaking_change)
+
+# Using a version system
+var editor_version: PhaseVer = t1.5.0
+
+editor_version.bump()	# Bumps the furthest non-optional component unless specified by versioning or function
+
+editor_version.bump(M)	# t1.5.0 -> t2.0.0
+
+# Run code on version bumping
+func _on_editor_version_change():
+	pass
+
+func _on_editor_version_breaking_change():	# Runs when a breaking-change component gets bumped
+	display_changelog()
+
+# Built-in version systems
+var settings_version: IntVer = 3	# (V)
+var enemy_version: SemVer = 3.1.0	# (M.m.p)
+var craftmine_version: DropVer = 26.1.2	# (y.d.p)
+```
+
+The `versioning` keyword initializes a custom versioning system that can be used to version components of a project. A versioning system can define its format, value limits, valid suffixes, and change signals, which can be connected to run specific functions.
+
+There are 3 built-in versioning systems:
+
+`IntVer` (V): An integer.
+
+`SimVer` (M.m.p): Traditional Semantic Versioning.
+
+`DropVer` (y.d.p): Similar to Minecraft's drop versioning system.
 
 ## Return-type First Functions
 ```GDScript
