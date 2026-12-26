@@ -144,8 +144,10 @@ func _concatenate(outputs: Array[Variant]) -> Variant:
 	var combined := ""
 	for index in range(outputs.size()):
 		var piece := outputs[index].as_string() if output_type == "BigInt" and outputs[index] is BigInt else str(outputs[index])
-		if outputs[index] is float and is_equal_approx(float(outputs[index]), round(float(outputs[index]))):
-			piece = str(int(round(float(outputs[index]))))
+		if outputs[index] is float:
+			var numeric_output := float(outputs[index])
+			if numeric_output == float(round(numeric_output)):
+				piece = str(int(round(numeric_output)))
 		if index < outputs.size() - 1:
 			piece = piece.replace(".", "")
 		combined += piece
