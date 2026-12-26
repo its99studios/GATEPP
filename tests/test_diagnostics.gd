@@ -168,11 +168,11 @@ func _test_autoinit_diagnostic() -> bool:
 
 func _test_autoload_diagnostics() -> bool:
 	var force_result := Diagnostics.of_text(
-		"@autoload_force\\nextends Node",
+		"@autoload_force\nextends Node",
 		"res://game_manager.gatepp"
 	)
 	var class_result := Diagnostics.of_text(
-		"@autoload\\nclass_name GameManager\\nextends Node",
+		"@autoload\nclass_name GameManager\nextends Node",
 		"res://game_manager.gatepp"
 	)
 	return _report(
