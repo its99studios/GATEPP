@@ -1,6 +1,8 @@
 extends RefCounted
 
 const SymbolIndex := preload("res://addons/gatepp/editor/lsp_symbol_index.gd")
+const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
+const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 
 const GATEPP_TEST_MODE := "parallel"
@@ -12,6 +14,7 @@ func run() -> int:
 	failures += int(not _test_indexes_gdscript_declarations())
 	failures += int(not _test_indexes_gatepp_function_syntax())
 	failures += int(not _test_indexes_transformer_declarations())
+	failures += int(not _test_resolves_transformer_inheritance())
 	failures += int(not _test_preserves_nested_symbols())
 	failures += int(not _test_reports_symbol_visibility())
 	failures += int(not _test_uses_unsaved_source())
@@ -109,6 +112,25 @@ func _test_indexes_transformer_declarations() -> bool:
 	return _report(
 		"indexes Transformer declarations as named outline symbols",
 		not symbol.is_empty() and String(symbol.get("detail", "")) == "Transformer"
+	)
+
+
+
+func _test_resolves_transformer_inheritance() -> bool:
+	var source := "transformer whole int ai_model -> int:\n\t3 -> 2\n\telse -> 7\n\ntransformer whole int advanced_model -> int:\n\tsuper.ai_model\n\t5 -> 9\n\telse -> 4"
+	var path := "res://tests/transformer_navigation.gatepp"
+	var result: Variant = Navigation.definition(
+		path,
+		source,
+		{"line": 5, "character": 8},
+		{path: source},
+		Positions.UTF16
+	)
+	return _report(
+		"resolves super.Transformer references to their declarations",
+		result is Dictionary
+		and String(result.get("uri", "")).ends_with("transformer_navigation.gatepp")
+		and int(result.get("range", {}).get("start", {}).get("line", -1)) == 0
 	)
 
 
