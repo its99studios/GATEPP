@@ -144,6 +144,8 @@ static func _parse_body(body: Array[String], name: String, input_type: String, o
 		value = value.split("#", false)[0].strip_edges()
 		if value.is_empty():
 			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
+		if value.is_empty():
+			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
 		if key == "else":
 			if has_fallback:
 				return {"success": false, "line": line_index + 1, "message": "A Transformer must declare exactly one else fallback."}
