@@ -143,7 +143,7 @@ static func _special_topic_at(line: String, column: int) -> String:
 	var trimmed := line.strip_edges()
 	if trimmed.begins_with("func ") and column < line.length() and line[column] == ";":
 		return Documentation.get_topic("@parameter_grouping")
-	if trimmed.begins_with("const ") and trimmed.contains("("):
+	if trimmed.begins_with("const ") and trimmed.contains("= ("):
 		return Documentation.get_topic("@function_constants")
 	if trimmed.contains("():"):
 		return Documentation.get_topic("@function_constants")
