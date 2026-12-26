@@ -144,18 +144,22 @@ static func _parse_body(body: Array[String], name: String, input_type: String, o
 		value = value.split("#", false)[0].strip_edges()
 		if value.is_empty():
 			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
-		if value.is_empty():
-			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
 		if key == "else":
 			if has_fallback:
 				return {"success": false, "line": line_index + 1, "message": "A Transformer must declare exactly one else fallback."}
 			var fallback_value := _mapping_value(value)
+			if String(fallback_value.expression).is_empty():
+				return {"success": false, "line": line_index + 1, "message": "Transformer fallback value cannot be empty."}
 			fallback = "{\\"value\\": %s, \\"multiplier\\": %s}" % [_value_literal(fallback_value), str(bool(fallback_value.multiplier))]
 			has_fallback = true
 			continue
 		if value.is_empty():
 			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
+		if key.is_empty():
+			return {"success": false, "line": line_index + 1, "message": "Transformer mapping key cannot be empty."}
 		var mapping_value := _mapping_value(value)
+		if String(mapping_value.expression).is_empty():
+			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
 		if key.contains("-") and input_type in ["int", "float"]:
 			var endpoints := key.split("-", false)
 			if endpoints.size() != 2:
