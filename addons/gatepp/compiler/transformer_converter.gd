@@ -23,6 +23,8 @@ static func convert(source: String) -> Dictionary:
 			output.append(line)
 			index += 1
 			continue
+		if String(header.mode) in ["part", "additive"] and String(header.input_type) not in ["String", "int", "float", "BigInt"]:
+			return _failure("The selected mode requires a String, int, float, or BigInt input type.", index + 1)
 		var declaration_line := index + 1
 		var body: Array[String] = []
 		if bool(header.get("c_block", false)):
