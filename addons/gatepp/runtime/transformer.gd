@@ -73,7 +73,7 @@ func _find_mapping(value: Variant) -> Dictionary:
 				return entry
 	if _parent != null:
 		return _parent._find_mapping(value)
-	return {"value": _fallback, "multiplier": false, "fallback": true}
+	return _fallback if _fallback is Dictionary else {"value": _fallback, "multiplier": false, "fallback": true}
 
 
 func _find_exact_index(key: Variant) -> int:
@@ -89,10 +89,9 @@ func _find_exact_index(key: Variant) -> int:
 func _apply(value: Variant, mapping: Dictionary) -> Variant:
 	var result: Variant = mapping.get("value", _fallback)
 	if bool(mapping.get("multiplier", false)):
-		var factor := result
 		if output_type == "BigInt":
-			return BigInt.multiply(value, factor)
-		return value * factor
+			return BigInt.multiply(value, result)
+		return value * result
 	return result
 
 
@@ -100,14 +99,11 @@ func _split(value: Variant) -> Array:
 	var parts: Array = []
 	match input_type:
 		"String":
-			for word in String(value).split(" ", false):
+			var whitespace := RegEx.new()
+			whitespace.compile("\\s+")
+			for word in whitespace.split(String(value)):
 				if not word.is_empty():
 					parts.append(word)
-			# Whitespace, not only ASCII spaces.
-			if parts.is_empty():
-				for word in String(value).split("\t", false):
-					if not word.is_empty():
-						parts.append(word)
 		"int", "float", "BigInt":
 			var digits := str(value).replace(".", "").replace("-", "").replace("+", "")
 			for index in digits.length():
