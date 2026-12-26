@@ -160,14 +160,18 @@ static func _parse_body(body: Array[String], name: String, input_type: String, o
 		var mapping_value := _mapping_value(value)
 		if String(mapping_value.expression).is_empty():
 			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
-		if key.contains("-") and input_type in ["int", "float"]:
-			var endpoints := key.split("-", false)
-			if endpoints.size() != 2:
+		var range_separator := -1
+		for character_index in range(1, key.length()):
+			if key[character_index] == "-":
+				range_separator = character_index
+				break
+		if range_separator >= 0 and input_type in ["int", "float"]:
+			var lower_text := key.left(range_separator).strip_edges()
+			var upper_text := key.substr(range_separator + 1).strip_edges()
+			if not lower_text.is_valid_float() or not upper_text.is_valid_float():
 				return {"success": false, "line": line_index + 1, "message": "Invalid Transformer range."}
-			var lower := float(endpoints[0])
-			var upper := float(endpoints[1])
-			if lower > upper:
-				return {"success": false, "line": line_index + 1, "message": "Transformer range start must not exceed its end."}
+			var lower := float(lower_text)
+			var upper := float(upper_text)
 			for existing in ranges:
 				if lower <= existing.y and upper >= existing.x:
 					return {"success": false, "line": line_index + 1, "message": "Transformer ranges cannot overlap."}
