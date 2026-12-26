@@ -51,12 +51,17 @@ func _test_transformer_completion_and_hover() -> bool:
 	var labels: Array[String] = []
 	for item in items:
 		labels.append(String(item.get("label", "")))
+	var methods := Features.completion("rarity.", {"line": 0, "character": 7}, Positions.UTF16)
+	var method_labels: Array[String] = []
+	for item in methods:
+		method_labels.append(String(item.get("label", "")))
 	var declaration_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 3}, Positions.UTF16)
 	var mode_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 13}, Positions.UTF16)
 	var method_hover: Variant = Features.hover("rarity.transform(\"rare\")", {"line": 0, "character": 10}, Positions.UTF16)
 	return _report(
 		"offers Transformer modes and documents declarations, modes, and runtime methods",
 		"part" in labels and "additive" in labels and "whole" in labels
+		and "transform" in method_labels and "get_map" in method_labels and "set_map" in method_labels
 		and declaration_hover is Dictionary
 		and String(declaration_hover.get("contents", {}).get("value", "")).contains("runtime mapping object")
 		and mode_hover is Dictionary
