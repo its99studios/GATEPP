@@ -217,7 +217,13 @@ transformer int multiplier_ai_model -> float:
     4 -> 4.2x
     else -> 7x
 ```
-Transformers define an object that convert inputs into declared outputs.
+Transformers define an object that convert inputs into declared outputs. There are 3 types of transformers: `part`, `additive`, and `whole`.
+
+`part` splits an input and combines their outputs.
+
+`additive` also splits an input, but adds the outputs together according to the output type's addition behavior.
+
+`whole` takes the entire input without splitting it.
 
 ## Return-type First Functions
 ```GDScript
