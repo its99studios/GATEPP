@@ -26,6 +26,11 @@ func run() -> int:
 	failures += int(not _test_force_enables_existing_autoload())
 	failures += int(not _test_preserves_existing_enabled_state())
 	failures += int(not _test_rejects_name_conflicts())
+	failures += int(not _test_derives_name_from_filename())
+	failures += int(not _test_preserves_disabled_state_on_rebuild())
+	failures += int(not _test_force_enable_is_idempotent())
+	failures += int(not _test_conflicts_leave_existing_entry_untouched())
+	failures += int(not _test_rejects_empty_registration())
 
 	if failures == 0:
 		print("GATE++ autoload annotations: all tests passed.")
@@ -183,11 +188,85 @@ func _test_rejects_name_conflicts() -> bool:
 	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
 	ProjectSettings.set_setting(key, "res://another_script.gd")
 	var result: Dictionary = Registry.register_autoload("GATEPPTestConflict", "res://test_conflict.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
 	_restore_setting(key, had_setting, previous)
 	return _report(
 		"rejects an autoload name already assigned to another script",
 		not bool(result.get("success", true))
 		and String(result.get("message", "")).contains("already assigned")
+		and value == "res://another_script.gd"
+	)
+
+
+func _test_derives_name_from_filename() -> bool:
+	return _report(
+		"derives the autoload name from the source filename",
+		Registry.get_autoload_name("res://systems/game_manager.gatepp") == "game_manager"
+		and Registry.get_autoload_name("res://systems/WorldState.door") == "WorldState"
+	)
+
+
+func _test_preserves_disabled_state_on_rebuild() -> bool:
+	var key := "autoload/GATEPPTestDisabledRebuild"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	if had_setting:
+		ProjectSettings.clear(key)
+	var first: Dictionary = Registry.register_autoload("GATEPPTestDisabledRebuild", "res://test_disabled.gd")
+	var second: Dictionary = Registry.register_autoload("GATEPPTestDisabledRebuild", "res://test_disabled.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"preserves a disabled autoload across repeated builds",
+		bool(first.get("success", false))
+		and bool(first.get("changed", false))
+		and bool(second.get("success", false))
+		and not bool(second.get("changed", true))
+		and value == "res://test_disabled.gd"
+	)
+
+
+func _test_force_enable_is_idempotent() -> bool:
+	var key := "autoload/GATEPPTestForceIdempotent"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	if had_setting:
+		ProjectSettings.clear(key)
+	var first: Dictionary = Registry.register_autoload("GATEPPTestForceIdempotent", "res://test_force_idempotent.gd", true)
+	var second: Dictionary = Registry.register_autoload("GATEPPTestForceIdempotent", "res://test_force_idempotent.gd", true)
+	var value := String(ProjectSettings.get_setting(key, ""))
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"keeps a force-enabled autoload enabled across repeated builds",
+		bool(first.get("success", false))
+		and bool(second.get("success", false))
+		and not bool(second.get("changed", true))
+		and value == "*res://test_force_idempotent.gd"
+	)
+
+
+func _test_conflicts_leave_existing_entry_untouched() -> bool:
+	var key := "autoload/GATEPPTestConflictPreserved"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	ProjectSettings.set_setting(key, "*res://user_owned_autoload.gd")
+	var result: Dictionary = Registry.register_autoload("GATEPPTestConflictPreserved", "res://generated_autoload.gd", true)
+	var value := String(ProjectSettings.get_setting(key, ""))
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"does not overwrite an existing autoload when names conflict",
+		not bool(result.get("success", true))
+		and value == "*res://user_owned_autoload.gd"
+	)
+
+
+func _test_rejects_empty_registration() -> bool:
+	var empty_name: Dictionary = Registry.register_autoload("", "res://test.gd")
+	var empty_path: Dictionary = Registry.register_autoload("GATEPPTestEmptyPath", "")
+	return _report(
+		"rejects empty autoload names and script paths",
+		not bool(empty_name.get("success", true))
+		and not bool(empty_path.get("success", true))
 	)
 
 
