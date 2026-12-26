@@ -13,11 +13,11 @@ const GATEPP_REUSE_ENGINE := true
 
 func run() -> int:
 	var failures := 0
-	failures += int(not _test_registers_class_name())
+	failures += int(not _test_rejects_class_name())
 	failures += int(not _test_combined_annotations())
 	failures += int(not _test_builder_strips_annotations())
 	failures += int(not _test_force_requires_autoload())
-	failures += int(not _test_requires_class_name())
+	failures += int(not _test_allows_missing_class_name())
 	failures += int(not _test_rejects_duplicate_annotations())
 	failures += int(not _test_rejects_annotation_arguments())
 	failures += int(not _test_leaves_unannotated_source_unchanged())
@@ -34,27 +34,24 @@ func run() -> int:
 	return 1
 
 
-func _test_registers_class_name() -> bool:
-	var source := "@autoload\nclass_name GameManager\nextends Node\n"
+func _test_rejects_class_name() -> bool:
+	var source := "@autoload\nextends Node\n"
 	var result: Dictionary = Converter.convert(source)
 	return _report(
-		"extracts class_name and removes @autoload",
-		bool(result.get("success", false))
-		and bool(result.get("autoload", false))
-		and not bool(result.get("force", true))
-		and String(result.get("class_name", "")) == "GameManager"
-		and String(result.get("output", "")).begins_with("\nclass_name GameManager")
+		"rejects class_name in an autoload source",
+		not bool(result.get("success", true))
+		and String(result.get("message", "")).contains("class_name")
 	)
 
 
 func _test_combined_annotations() -> bool:
-	var result: Dictionary = Converter.convert("@autoload\n@autoload_force\nclass_name GameManager\nextends Node")
+	var result: Dictionary = Converter.convert("@autoload\n@autoload_force\nextends Node")
 	return _report(
 		"combines registration and force-enable annotations",
 		bool(result.get("success", false))
 		and bool(result.get("autoload", false))
 		and bool(result.get("force", false))
-		and String(result.get("class_name", "")) == "GameManager"
+		and String(result.get("class_name", "")).is_empty()
 		and not String(result.get("output", "")).contains("@autoload")
 	)
 
@@ -63,7 +60,7 @@ func _test_builder_strips_annotations() -> bool:
 	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
 	if file == null:
 		return _report("writes a compiler integration fixture", false)
-	file.store_string("@autoload\nclass_name GATEPPAutoloadFixture\nextends Node\n")
+	file.store_string("@autoload\nextends Node\n")
 	file.close()
 
 	var build_error := Builder.build_file(SOURCE_PATH, "res://", false)
@@ -73,7 +70,7 @@ func _test_builder_strips_annotations() -> bool:
 	_remove_if_present(OUTPUT_PATH + ".map")
 	return _report(
 		"removes autoload annotations from generated GATE source",
-		build_error == OK and not generated.contains("@autoload") and generated.contains("class_name GATEPPAutoloadFixture")
+		build_error == OK and not generated.contains("@autoload") and not generated.contains("class_name")
 	)
 
 
@@ -91,12 +88,13 @@ func _test_force_requires_autoload() -> bool:
 	)
 
 
-func _test_requires_class_name() -> bool:
+func _test_allows_missing_class_name() -> bool:
 	var result: Dictionary = Converter.convert("@autoload\nextends Node")
 	return _report(
-		"requires class_name for @autoload",
-		not bool(result.get("success", true))
-		and String(result.get("message", "")).contains("class_name")
+		"allows @autoload without class_name",
+		bool(result.get("success", false))
+		and bool(result.get("autoload", false))
+		and String(result.get("class_name", "")).is_empty()
 	)
 
 
