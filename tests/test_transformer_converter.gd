@@ -20,6 +20,7 @@ func _run() -> void:
 	failures += int(not _test_c_block_syntax())
 	failures += int(not _test_modes_and_defaults())
 	failures += int(not _test_float_multiplier_parts())
+	failures += int(not _test_float_digit_splitting())
 	failures += int(not _test_string_whitespace_parts())
 	failures += int(not _test_bigint_parts())
 	failures += int(not _test_additive_and_whole())
@@ -98,6 +99,18 @@ func _test_float_multiplier_parts() -> bool:
 	var part := Transformer.new("part", "int", "float", mappings, fallback)
 	return _report("float multiplier part concatenation", is_equal_approx(float(part.transform(34)), 616.8) and is_equal_approx(float(part.transform(43)), 1686.0))
 
+
+
+
+
+func _test_float_digit_splitting() -> bool:
+	var mappings: Array[Dictionary] = [
+		{"key": 3, "value": 1, "multiplier": false},
+		{"key": 4, "value": 2, "multiplier": false},
+		{"key": 5, "value": 3, "multiplier": false}
+	]
+	var transformer := Transformer.new("part", "float", "int", mappings, {"value": 0, "multiplier": false})
+	return _report("float inputs split into digits while ignoring the decimal point", int(transformer.transform(34.5)) == 123)
 
 
 func _test_string_whitespace_parts() -> bool:
