@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_bigint_type_diagnostics())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
+	failures += int(not _test_autoload_diagnostics())
 	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
 	failures += int(not _test_vector_shorthand_diagnostic())
@@ -163,6 +164,28 @@ func _test_autoinit_diagnostic() -> bool:
 		and String(result[0].code) == "GATEPP_AUTOINIT"
 	)
 
+
+
+func _test_autoload_diagnostics() -> bool:
+	var force_result := Diagnostics.of_text(
+		"@autoload_force\\nextends Node",
+		"res://game_manager.gatepp"
+	)
+	var class_result := Diagnostics.of_text(
+		"@autoload\\nclass_name GameManager\\nextends Node",
+		"res://game_manager.gatepp"
+	)
+	return _report(
+		"reports invalid autoload annotation combinations and class_name declarations",
+		force_result.size() == 1
+		and int(force_result[0].line) == 1
+		and String(force_result[0].code) == "GATEPP_AUTOLOAD"
+		and String(force_result[0].message).contains("@autoload")
+		and class_result.size() == 1
+		and int(class_result[0].line) == 1
+		and String(class_result[0].code) == "GATEPP_AUTOLOAD"
+		and String(class_result[0].message).contains("class_name")
+	)
 
 
 func _test_export_stats_diagnostic() -> bool:
