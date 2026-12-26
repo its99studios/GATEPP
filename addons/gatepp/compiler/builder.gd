@@ -5,10 +5,11 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "15"
+const BUILD_PIPELINE_VERSION := "16"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
+const TransformerConverter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -537,7 +538,14 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	var parameter_converted := String(parameter_result.get("output", incomplete_converted))
 	line_origins = _remap_line_origins(incomplete_converted, parameter_converted, line_origins)
-	var function_converted := FunctionConverter.convert(parameter_converted)
+	var transformer_result: Dictionary = TransformerConverter.convert(parameter_converted)
+	if not bool(transformer_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(transformer_result.get("message", "Transformer conversion failed.")), int(transformer_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	var transformer_output := String(transformer_result.get("output", parameter_converted))
+	line_origins = _remap_line_origins(parameter_converted, transformer_output, line_origins)
+	var function_converted := FunctionConverter.convert(transformer_output)
 	line_origins = _remap_line_origins(parameter_converted, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
