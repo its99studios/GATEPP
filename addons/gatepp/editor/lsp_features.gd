@@ -12,6 +12,8 @@ const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
 	{"label": "@explicit", "detail": "Require explicit variable, parameter, and return types"},
 	{"label": "@autoinit", "detail": "Generate an initializer"},
+	{"label": "@autoload", "detail": "Register this source file as a Godot autoload singleton"},
+	{"label": "@autoload_force", "detail": "Force-enable an autoload registered with @autoload"},
 	{"label": "@tick_cycle", "detail": "Declare a custom tick cycle"},
 	{"label": "@export_stats", "detail": "Declare exported stats"}
 ]
