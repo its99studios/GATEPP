@@ -71,8 +71,9 @@ func _find_mapping(value: Variant) -> Dictionary:
 			var numeric := float(value)
 			if numeric >= float(entry.get("from", 0.0)) and numeric <= float(entry.get("to", 0.0)):
 				return entry
-	if _parent != null:
-		return _parent._find_mapping(value)
+	var inherited := _find_inherited_mapping(value)
+	if not inherited.is_empty():
+		return inherited
 	return _fallback if _fallback is Dictionary else {"value": _fallback, "multiplier": false, "fallback": true}
 
 
@@ -147,3 +148,17 @@ func _concatenate(outputs: Array[Variant]) -> Variant:
 			return BigInt.from_string(combined)
 		_:
 			return combined
+
+
+func _find_inherited_mapping(value: Variant) -> Dictionary:
+	if _parent == null:
+		return {}
+	var exact := _parent._find_exact_index(value)
+	if exact >= 0:
+		return _parent._maps[exact]
+	for entry in _parent._maps:
+		if bool(entry.get("range", false)):
+			var numeric := float(value)
+			if numeric >= float(entry.get("from", 0.0)) and numeric <= float(entry.get("to", 0.0)):
+				return entry
+	return _parent._find_inherited_mapping(value)
