@@ -5,9 +5,10 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "13"
+const BUILD_PIPELINE_VERSION := "14"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -382,6 +383,15 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
+
+	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
+	if not bool(autoload_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(autoload_result.get("message", "Autoload annotation validation failed.")), int(autoload_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var autoload_output := String(autoload_result.get("output", source))
+	line_origins = _remap_line_origins(source, autoload_output, line_origins)
+	source = autoload_output
 
 	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
 	if not bool(tick_cycle_result.get("success", false)):
