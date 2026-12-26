@@ -133,6 +133,8 @@ func _concatenate(outputs: Array[Variant]) -> Variant:
 	var combined := ""
 	for index in range(outputs.size()):
 		var piece := str(outputs[index])
+		if outputs[index] is float and is_equal_approx(float(outputs[index]), round(float(outputs[index]))):
+			piece = str(int(round(float(outputs[index]))))
 		if index < outputs.size() - 1:
 			piece = piece.replace(".", "")
 		combined += piece
