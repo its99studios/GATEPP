@@ -179,6 +179,7 @@ transformer String rarity -> int:
     else -> 0
 
 print(rarity.transform("rare"))	# 3
+print(rarity.transform("common rare"))	# 13
 print(rarity.get_map("legendary"))	# 4
 
 # Runtime mapping
