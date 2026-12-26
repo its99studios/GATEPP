@@ -13,7 +13,7 @@ static func convert(source: String) -> Dictionary:
 	var autoload_line := 0
 	var force_line := 0
 	var class_name_regex := RegEx.new()
-	class_name_regex.compile("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*$")
+	class_name_regex.compile("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 	for index in range(lines.size()):
 		var line: String = lines[index]
