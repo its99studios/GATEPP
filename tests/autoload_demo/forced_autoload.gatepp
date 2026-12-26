@@ -1,6 +1,5 @@
 @autoload
 @autoload_force
-class_name GATEPPForcedAutoloadTest
 extends Node
 
 var initialized: bool = false
