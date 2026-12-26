@@ -113,7 +113,8 @@ func _split(value: Variant) -> Array:
 			for word in whitespace.search_all(String(value)):
 				parts.append(word.get_string())
 		"int", "float", "BigInt":
-			var digits := str(value).replace(".", "").replace("-", "").replace("+", "")
+			var numeric_text := value.as_string() if input_type == "BigInt" and value is BigInt else str(value)
+			var digits := numeric_text.replace(".", "").replace("-", "").replace("+", "")
 			for index in digits.length():
 				parts.append(int(digits[index]))
 		_:
@@ -140,7 +141,7 @@ func _add(left: Variant, right: Variant) -> Variant:
 func _concatenate(outputs: Array[Variant]) -> Variant:
 	var combined := ""
 	for index in range(outputs.size()):
-		var piece := str(outputs[index])
+		var piece := outputs[index].as_string() if output_type == "BigInt" and outputs[index] is BigInt else str(outputs[index])
 		if outputs[index] is float and is_equal_approx(float(outputs[index]), round(float(outputs[index]))):
 			piece = str(int(round(float(outputs[index]))))
 		if index < outputs.size() - 1:
