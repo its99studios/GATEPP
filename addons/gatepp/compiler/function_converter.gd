@@ -18,10 +18,6 @@ static func convert(source: String) -> String:
 			continue
 
 		var prefix := line.left(func_index).strip_edges()
-		if not prefix.is_empty() and prefix != "static":
-			source_offset += line.length() + 1
-			continue
-
 		var declaration := line.substr(func_index + 5)
 		var open_paren := declaration.find("(")
 		if open_paren < 0:
@@ -30,12 +26,50 @@ static func convert(source: String) -> String:
 
 		var head := declaration.left(open_paren).strip_edges()
 		var separator := maxi(head.rfind(" "), head.rfind("\t"))
-		if separator < 0:
-			source_offset += line.length() + 1
-			continue
+		var return_type := ""
+		var function_name := ""
+		var removal_start := -1
+		var removal_length := 0
 
-		var return_type := head.left(separator).strip_edges()
-		var function_name := head.substr(separator + 1).strip_edges()
+		if prefix.is_empty() or prefix == "static":
+			if separator < 0:
+				source_offset += line.length() + 1
+				continue
+			return_type = head.left(separator).strip_edges()
+			function_name = head.substr(separator + 1).strip_edges()
+			removal_start = source_offset + func_index + 5
+			removal_length = separator + 1
+		else:
+			var prefix_words: Array = Array(prefix.split(" ", false))
+			var modifiers: PackedStringArray = []
+			while not prefix_words.is_empty() and prefix_words[0] in ["pub", "priv", "static"]:
+				modifiers.append(prefix_words.pop_front())
+
+			if modifiers.has("pub") or modifiers.has("priv"):
+				var modifier_prefix := " ".join(modifiers)
+				if prefix_words.is_empty():
+					if modifiers.has("static") and separator >= 0:
+						return_type = head.left(separator).strip_edges()
+						function_name = head.substr(separator + 1).strip_edges()
+						removal_start = source_offset + func_index + 5
+						removal_length = separator + 1
+					else:
+						source_offset += line.length() + 1
+						continue
+				else:
+					return_type = " ".join(prefix_words).strip_edges()
+					function_name = head
+					removal_start = source_offset + modifier_prefix.length() + 1
+					removal_length = func_index - (modifier_prefix.length() + 1)
+			else:
+				var prefix_start := 0
+				if prefix.begins_with("static "):
+					prefix_start = "static ".length()
+				return_type = prefix.substr(prefix_start).strip_edges()
+				function_name = head
+				removal_start = source_offset + prefix_start
+				removal_length = func_index - prefix_start
+
 		if return_type.is_empty() or not _is_identifier(function_name):
 			source_offset += line.length() + 1
 			continue
@@ -55,11 +89,12 @@ static func convert(source: String) -> String:
 			"position": absolute_close + 1,
 			"text": " -> " + return_type
 		})
-		insertions.append({
-			"position": source_offset + func_index + 5,
-			"remove_length": separator + 1,
-			"text": ""
-		})
+		if removal_start >= 0 and removal_length > 0:
+			insertions.append({
+				"position": removal_start,
+				"remove_length": removal_length,
+				"text": ""
+			})
 
 		source_offset += line.length() + 1
 

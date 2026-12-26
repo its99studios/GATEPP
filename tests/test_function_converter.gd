@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 
 	failures += int(not _expect_conversion(
@@ -51,12 +51,38 @@ func _run() -> void:
 		"func health(amount: int):\n\tpass"
 	))
 
+	failures += int(not _expect_conversion(
+		"public function keeps visibility",
+		"pub func visible_alias():\n\tpass",
+		"pub func visible_alias():\n\tpass"
+	))
+	failures += int(not _expect_conversion(
+		"private function keeps visibility",
+		"priv func hidden_alias():\n\tpass",
+		"priv func hidden_alias():\n\tpass"
+	))
+	failures += int(not _expect_conversion(
+		"public return-type-first function keeps visibility",
+		"pub void func visible_action():\n\tpass",
+		"pub func visible_action() -> void:\n\tpass"
+	))
+	failures += int(not _expect_conversion(
+		"private return-type-first function keeps visibility",
+		"priv void func hidden_action():\n\tpass",
+		"priv func hidden_action() -> void:\n\tpass"
+	))
+	failures += int(not _expect_conversion(
+		"public static return-type-first function keeps visibility",
+		"pub static String func create_name():\n\treturn \"name\"",
+		"pub static func create_name() -> String:\n\treturn \"name\""
+	))
+
 	if failures == 0:
 		print("GATE++ return-type-first functions: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ return-type-first functions: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _expect_conversion(test_name: String, source: String, expected: String) -> bool:

@@ -1,0 +1,95 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/demos/transformer_demo.gatepp" id="1_script"]
+
+[node name="TransformerDemo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 32
+
+[node name="Content" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "GATE++ Transformers"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Interactive runtime showcase"
+horizontal_alignment = 1
+
+[node name="ExampleLabel" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+text = "Transformer example"
+
+[node name="ExampleSelect" type="OptionButton" parent="MarginContainer/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Description" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Select an example to see what it demonstrates."
+
+[node name="InputRow" type="HBoxContainer" parent="MarginContainer/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Input" type="LineEdit" parent="MarginContainer/Content/InputRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Enter a value"
+
+[node name="RunButton" type="Button" parent="MarginContainer/Content/InputRow"]
+layout_mode = 2
+text = "Transform"
+
+[node name="MapButton" type="Button" parent="MarginContainer/Content"]
+layout_mode = 2
+text = "Change common → 5"
+
+[node name="ResultPanel" type="PanelContainer" parent="MarginContainer/Content"]
+layout_mode = 2
+
+[node name="Result" type="Label" parent="MarginContainer/Content/ResultPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Result: —"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+text = "Ready."
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="MarginContainer/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Footer" type="Label" parent="MarginContainer/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Examples cover part, additive, whole, inheritance, BigInt, multipliers, and runtime map updates."
+autowrap_mode = 3
+horizontal_alignment = 1

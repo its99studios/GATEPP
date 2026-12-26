@@ -1,13 +1,12 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _expect_conversion(
 		"converts public modifier",
@@ -52,10 +51,10 @@ func _run() -> void:
 
 	if failures == 0:
 		print("GATE++ access modifiers: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ access modifiers: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _expect_conversion(test_name: String, source: String, expected: String) -> bool:

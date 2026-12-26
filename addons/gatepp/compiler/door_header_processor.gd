@@ -3,6 +3,9 @@ class_name GATEPPDoorHeaderProcessor
 extends RefCounted
 
 
+const REJECTED_DECLARATIONS := ["extends", "class_name"]
+
+
 static func expand(
 	source: String,
 	source_path: String,
@@ -100,12 +103,13 @@ static func _expand_file(
 			continue
 
 		if line_source_path.ends_with(".door"):
-			if trimmed.begins_with("extends ") or trimmed.begins_with("class_name "):
+			var rejected_declaration := _get_rejected_declaration(trimmed)
+			if not rejected_declaration.is_empty():
 				return {
 					"success": false,
 					"line": source_line,
 					"source": line_source_path,
-					"message": "Door Headers cannot declare extends or class_name."
+					"message": "Door Headers cannot declare '%s'." % rejected_declaration
 				}
 
 		var include_match := include_pattern.search(line)
@@ -173,6 +177,15 @@ static func _expand_file(
 		"output": "\n".join(output_lines),
 		"line_origins": line_origins
 	}
+
+
+static func _get_rejected_declaration(line: String) -> String:
+	for declaration in REJECTED_DECLARATIONS:
+		if line == declaration:
+			return declaration
+		if line.begins_with(declaration + " ") or line.begins_with(declaration + "\t"):
+			return declaration
+	return ""
 
 
 static func _resolve_include_path(include_spec: String, including_path: String) -> String:

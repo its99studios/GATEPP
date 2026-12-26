@@ -1,0 +1,15 @@
+@autoload
+extends Node
+
+var initialized: bool = false
+var ready_count: int = 0
+
+
+func _ready() -> void:
+	initialized = true
+	ready_count += 1
+	print("GATE++ autoload demo: default autoload initialized.")
+
+
+func get_test_message() -> String:
+	return "Default autoload is running."

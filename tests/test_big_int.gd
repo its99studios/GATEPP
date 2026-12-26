@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const BigIntClass := preload("res://addons/gatepp/runtime/big_int.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _expect("large addition",
 		BigIntClass.add("9007199254740993123456789", 100).to_string(),
@@ -60,10 +60,10 @@ func _run() -> void:
 		"true"))
 	if failures == 0:
 		print("GATE++ BigInt: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ BigInt: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _expect(test_name: String, actual: String, expected: String) -> bool:

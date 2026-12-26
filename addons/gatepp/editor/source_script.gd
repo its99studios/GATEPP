@@ -1,7 +1,7 @@
 @tool
 extends ScriptExtension
 
-## Editor-facing representation of a .gatepp source file.
+## Editor-facing representation of a .gatepp source file or .door header.
 ##
 ## This resource exists to display and edit original GATE++ text. It is
 ## intentionally non-instantiable. Runtime execution remains the responsibility
@@ -22,6 +22,8 @@ func _notification(what: int) -> void:
 
 
 func _get_language() -> ScriptLanguage:
+	if resource_path.get_extension().to_lower() == "door":
+		return Registry.door_language()
 	return Registry.language()
 
 

@@ -1,26 +1,33 @@
-extends SceneTree
+extends RefCounted
 
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_transformer_completion_and_hover())
+	failures += int(not _test_explicit_mode_completion())
+	failures += int(not _test_parameter_grouping_and_function_constant_hover())
+	failures += int(not _test_explicit_completion_and_hover())
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
 	failures += int(not _test_modifier_hover())
+	failures += int(not _test_language_feature_hover())
+	failures += int(not _test_operator_hover())
+	failures += int(not _test_node_reference_hover())
 	failures += int(not _test_unicode_positions())
 	if failures == 0:
 		print("GATE++ LSP features: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ LSP features: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_annotation_completion() -> bool:
@@ -28,7 +35,84 @@ func _test_annotation_completion() -> bool:
 	var labels: Array[String] = []
 	for item in items:
 		labels.append(String(item.get("label", "")))
-	return _report("offers GATE++ annotations after @", "@multi" in labels and "@explicit" in labels and "@autoinit" in labels)
+	return _report(
+		"offers GATE++ annotations after @",
+		"@multi" in labels
+		and "@explicit" in labels
+		and "@autoinit" in labels
+		and "@autoload" in labels
+		and "@autoload_force" in labels
+		and "@tick_cycle" in labels
+		and "@export_stats" in labels
+	)
+
+
+
+func _test_transformer_completion_and_hover() -> bool:
+	var items := Features.completion("transformer ", {"line": 0, "character": 11}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var methods := Features.completion("rarity.", {"line": 0, "character": 7}, Positions.UTF16)
+	var method_labels: Array[String] = []
+	for item in methods:
+		method_labels.append(String(item.get("label", "")))
+	var declaration_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 3}, Positions.UTF16)
+	var mode_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 13}, Positions.UTF16)
+	var method_hover: Variant = Features.hover("rarity.transform(\"rare\")", {"line": 0, "character": 10}, Positions.UTF16)
+	return _report(
+		"offers Transformer modes and documents declarations, modes, and runtime methods",
+		"part" in labels and "additive" in labels and "whole" in labels
+		and "transform" in method_labels and "get_map" in method_labels and "set_map" in method_labels
+		and declaration_hover is Dictionary
+		and String(declaration_hover.get("contents", {}).get("value", "")).contains("runtime mapping object")
+		and mode_hover is Dictionary
+		and String(mode_hover.get("contents", {}).get("value", "")).contains("Splits an input")
+		and method_hover is Dictionary
+		and String(method_hover.get("contents", {}).get("value", "")).contains("Applies explicit mappings")
+	)
+
+
+func _test_explicit_mode_completion() -> bool:
+	var items := Features.completion("@explicit(", {"line": 0, "character": 10}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	return _report("offers @explicit mode completions", "var" in labels and "func" in labels)
+
+
+func _test_parameter_grouping_and_function_constant_hover() -> bool:
+	var grouping: Variant = Features.hover("func damage(amount; bonus: int):", {"line": 0, "character": 18}, Positions.UTF16)
+	var constant: Variant = Features.hover("const PRECISION: float = (", {"line": 0, "character": 6}, Positions.UTF16)
+	var mapping: Variant = Features.hover("calculate_physics(): 0.001", {"line": 0, "character": 8}, Positions.UTF16)
+	return _report(
+		"explains parameter type grouping and function-specific constants",
+		grouping is Dictionary
+		and String(grouping.get("contents", {}).get("value", "")).contains("Parameter Type Grouping")
+		and constant is Dictionary
+		and String(constant.get("contents", {}).get("value", "")).contains("Function-Specific Constant Values")
+		and mapping is Dictionary
+		and String(mapping.get("contents", {}).get("value", "")).contains("compile-time values")
+	)
+
+
+func _test_explicit_completion_and_hover() -> bool:
+	var items := Features.completion("@", {"line": 0, "character": 1}, Positions.UTF16)
+	var detail := ""
+	for item in items:
+		if String(item.get("label", "")) == "@explicit":
+			detail = String(item.get("detail", ""))
+	var result: Variant = Features.hover("@explicit(var, func)", {"line": 0, "character": 2}, Positions.UTF16)
+	var documentation := String(result.get("contents", {}).get("value", "")) if result is Dictionary else ""
+	return _report(
+		"documents all @explicit modes in completion and hover",
+		detail.contains("variable, parameter, and return types")
+		and documentation.contains("`@explicit(var)`")
+		and documentation.contains("`@explicit(func)`")
+		and documentation.contains("`@explicit(var, func)`")
+		and documentation.contains("Every parameter and the return type")
+		and documentation.contains("return-type-first syntax")
+	)
 
 
 func _test_modifier_completion() -> bool:
@@ -42,11 +126,27 @@ func _test_modifier_completion() -> bool:
 
 func _test_annotation_hover() -> bool:
 	var result: Variant = Features.hover("@autoinit", {"line": 0, "character": 5}, Positions.UTF16)
+	var symbol_result: Variant = Features.hover("@tick_cycle(0.1, \"cycle\")", {"line": 0, "character": 0}, Positions.UTF16)
+	var export_result: Variant = Features.hover("@export_stats", {"line": 0, "character": 8}, Positions.UTF16)
+	var autoload_result: Variant = Features.hover("@autoload", {"line": 0, "character": 3}, Positions.UTF16)
+	var force_result: Variant = Features.hover("@autoload_force", {"line": 0, "character": 8}, Positions.UTF16)
 	return _report(
-		"explains GATE++ annotations on hover",
+		"explains GATE++ annotations on hover, including the @ symbol",
 		result is Dictionary
-		and String(result.get("contents", {}).get("value", "")).contains("Generates an _init()")
+		and String(result.get("contents", {}).get("value", "")).contains("Generates an")
+		and String(result.get("contents", {}).get("value", "")).contains("_init()")
 		and int(result.get("range", {}).get("start", {}).get("character", -1)) == 1
+		and symbol_result is Dictionary
+		and String(symbol_result.get("contents", {}).get("value", "")).contains("custom tick cycle")
+		and int(symbol_result.get("range", {}).get("start", {}).get("character", -1)) == 0
+		and export_result is Dictionary
+		and String(export_result.get("contents", {}).get("value", "")).contains("exported variables")
+		and autoload_result is Dictionary
+		and String(autoload_result.get("contents", {}).get("value", "")).contains("filename")
+		and String(autoload_result.get("contents", {}).get("value", "")).contains("`class_name`")
+		and force_result is Dictionary
+		and String(force_result.get("contents", {}).get("value", "")).contains("does not register")
+		and String(force_result.get("contents", {}).get("value", "")).contains("`@autoload`")
 	)
 
 
@@ -55,7 +155,41 @@ func _test_modifier_hover() -> bool:
 	return _report(
 		"explains GATE++ access modifiers on hover",
 		result is Dictionary
-		and String(result.get("contents", {}).get("value", "")).contains("Public member declaration")
+		and String(result.get("contents", {}).get("value", "")).contains("alternative spelling")
+		and String(result.get("contents", {}).get("value", "")).contains("GATE's `pub`")
+	)
+
+
+func _test_language_feature_hover() -> bool:
+	var let_result: Variant = Features.hover("let health = 100", {"line": 0, "character": 1}, Positions.UTF16)
+	var tick_result: Variant = Features.hover("tick process(delta: float):", {"line": 0, "character": 1}, Positions.UTF16)
+	var bigint_result: Variant = Features.hover("var value: BigInt = 10n", {"line": 0, "character": 16}, Positions.UTF16)
+	return _report(
+		"explains GATE++ declarations, tick functions, and BigInt",
+		let_result is Dictionary
+		and String(let_result.get("contents", {}).get("value", "")).contains("inferred type")
+		and tick_result is Dictionary
+		and String(tick_result.get("contents", {}).get("value", "")).contains("named tick cycle")
+		and bigint_result is Dictionary
+		and String(bigint_result.get("contents", {}).get("value", "")).contains("runtime objects")
+	)
+
+
+func _test_operator_hover() -> bool:
+	var result: Variant = Features.hover("if a === b:", {"line": 0, "character": 6}, Positions.UTF16)
+	return _report(
+		"explains strict equality operators",
+		result is Dictionary
+		and String(result.get("contents", {}).get("value", "")).contains("Strict equality")
+	)
+
+
+func _test_node_reference_hover() -> bool:
+	var result: Variant = Features.hover("$(sprite, Sprite)", {"line": 0, "character": 0}, Positions.UTF16)
+	return _report(
+		"explains Node Reference Shorthand",
+		result is Dictionary
+		and String(result.get("contents", {}).get("value", "")).contains("Node Reference Shorthand")
 	)
 
 

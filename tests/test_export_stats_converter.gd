@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_generates_exported_stats())
 	failures += int(not _test_supports_type_first_syntax())
@@ -21,10 +21,10 @@ func _run() -> void:
 
 	if failures == 0:
 		print("GATE++ @export_stats: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ @export_stats: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_generates_exported_stats() -> bool:

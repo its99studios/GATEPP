@@ -3,8 +3,8 @@ extends ScriptLanguageExtension
 
 ## Editor language registration for GATE++ source files.
 ##
-## This language describes editable .gatepp source files. The separate runtime
-## loader resolves those paths to the executable GDScript generated through GATE.
+## This language describes editable .gatepp source files. Door Headers use a
+## separate language identity while sharing the same editor implementation.
 
 const SourceScript: GDScript = preload("res://addons/gatepp/editor/source_script.gd")
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
@@ -77,20 +77,6 @@ func _validate(script: String, path: String, _validate_functions: bool,
 			var overlays: Dictionary = {}
 			overlays[path] = script
 			errors = Diagnostics.of_document(path, overlays)
-		elif extension == "door":
-			var overlays: Dictionary = {}
-			overlays[path] = script
-			var result: Dictionary = DoorHeaderProcessor.expand(script, path, overlays)
-			if not bool(result.get("success", false)):
-				errors.append({
-					"source": "gatepp",
-					"path": String(result.get("source", path)),
-					"line": int(result.get("line", 1)),
-					"column": 1,
-					"severity": 1,
-					"code": "GATEPP_DOOR_HEADER",
-					"message": String(result.get("message", "Door Header validation failed."))
-				})
 
 	return {
 		"valid": errors.is_empty(),
@@ -327,7 +313,7 @@ func _template_body() -> String:
 
 
 func _auto_explicit_enabled() -> bool:
-	return bool(ProjectSettings.get_setting("gatepp/auto_explicit", false))
+	return bool(ProjectSettings.get_setting("gatepp/features/auto_explicit", false))
 
 
 func _has_explicit_annotation(source: String) -> bool:

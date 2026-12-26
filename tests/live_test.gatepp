@@ -1,35 +1,141 @@
-@explicit
+# GATE++ live Outline / symbol-index test
+#
+# This file intentionally mixes GDScript declarations and GATE++ syntax.
+#
+# Expected Outline entries are marked with: EXPECT SYMBOL
+# These should appear using their source names, not transpiled names.
+#
+# @tick_cycle declarations configure scheduler cycles. They are not
+# class members and should NOT appear as individual Outline symbols.
 
-@tick_cycle(0.3, "name1")
-@tick_cycle(0.3, "name2")
-@tick_cycle(0.3, "name3")
-@tick_cycle(0.3, "name4")
-@tick_cycle(0.3, "name5")
-@tick_cycle(0.3, "name6")
-@tick_cycle(0.3, "name7")
-@tick_cycle(0.3, "name8")
-@tick_cycle(0.3, "name9")
-@tick_cycle(0.3, "name10")
-@tick_cycle(0.3, "name11")
+@tick_cycle(0.3, "movement")
+@tick_cycle(0.5, "combat")
+@tick_cycle(1.0, "maintenance")
 
-func void greet() {
-	print("Hello from GATE++ yet again!")
+
+# ---------------------------------------------------------------------------
+# Class and member declarations 
+# ---------------------------------------------------------------------------
+
+class_name LiveOutlineTest # EXPECT SYMBOL: LiveOutlineTest
+extends Node
+
+const MAX_HEALTH: int = 100 # EXPECT SYMBOL: MAX_HEALTH
+var BIG_LIMIT: BigInt = 12345678901234567890n
+
+signal health_changed(current: int, maximum: int) # EXPECT SYMBOL: health_changed
+signal died # EXPECT SYMBOL: died
+
+enum State { IDLE, RUNNING, ATTACKING } # EXPECT SYMBOL: State, IDLE, RUNNING, ATTACKING
+
+var health: int = 100 # EXPECT SYMBOL: health
+var stamina: float = 75.0 # EXPECT SYMBOL: stamina
+
+public int public_score = 0 # EXPECT SYMBOL: public_score
+private var _private_target: Node2D? = null # EXPECT SYMBOL: _private_target
+
+pub int score = 0 # EXPECT SYMBOL: score
+priv var _state: State = State.IDLE # EXPECT SYMBOL: _state
+
+Vector2 vector_test = v(1.0, 2.0) # EXPECT SYMBOL: vector_test
+
+# Grouped variable declaration.
+var "test_" Vector3i(
+    one,
+    two: i(3, 1, 2),
+    three: i(3, 1, 4)
+)
+# EXPECT SYMBOLS: test_one, test_two, test_three
+
+
+# ---------------------------------------------------------------------------
+# Functions: ordinary, return-type-first, static, and brace-style
+# ---------------------------------------------------------------------------
+
+func ordinary_function() -> void: # EXPECT SYMBOL: ordinary_function
+    pass
+
+func int return_type_first(amount: int): # EXPECT SYMBOL: return_type_first
+    return amount
+
+static void func static_return_type_first() { # EXPECT SYMBOL: static_return_type_first
+    pass
 }
 
-# Access modifiers — both spelling styles
-public int health = 100
-private var _target: Node2D? = null
+func void brace_style_function() { # EXPECT SYMBOL: brace_style_function
+    print("Brace-style function")
+}
 
-pub int score = 0
-priv var _state: int = 0
 
-Vector2 vector_test = v(1.0, 2.0)
+# ---------------------------------------------------------------------------
+# Tick functions
+# ---------------------------------------------------------------------------
 
-var "test_" Vector3i(
-	one, two: i(3, 1, 2),
-	three: i(3, 1, 4)
-)
+tick void update_movement(delta: float): # EXPECT SYMBOL: update_movement
+    pass
 
-# Incomplete function
-incomplete func die() -> void:
-	pass
+tick void update_combat(delta: float): # EXPECT SYMBOL: update_combat
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Incomplete functions
+# ---------------------------------------------------------------------------
+
+incomplete func unfinished_action() -> void: # EXPECT SYMBOL: unfinished_action
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Nested declarations
+# ---------------------------------------------------------------------------
+
+class NestedWorker: # EXPECT SYMBOL: NestedWorker
+    var work_count: int = 0 # EXPECT SYMBOL: work_count
+
+    func perform_work() -> void: # EXPECT SYMBOL: perform_work
+        work_count += 1
+
+
+# ---------------------------------------------------------------------------
+# Local syntax checks
+# ---------------------------------------------------------------------------
+
+func syntax_smoke_test(delta: float) -> void: # EXPECT SYMBOL: syntax_smoke_test
+    let local_position = v(1.0, 2.0)
+    
+    var local_factor: float = 0.5
+
+    var first: int = 10
+    var second: int = 10
+
+    # Strict equality operators.
+    var values_match: bool = first === second
+    var values_differ: bool = first !== 0
+
+    # BigInt arithmetic.
+    var large_value: BigInt = 12345678901234567890n
+
+    # Keep locals referenced so they are useful during a live parser check.
+    print(local_position, local_factor, values_match, values_differ, large_value, delta)
+
+
+# ---------------------------------------------------------------------------
+# Function-specific constants
+# ---------------------------------------------------------------------------
+
+func calculate_distance() -> float: # EXPECT SYMBOL: calculate_distance
+    const PRECISION = 0.1
+    return 10.0 * PRECISION
+
+func calculate_physics() -> float: # EXPECT SYMBOL: calculate_physics
+    const PRECISION = 0.1
+    return 10.0 * PRECISION
+
+
+# ---------------------------------------------------------------------------
+# Lifecycle / signal method
+# ---------------------------------------------------------------------------
+
+func die() -> void: # EXPECT SYMBOL: die
+    died.emit()

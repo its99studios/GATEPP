@@ -19,12 +19,14 @@ func _recognize(resource: Resource) -> bool:
 
 func _get_recognized_extensions(resource: Resource) -> PackedStringArray:
 	if _recognize(resource):
-		return PackedStringArray(["gatepp"])
+		var extension := resource.resource_path.get_extension().to_lower()
+		if extension in ["gatepp", "door"]:
+			return PackedStringArray([extension])
 	return PackedStringArray()
 
 
 func _recognize_path(resource: Resource, path: String) -> bool:
-	return _recognize(resource) and path.get_extension().to_lower() == "gatepp"
+	return _recognize(resource) and path.get_extension().to_lower() in ["gatepp", "door"]
 
 
 func _save(resource: Resource, path: String, _flags: int) -> Error:

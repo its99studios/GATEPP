@@ -12,9 +12,11 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 
 - [Installation](#installation)
 - [Usage](#usage)
+- [GDScript Parse Errors](#gdscript-parse-errors)
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
+  - [Transformers](#transformers)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -33,7 +35,8 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [UID Literals](#uid-literals)
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
-  - [Autoload Annotation](@autoload-annotation)
+  - [Function-Specific Constant Values](#function-specific-constant-values)
+  - [Autoload Annotation](#autoload-annotation)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -88,8 +91,18 @@ func hurt(amount: int) -> void:
 		target.notify_damage(amount)
 ```
 
+# GDScript Parse Errors
+
+You may occasionally see parse errors referencing temporary `gdscript://` resources in Godot's Output panel while GATE++ is compiling files through GATE.
+
+These messages can occur when GATE performs temporary GDScript validation before all project declarations have finished loading.
+
+**In most cases, these messages are harmless and do not mean your project is broken.** They do not necessarily indicate that your GATE++ files failed to compile or that your project scripts contain errors.
+
+If your project builds and runs correctly, you can generally ignore these messages.
+
 # Features
-# Custom Tick Cycles
+## Custom Tick Cycles
 ```GDScript
 # Initiating tick cycles
 @tick_cycle(0.1, "rust_cycle")	# Ticks once every 0.1 seconds
@@ -155,6 +168,84 @@ func purchase() -> void:
 
 `.door` headers allow reusable GATE++ declarations and definitions to be shared across multiple `.gatepp` files. Door Headers are inserted directly into the source file at the location of the include statement, similar to C/C++ header files. You can include a door header by using its path or UID.
 
+## Transformers
+```GDScript
+# Basic String transformer (part mode)
+transformer part String rarity -> int:
+    "common" -> 1
+    "uncommon": 2	# Same as ->
+    "rare" -> 3
+    "legendary" -> 4
+    else -> 0
+
+print(rarity.transform("rare"))	# 3
+print(rarity.transform("common rare"))	# 13
+print(rarity.get_map("legendary"))	# 4
+
+# Runtime mapping (input type defaults to output type: int)
+transformer part ai_model -> int:
+    3 -> 2
+    4 -> 5
+    else -> 7
+
+ai_model.set_map(3, 9)
+
+print(ai_model.transform(3))	# 9
+print(ai_model.transform(4))	# 5
+print(ai_model.transform(8))	# 7
+
+# Transformer inheritance
+transformer whole float ai_model -> int:
+    3.0 -> 2
+    4.0 -> 5
+    else -> 7
+
+transformer whole float advanced_model -> int:
+    super.ai_model
+    5.0 -> 9
+    else -> 7
+
+# Define ranges for float or int (whole mode maps the entire input)
+transformer whole float range_ai_model -> int:
+    3.0-4.0 -> 2
+    4.2-5.5 -> 5
+    else -> 7
+
+# Part mode: transform each digit, then concatenate the results
+transformer part int part_multiplier -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+print(part_multiplier.transform(34))	# 616.8
+print(part_multiplier.transform(43))	# 1686
+
+# Additive mode: transform each digit, then add the results
+transformer additive int additive_multiplier -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+print(additive_multiplier.transform(34))	# 22.8
+print(additive_multiplier.transform(43))	# 22.8
+
+# Whole mode: transform the complete input once
+transformer whole int whole_multiplier -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+print(whole_multiplier.transform(34))	# 238
+print(whole_multiplier.transform(43))	# 301
+```
+Transformers define an object that convert inputs into declared outputs. There are 3 types of transformers: `part`, `additive`, and `whole`.
+
+`part` splits an input and combines their outputs.
+
+`additive` also splits an input, but adds the outputs together according to the output type's addition behavior.
+
+`whole` takes the entire input without splitting it.
+
 ## Return-type First Functions
 ```GDScript
 # GATE/GDScript
@@ -167,7 +258,7 @@ A function's return type can be written before the function name. This is purely
 
 ## Explicit Declaration Annotation
 ```GDScript
-@explicit
+@explicit(var)
 
 # Valid for file
 var health: int
@@ -179,7 +270,7 @@ var age := 100
 var time = 3.0
 ```
 
-The `@explicit` annotation forces all variables in a file to be explicitly declared rather than inferred.
+The `@explicit` annotation forces all variables in a file to be explicitly declared rather than inferred. You can decide if variables and/or functions require explicit annotation (`@explicit(var)`, `@explicit(func)`, or `@explicit(var, func)`). `@explicit` with no parameters defaults to only variables.
 
 ## `public` and `private` Access Modifiers
 ```GDScript
@@ -334,7 +425,7 @@ func damage(amount: int, bonus: int, damage_type: String) -> void:
 	pass
 
 # GATE++
-func damage(amount, bonus: int, damage_type: String) -> void:
+func damage(amount; bonus: int, damage_type: String) -> void:
 	pass
 ```
 
@@ -351,6 +442,8 @@ var additional: int = 100
 var total: BigInt = population + additional
 ```
 Unlike `int`, `BigInt` can store integers above 2<sup>63</sup> - 1. `BigInt` can theoretically store any integer, given enough memory. `BigInt` and `int` can be summed together, but `BigInt` cannot convert back to `int`.
+
+**NOTE: Due to runtime behavior, `BigInt` is not supported by constants.**
 
 ## Inferred Variable Declaration
 ```GDScript
@@ -465,14 +558,33 @@ var "is_" bool(
 
 Variables declarations can be grouped by type and prefixes can be defined. Inside the declaration group, variables with the same value can be grouped.
 
-## Autoload Annotation
+## Function-Specific Constant Values
 ```GDScript
-@autoload	# Creates an autoload if there isn't one
+const PRECISION: float = (
+    calculate_physics(): 0.001,
+    calculate_distance(): 0.01
+) else 0.1
 
-@autoload_force	# Force-enables an autoload if there is one
+print(PRECISION)	# 0.1
+
+func void calculate_physics:
+	print(PRECISION)	# 0.001
+
+func void calculate_distance():
+	print(PRECISION)	# 0.01
 ```
 
-`@autoload` creates an autoload for the class if there isn't already one, and `@autoload_force` force-enables an autoload for the class if there is one. `@autoload_force` DOES NOT create an autoload.
+Constants can be declared with values different from their default value for specific functions.
+
+## Autoload Annotation
+```GDScript
+# GameManager.gatepp
+@autoload
+@autoload_force
+extends Node
+```
+
+`@autoload` automatically registers a script as an autoload during compilation, while `@autoload_enable` force-enables the autoload, even after manually disabling it.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.

@@ -29,9 +29,10 @@ static func convert(source: String) -> Dictionary:
 		var parameters := source.substr(absolute_open + 1, absolute_close - absolute_open - 1)
 		var parts := _split_parameters(parameters)
 		var pending: Array[Dictionary] = []
-		var completed_group := false
+		var grouping_requested := false
 
 		for part in parts:
+			var separator := String(part.separator)
 			var start := int(part.start)
 			var finish := int(part.end)
 			var segment := parameters.substr(start, finish - start)
@@ -51,24 +52,39 @@ static func convert(source: String) -> Dictionary:
 				if type_name.is_empty():
 					return _error(_line_of(source, absolute_open + 1 + start + colon),
 						"Parameter type grouping requires a type after ':'.")
-				if not pending.is_empty():
+				if grouping_requested:
 					for previous in pending:
 						edits.append({
 							"position": absolute_open + 1 + int(previous.start) + int(previous.name_end),
 							"text": ": " + type_name
 						})
-					completed_group = true
 				pending.clear()
+				grouping_requested = false
 			else:
 				pending.append({
 					"start": start,
 					"name_end": name_end
 				})
 
-		if completed_group and not pending.is_empty():
+			if separator == ";":
+				edits.append({
+					"position": absolute_open + 1 + finish,
+					"text": ",",
+					"replace": true
+				})
+				grouping_requested = true
+			elif separator == ",":
+				if grouping_requested and not pending.is_empty():
+					var last: Dictionary = pending.back()
+					return _error(_line_of(source, absolute_open + 1 + int(last.start)),
+						"Parameter type grouping must end with a typed parameter before ','.")
+				pending.clear()
+				grouping_requested = false
+
+		if grouping_requested and not pending.is_empty():
 			var last: Dictionary = pending.back()
 			return _error(_line_of(source, absolute_open + 1 + int(last.start)),
-				"Parameter type grouping has untyped trailing parameter(s); add a typed parameter to complete the group.")
+				"Parameter type grouping requires a typed parameter after ';'.")
 
 		source_offset += line.length() + 1
 
@@ -78,7 +94,11 @@ static func convert(source: String) -> Dictionary:
 	)
 	var output := source
 	for edit in edits:
-		output = output.insert(int(edit.position), String(edit.text))
+		var position := int(edit.position)
+		if bool(edit.get("replace", false)):
+			output = output.substr(0, position) + String(edit.text) + output.substr(position + 1)
+		else:
+			output = output.insert(position, String(edit.text))
 	return {"success": true, "output": output}
 
 
@@ -153,10 +173,10 @@ static func _split_parameters(source: String) -> Array[Dictionary]:
 			brace_depth += 1
 		elif character == "}":
 			brace_depth -= 1
-		elif character == "," and round_depth == 0 and square_depth == 0 and brace_depth == 0:
-			parts.append({"start": start, "end": index})
+		elif character in [",", ";"] and round_depth == 0 and square_depth == 0 and brace_depth == 0:
+			parts.append({"start": start, "end": index, "separator": character})
 			start = index + 1
-	parts.append({"start": start, "end": source.length()})
+	parts.append({"start": start, "end": source.length(), "separator": ""})
 	return parts
 
 

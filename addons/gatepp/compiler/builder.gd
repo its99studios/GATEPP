@@ -5,9 +5,11 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "8"
+const BUILD_PIPELINE_VERSION := "16"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
+const TransformerConverter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -18,13 +20,16 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
+const FunctionSpecificConstantConverter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
 const AccessModifierConverter := preload("res://addons/gatepp/compiler/access_modifier_converter.gd")
 const AutoinitConverter := preload("res://addons/gatepp/compiler/autoinit_converter.gd")
 const ExportStatsConverter := preload("res://addons/gatepp/compiler/export_stats_converter.gd")
 const StrictEqualityConverter := preload("res://addons/gatepp/compiler/strict_equality_converter.gd")
+const StringNameConverter := preload("res://addons/gatepp/compiler/string_name_converter.gd")
 const BigIntLiteralConverter := preload("res://addons/gatepp/compiler/big_int_literal_converter.gd")
 const BigIntExpressionConverter := preload("res://addons/gatepp/compiler/big_int_expression_converter.gd")
 const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_checker.gd")
+const PowerOperatorConverter := preload("res://addons/gatepp/compiler/power_operator_converter.gd")
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
@@ -65,15 +70,21 @@ static func _find_files_with_extension(directory: String, extension: String, fil
 	dir.list_dir_end()
 
 
-static func _build_source_index(files: PackedStringArray) -> Dictionary:
+static func _build_source_index(files: PackedStringArray, overlays: Dictionary = {}) -> Dictionary:
+	var indexed_files := files.duplicate()
+	for overlay_path in overlays:
+		var path := String(overlay_path)
+		if path.get_extension().to_lower() == "gatepp" and not indexed_files.has(path):
+			indexed_files.append(path)
+	indexed_files.sort()
 	var source_index := {
-		"files": files,
+		"files": indexed_files,
 		"texts": {},
 		"declarations": {},
 		"classes": {}
 	}
-	for source_path in files:
-		var source_text := FileAccess.get_file_as_string(source_path)
+	for source_path in indexed_files:
+		var source_text := String(overlays[source_path]) if overlays.has(source_path) else FileAccess.get_file_as_string(source_path)
 		source_index["texts"][source_path] = source_text
 		var declarations := _read_multi_declarations(source_text)
 		source_index["declarations"][source_path] = declarations
@@ -374,6 +385,15 @@ static func build_file(
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
 
+	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
+	if not bool(autoload_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(autoload_result.get("message", "Autoload annotation validation failed.")), int(autoload_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var autoload_output := String(autoload_result.get("output", source))
+	line_origins = _remap_line_origins(source, autoload_output, line_origins)
+	source = autoload_output
+
 	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
 	if not bool(tick_cycle_result.get("success", false)):
 		if report_errors:
@@ -399,6 +419,7 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 
+	source = PowerOperatorConverter.convert(source)
 	source = BigIntExpressionConverter.convert(source)
 	var bigint_output := BigIntLiteralConverter.convert(source)
 	line_origins = _remap_line_origins(source, bigint_output, line_origins)
@@ -433,6 +454,15 @@ static func build_file(
 	var grouped_variable_output := String(grouped_variable_result.get("output", source))
 	line_origins = _remap_line_origins(source, grouped_variable_output, line_origins)
 	source = grouped_variable_output
+
+	var function_specific_result: Dictionary = FunctionSpecificConstantConverter.convert(source)
+	if not bool(function_specific_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(function_specific_result.get("message", "Function-specific constant conversion failed.")), int(function_specific_result.get("line", 0))])
+		return ERR_PARSE_ERROR
+	var function_specific_output := String(function_specific_result.get("output", source))
+	line_origins = _remap_line_origins(source, function_specific_output, line_origins)
+	source = function_specific_output
 
 	var explicit_result: Dictionary = ExplicitConverter.convert(source)
 	if not bool(explicit_result.get("success", false)):
@@ -508,14 +538,24 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	var parameter_converted := String(parameter_result.get("output", incomplete_converted))
 	line_origins = _remap_line_origins(incomplete_converted, parameter_converted, line_origins)
-	var function_converted := FunctionConverter.convert(parameter_converted)
-	line_origins = _remap_line_origins(parameter_converted, function_converted, line_origins)
+	var transformer_result: Dictionary = TransformerConverter.convert(parameter_converted)
+	if not bool(transformer_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(transformer_result.get("message", "Transformer conversion failed.")), int(transformer_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	var transformer_output := String(transformer_result.get("output", parameter_converted))
+	line_origins = _remap_line_origins(parameter_converted, transformer_output, line_origins)
+	var function_converted := FunctionConverter.convert(transformer_output)
+	line_origins = _remap_line_origins(transformer_output, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	line_origins = _remap_line_origins(function_converted, output, line_origins)
 	var strict_output := StrictEqualityConverter.convert(output)
 	line_origins = _remap_line_origins(output, strict_output, line_origins)
 	output = strict_output
+	var string_name_output := StringNameConverter.convert(output)
+	line_origins = _remap_line_origins(output, string_name_output, line_origins)
+	output = string_name_output
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 

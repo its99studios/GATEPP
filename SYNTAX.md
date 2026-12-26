@@ -12,10 +12,13 @@ GATE++ supports Godot 4.8 and later.
 
 - [Declarations](#declarations)
   - [Return-type First Functions](#return-type-first-functions)
+  - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Inferred Variable Declarations](#inferred-variable-declarations)
+  - [Transformers](#transformers)
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
+  - [Autoloads](#autoloads)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Explicit Declaration](#explicit-declaration)
   - [Automatic `_init()` Generation](#automatic-_init-generation)
@@ -56,6 +59,42 @@ func void health(amount: int):
 
 This is an alternative spelling. It does not change the function's behavior or return type.
 
+### Function-Specific Constant Values
+
+A constant can define different compile-time values for specific functions, with an `else` value used everywhere else.
+
+```gdscript
+const PRECISION: float = (
+    calculate_physics(): 0.001,
+    calculate_distance(): 0.01
+) else 0.1
+```
+
+Each entry names a function using the form `function_name(): value`. The named function must exist in the same source file.
+
+GATE++ transpiles this declaration into ordinary constants. The fallback becomes the original constant, and each function-specific value becomes a generated constant whose name is the function name followed by the original constant name:
+
+```gdscript
+const PRECISION: float = 0.1
+const calculate_physicsPRECISION: float = 0.001
+const calculate_distancePRECISION: float = 0.01
+```
+
+References to `PRECISION` inside each selected function are rewritten to use that function's generated constant. References in all other functions and outside functions continue to use the fallback constant.
+
+```gdscript
+func void calculate_physics():
+    print(PRECISION) # Uses calculate_physicsPRECISION (0.001)
+
+func void calculate_distance():
+    print(PRECISION) # Uses calculate_distancePRECISION (0.01)
+
+func void calculate_default():
+    print(PRECISION) # Uses PRECISION (0.1)
+```
+
+This is a transpilation feature, not a runtime lookup: no call-stack inspection or runtime dispatch is performed. Strings and comments are not rewritten. Compilation reports an error if a target function does not exist or if a generated constant name conflicts with an existing identifier.
+
 ### Inferred Variable Declarations
 
 Use `let` to declare a variable with an inferred type.
@@ -70,6 +109,189 @@ let health = 100
 
 This is equivalent to GDScript's inferred variable declaration using `:=`. It cannot be used in a file with `@explicit`, because that annotation requires explicit types.
 
+### Transformers
+
+Declare a Transformer to map input values to output values. A Transformer declaration creates a mapping object that can be used and modified at runtime.
+
+Every Transformer must explicitly declare one processing mode: `part`, `additive`, or `whole`. C-block syntax is optional; Transformers can use either traditional indentation-based syntax or C-block syntax.
+
+Traditional indentation-based syntax:
+
+```gdscript
+transformer part String rarity -> int:
+    "common" -> 1
+    "uncommon": 2 # The colon is an alternative to ->
+    "rare" -> 3
+    "legendary" -> 4
+    else -> 0
+```
+
+The declared type after `->` is the output type. If an input type is omitted, it defaults to the output type. Specify an input type before the Transformer's name when the input and output types differ:
+
+```gdscript
+# Input type defaults to int, so this is int -> int.
+transformer part ai_model -> int:
+    3 -> 2
+    4 -> 5
+    else -> 7
+
+# Explicit input type: String -> int.
+transformer part String rarity -> int:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+```
+
+Each mapping consists of an input key and its corresponding output value. Use either `->` or `:` between a key and its value. Every Transformer must declare exactly one `else` mapping. This mapping is the required fallback for inputs that do not match an explicit key or range; a Transformer without an `else` mapping is invalid.
+
+#### Transforming values
+
+Use `transform(value)` to apply the mappings.
+
+For String inputs, the Transformer processes whitespace-separated words independently and concatenates their mapped results in the original order:
+
+```gdscript
+print(rarity.transform("rare")) # 3
+print(rarity.transform("common rare")) # 13
+print(rarity.transform("common legendary rare")) # 143
+```
+
+For integer inputs, each digit is transformed independently:
+
+```gdscript
+print(ai_model.transform(9431)) # 7527
+```
+
+Each part of an input is transformed exactly once per `transform()` call. A mapped output is returned as-is; it is not passed through the Transformer's mappings again. This applies to individual String words, integer digits, range matches, and multiplier results. Changing mappings with `set_map()` affects subsequent calls, not parts already processed during the current call.
+
+#### Processing modes
+
+A Transformer must explicitly specify exactly one input-processing mode after `transformer` and before the input type. The available modes are `part`, `additive`, and `whole`; there is no implicit default.
+
+| Mode | Behavior |
+|---|---|
+| `part` | Splits the input according to its input type, transforms each part independently, then combines the mapped outputs in their original order. |
+| `additive` | Splits and transforms the input in the same way as `part`, then adds the mapped outputs together using the output type's addition behavior. |
+| `whole` | Transforms the complete input as one value, without splitting it into parts. |
+
+For example, String inputs are split into whitespace-separated words, while integer inputs are split into individual digits. Other input types use their type-specific part definitions. A type must have a defined way to split into parts to use `part` or `additive`; `whole` does not require a splitting rule.
+
+```gdscript
+# Split into parts, then concatenate the mapped outputs.
+transformer part String rarity -> int:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+
+# Transform each digit, then add the mapped results.
+transformer additive int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+# Match and transform the entire integer as one value.
+transformer whole int whole_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+```
+
+For numeric mapped outputs in `part` mode, the results are concatenated in order. Decimal separators are retained only in the final part's output; earlier parts keep their digits but omit their decimal separators. For example, with the multiplier mappings above, `transform(34)` produces `616.8`, while `transform(43)` produces `1686`.
+
+In `additive` mode, the mapped results are added instead. With the same mappings, both `transform(34)` and `transform(43)` produce `22.8`. In `whole` mode, the complete input is matched once: `transform(34)` uses the fallback multiplier and produces `238`, while `transform(43)` produces `301`.
+
+These modes are available regardless of the Transformer's declared input and output types. Splitting is determined by the input type, while combining mapped results is determined by the output type. A mapped part is still processed only once, as described above.
+
+#### Range mappings
+
+Integer and float Transformers can map ranges of input values:
+
+```gdscript
+transformer part float range_ai_model -> int:
+    3.0-4.0 -> 2
+    4.2-5.5 -> 5
+    else -> 7
+```
+
+Range endpoints are inclusive, so `3.0-4.0` matches both `3.0` and `4.0`. Ranges in the same Transformer must not overlap. Because endpoints are inclusive, ranges that share an endpoint also overlap and are invalid. GATE++ reports an error when a Transformer contains overlapping ranges. An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the required `else` mapping.
+
+```gdscript
+# Invalid: both ranges include 3.0.
+transformer part float overlapping_ranges -> int:
+    1.0-3.0 -> 10
+    3.0-5.0 -> 20
+    else -> 0
+
+# Valid: the ranges do not share any values.
+transformer part float separate_ranges -> int:
+    1.0-3.0 -> 10
+    3.1-5.0 -> 20
+    else -> 0
+```
+
+#### Multiplier mappings
+
+Append `x` to an output value to multiply the input by that value. This is useful when the output should scale with the input rather than remain constant.
+
+```gdscript
+transformer part int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+```
+
+For example, an input of `3` matches the first mapping and is multiplied by `2`, producing `6.0`. The `else` multiplier is required and is used for inputs that do not match an explicit mapping.
+
+#### Runtime mapping changes
+
+Use `set_map(key, value)` to change an explicit mapping at runtime, and `get_map(key)` to retrieve its current value.
+
+```gdscript
+ai_model.set_map(3, 9)
+
+print(ai_model.get_map(3)) # 9
+print(ai_model.transform(3)) # 9
+print(ai_model.transform(4)) # 5
+print(ai_model.transform(8)) # 7
+```
+
+Changing an explicit mapping does not change the `else` fallback.
+
+#### Inheritance
+
+A Transformer can inherit mappings from another Transformer by referring to it with `super.name`. The child can add mappings and must declare its own `else` fallback.
+
+Traditional indentation-based syntax:
+
+```gdscript
+transformer part float ai_model -> int:
+    3.0 -> 2
+    4.0 -> 5
+    else -> 7
+
+transformer part float advanced_model -> int:
+    super.ai_model
+    5.0 -> 9
+    else -> 7
+```
+
+C-block syntax (optional):
+
+```gdscript
+transformer part float int ai_model {
+    3.0 -> 2
+    4.0 -> 5
+    else -> 7
+}
+
+transformer part float int advanced_model {
+    super.ai_model
+    5.0 -> 9
+    else -> 7
+}
+```
+
+Both declaration styles describe the same Transformer structure. In C-block syntax, the input type and output type appear before the Transformer's name.
 ### Grouped Variable Declarations
 
 Declare multiple variables of the same type in one group.
@@ -147,6 +369,31 @@ When `@explicit` is enabled, provide the node type as the third argument.
 
 GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
 
+### Autoloads
+
+Use `@autoload` to register the source file as a Godot autoload. The autoload name is taken from the `.gatepp` filename, without its extension.
+
+```gdscript
+# GameManager.gatepp
+@autoload
+extends Node
+
+var score: int = 0
+```
+
+This creates an autoload entry named `GameManager` in the project settings. Autoload sources must not declare `class_name`; GATE++ reports an error if one is present. The autoload is available to other scripts through its singleton name, but it is not registered as a globally constructible script class. A newly registered autoload remains disabled unless `@autoload_force` is also used. If the entry already exists for the same script, its current enabled or disabled state is preserved.
+
+Use `@autoload_force` alongside `@autoload` to force-enable the registered autoload:
+
+```gdscript
+# GameManager.gatepp
+@autoload
+@autoload_force
+extends Node
+```
+
+`@autoload_force` does not create or register an autoload by itself. It force-enables the entry created by `@autoload`, including an entry that was previously disabled. Use both annotations when the autoload must be created and force-enabled.
+
 ### Custom Tick Cycles
 
 Declare a named tick cycle with `@tick_cycle(duration, name)`. The duration may be expressed in seconds or as a frequency.
@@ -205,20 +452,76 @@ A function named `_on_[cycle_name]()` runs when the corresponding tick signal is
 
 ### Explicit Declaration
 
-The `@explicit` annotation requires variables in the file to have explicit types.
+Use `@explicit` to require explicit type declarations. The annotation accepts two optional modes: `var` and `func`.
+
+| Annotation | Behavior |
+|---|---|
+| `@explicit` | Requires explicit types for variable declarations. This is the default mode. |
+| `@explicit(var)` | Requires explicit types for variable declarations. |
+| `@explicit(func)` | Requires explicit types for every function parameter and return type. |
+| `@explicit(var, func)` | Enables both variable and function type checking. |
+
+#### Variable mode
+
+The default `@explicit` mode, or the explicit `var` mode, requires every variable declaration to specify its type.
 
 ```gdscript
 @explicit
+# Equivalent: @explicit(var)
 
 var health: int
 var name: String = "Player"
 bool is_dead = false
 
-# Invalid in an @explicit file:
+# Invalid:
 var age := 100
 var time = 3.0
 let score = 10
 ```
+
+#### Function mode
+
+The `func` mode requires every function parameter and the function's return type to be explicitly typed. This applies to both standard GDScript return annotations and GATE++ return-type-first declarations.
+
+```gdscript
+@explicit(func)
+
+func take_damage(amount: int, bonus: int) -> void:
+    health -= amount + bonus
+
+# GATE++ return-type-first syntax:
+func void heal(amount: int):
+    health += amount
+```
+
+Missing parameter or return types are invalid:
+
+```gdscript
+@explicit(func)
+
+# Invalid: amount has no type.
+func take_damage(amount) -> void:
+    pass
+
+# Invalid: the function has no return type.
+func heal(amount: int):
+    pass
+```
+
+#### Combining modes
+
+Pass both modes to require explicit types for variables, parameters, and return values:
+
+```gdscript
+@explicit(var, func)
+
+var health: int = 100
+
+func void take_damage(amount: int):
+    health -= amount
+```
+
+The annotation applies to the entire source file. Unknown modes and an empty mode list, such as `@explicit()`, are invalid.
 
 ### Automatic `_init()` Generation
 
@@ -330,19 +633,43 @@ These operators check whether two values have the same type, value, and memory r
 
 ### Parameter Type Grouping
 
-When neighboring function parameters share a type, the type can be written once for the group.
+Use semicolons (`;`) to group function parameters that share a type. The final parameter in the group declares the type, which is applied to every preceding untyped parameter in that semicolon-delimited group.
 
 ```gdscript
-# GDScript / GATE
-func damage(amount: int, bonus: int, damage_type: String) -> void:
+# GATE++
+func damage(amount; bonus: int) -> void:
     pass
 
-# GATE++
-func damage(amount, bonus, damage_type: String) -> void:
+# Generated GATE / GDScript
+func damage(amount: int, bonus: int) -> void:
     pass
 ```
 
-The type applies to the parameters in the group that precedes it.
+Use a semicolon between every parameter in a group:
+
+```gdscript
+# GATE++
+func example(a; b; c: int, d; e: float) -> void:
+    pass
+
+# Generated GATE / GDScript
+func example(a: int, b: int, c: int, d: float, e: float) -> void:
+    pass
+```
+
+Commas remain ordinary parameter separators and do not group parameters. A comma ends the current group, so a later semicolon starts a new group.
+
+```gdscript
+# No grouping: a remains untyped.
+func example(a, b: int) -> void:
+    pass
+
+# Only b and c share the type.
+func example(a, b; c: int) -> void:
+    pass
+```
+
+The semicolons are transpiled to commas in the generated GATE source.
 
 ### Multi-Value Dictionaries
 
@@ -385,6 +712,8 @@ var total: BigInt = population + additional
 ```
 
 BigInt literals use the `n` suffix. A `BigInt` can be combined with an `int`, but cannot be converted back to `int`.
+
+**BigInt constants are not supported.** BigInt values are runtime objects, and Godot requires constant expressions to be evaluable at compile time. Use `var` instead of `const` when declaring BigInt values.
 
 ### Vector Shorthands
 

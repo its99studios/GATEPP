@@ -1,27 +1,107 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const SourceLanguage := preload("res://addons/gatepp/editor/source_language.gd")
+const DoorHeaderLanguage := preload("res://addons/gatepp/editor/door_header_language.gd")
+const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
+const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 
 const TEST_ROOT := "res://tests/.door_header_processor_test"
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
 	var passed := true
+	passed = _test_editor_language_recognizes_door_headers() and passed
+	passed = _test_source_saver_saves_door_headers() and passed
 	passed = _test_expansion_and_origins() and passed
 	passed = _test_nested_headers() and passed
+	passed = _test_allows_reusable_declarations() and passed
 	passed = _test_rejects_extends_and_class_name() and passed
 	passed = _test_missing_and_circular_headers() and passed
 	_remove_test_directory()
 	if passed:
 		print("GATE++: Door Header tests passed.")
-		quit(0)
-	else:
-		quit(1)
+		return 0
+	return 1
+
+
+func _test_editor_language_recognizes_door_headers() -> bool:
+	var source_language := SourceLanguage.new()
+	var door_language := DoorHeaderLanguage.new()
+	var source_recognized: PackedStringArray = source_language._get_recognized_extensions()
+	var door_recognized: PackedStringArray = door_language._get_recognized_extensions()
+	var valid_path := TEST_ROOT.path_join("valid.door")
+	var invalid_extends_path := TEST_ROOT.path_join("invalid_extends.door")
+	var invalid_class_path := TEST_ROOT.path_join("invalid_class.door")
+	var valid_result: Dictionary = door_language._validate(
+		"# extends Node\nconst TEXT = \"class_name is just text\"\nconst VALUE = 1",
+		valid_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var invalid_extends_result: Dictionary = door_language._validate(
+		"extends Node",
+		invalid_extends_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var invalid_class_result: Dictionary = door_language._validate(
+		"class_name InvalidHeader",
+		invalid_class_path,
+		false,
+		true,
+		false,
+		false
+	)
+	var extends_errors: Array = invalid_extends_result.get("errors", [])
+	var class_errors: Array = invalid_class_result.get("errors", [])
+	var extends_error: Dictionary = extends_errors[0] if not extends_errors.is_empty() else {}
+	var class_error: Dictionary = class_errors[0] if not class_errors.is_empty() else {}
+	return _report(
+		"registers separate .gatepp/.door languages and rejects invalid Door Headers",
+		source_recognized.has("gatepp")
+		and not source_recognized.has("door")
+		and door_recognized.has("door")
+		and not door_recognized.has("gatepp")
+		and bool(valid_result.get("valid", false))
+		and not bool(invalid_extends_result.get("valid", true))
+		and not bool(invalid_class_result.get("valid", true))
+		and String(extends_error.get("path", "")) == invalid_extends_path
+		and String(class_error.get("path", "")) == invalid_class_path
+		and int(extends_error.get("line", 0)) == 1
+		and int(class_error.get("line", 0)) == 1
+		and String(extends_error.get("code", "")) == "GATEPP_DOOR_HEADER"
+		and String(class_error.get("code", "")) == "GATEPP_DOOR_HEADER"
+	)
+
+
+func _test_source_saver_saves_door_headers() -> bool:
+	var path := TEST_ROOT.path_join("saved_header.door")
+	var source := "const HEADER_VALUE = 42"
+	SourceRegistry.set_active(true)
+	var script := SourceScript.new() as Script
+	script.set_path_cache(path)
+	script.source_code = source
+	var saver := SourceSaver.new()
+	ResourceSaver.add_resource_format_saver(saver, true)
+	var saved: Error = ResourceSaver.save(script, path)
+	ResourceSaver.remove_resource_format_saver(saver)
+	var actual := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	SourceRegistry.set_active(false)
+	script = null
+	return _report(
+		"saves .door source through the GATE++ source saver",
+		saved == OK and actual == source
+	)
 
 
 func _test_expansion_and_origins() -> bool:
@@ -65,23 +145,41 @@ func _test_nested_headers() -> bool:
 	)
 
 
-func _test_rejects_extends_and_class_name() -> bool:
-	_write("invalid_extends.door", "extends Node")
-	_write("invalid_class.door", "class_name InvalidHeader")
-	var extends_result: Dictionary = DoorHeaderProcessor.expand(
-		"include \"invalid_extends.door\"",
-		TEST_ROOT.path_join("main.gatepp")
-	)
-	var class_result: Dictionary = DoorHeaderProcessor.expand(
-		"include \"invalid_class.door\"",
-		TEST_ROOT.path_join("main.gatepp")
-	)
+func _test_allows_reusable_declarations() -> bool:
+	var header_path := TEST_ROOT.path_join("reusable.door")
+	var source := "pub int health = 100\nconst MAX_HEALTH = 100\nsignal defeated\nfunc reset():\n\thealth = MAX_HEALTH"
+	var result: Dictionary = DoorHeaderProcessor.expand(source, header_path)
 	return _report(
-		"rejects extends and class_name in Door Headers",
-		not bool(extends_result.get("success", false))
-		and not bool(class_result.get("success", false))
-		and String(extends_result.get("message", "")).contains("cannot declare")
-		and String(class_result.get("message", "")).contains("cannot declare")
+		"allows reusable GATE++ declarations and function definitions",
+		bool(result.get("success", false))
+		and String(result.get("output", "")) == source
+	)
+
+
+func _test_rejects_extends_and_class_name() -> bool:
+	var source_path := TEST_ROOT.path_join("main.gatepp")
+	var rejected_sources := [
+		"extends Node",
+		"extends\\tNode",
+		"class_name InvalidHeader",
+		"class_name\\tInvalidHeader"
+	]
+	var passed := true
+	for index in range(rejected_sources.size()):
+		var header_path := TEST_ROOT.path_join("invalid_%d.door" % index)
+		_write("invalid_%d.door" % index, rejected_sources[index].replace("\\t", "\t"))
+		var result: Dictionary = DoorHeaderProcessor.expand(
+			"include \"%s\"" % header_path.get_file(),
+			source_path
+		)
+		passed = (
+			not bool(result.get("success", false))
+			and String(result.get("message", "")).contains("cannot declare")
+			and String(result.get("source", "")) == header_path
+		) and passed
+	return _report(
+		"rejects extends and class_name declarations, including tab-separated forms",
+		passed
 	)
 
 

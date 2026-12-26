@@ -1,5 +1,6 @@
 # Godot editor cache
 .godot/
+.godothub/
 
 # GATE++ generated output and cache
 gatepp_build/

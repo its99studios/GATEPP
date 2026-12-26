@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GATEPP_TEST_MODE := "isolated"
+
 const Server := preload("res://addons/gatepp/editor/lsp_server.gd")
 
 func _initialize() -> void:
@@ -14,6 +16,9 @@ func _run() -> void:
 	failures += int(not _test_shutdown_state())
 	failures += int(not _test_notification_document_lifecycle())
 	failures += int(not _test_feature_request_dispatch())
+	failures += int(not _test_native_hover_dispatch())
+	failures += int(not _test_definition_ignores_non_identifiers())
+	failures += int(not _test_cross_file_definition())
 	failures += int(not _test_lsp_enable_setting())
 	if failures == 0:
 		print("GATE++ LSP server: all tests passed.")
@@ -43,7 +48,8 @@ func _test_initialize_capabilities() -> bool:
 	var response := _message(server, "initialize", 1, {})
 	var capabilities: Dictionary = response.get("result", {}).get("capabilities", {})
 	var sync: Dictionary = capabilities.get("textDocumentSync", {})
-	var passed: bool = capabilities.get("positionEncoding", "") == "utf-16" and bool(sync.get("openClose", false)) and int(sync.get("change", 0)) == 1
+	var passed: bool = capabilities.get("positionEncoding", "") == "utf-16" and bool(sync.get("openClose", false)) and int(sync.get("change", 0)) == 1 \
+		and bool(capabilities.get("definitionProvider", false)) and bool(capabilities.get("documentSymbolProvider", false))
 	server.free()
 	return _report("advertises full document synchronization and UTF-16 positions", passed)
 
@@ -116,10 +122,20 @@ func _test_feature_request_dispatch() -> bool:
 	var capabilities: Dictionary = initialized.get("result", {}).get("capabilities", {})
 	var path := ProjectSettings.globalize_path("res://tests/lsp_feature_request.gatepp").replace("\\", "/")
 	var uri := "file://" + path
+	var source := """@multi
+class_name LspFeatureRequest
+extends RefCounted
+
+func heal():
+	pass
+
+func revive():
+	heal()
+"""
 	server.handle_text(JSON.stringify({
 		"jsonrpc": "2.0",
 		"method": "textDocument/didOpen",
-		"params": {"textDocument": {"uri": uri, "version": 1, "text": "@"}}
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": source}}
 	}))
 	var completion := _message(server, "textDocument/completion", 2, {
 		"textDocument": {"uri": uri},
@@ -130,10 +146,119 @@ func _test_feature_request_dispatch() -> bool:
 	for item in items:
 		if String(item.get("label", "")) == "@multi":
 			has_multi = true
-	var passed: bool = capabilities.has("completionProvider") and capabilities.get("hoverProvider", false) \
+	var symbols_response := _message(server, "textDocument/documentSymbol", 3, {
+		"textDocument": {"uri": uri}
+	})
+	var symbols: Array = symbols_response.get("result", [])
+	var has_class := _has_symbol(symbols, "LspFeatureRequest")
+	var has_heal := _has_symbol(symbols, "heal")
+	var definition := _message(server, "textDocument/definition", 4, {
+		"textDocument": {"uri": uri},
+		"position": {"line": 8, "character": 2}
+	})
+	var location: Dictionary = definition.get("result", {}) if definition.get("result", {}) is Dictionary else {}
+	var range: Dictionary = location.get("range", {})
+	var start_position: Dictionary = range.get("start", {})
+	var passed: bool = (
+		capabilities.has("completionProvider")
+		and capabilities.get("hoverProvider", false)
 		and has_multi
+		and has_class
+		and has_heal
+		and String(location.get("uri", "")) == uri
+		and int(start_position.get("line", -1)) == 4
+	)
 	server.free()
-	return _report("advertises and dispatches GATE++ completion and hover", passed)
+	return _report("advertises and dispatches completion, hover, document symbols and definition", passed)
+
+
+func _test_native_hover_dispatch() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	server.set_native_documentation("Node2D", {
+		"name": "Node2D",
+		"documentation": "A native 2D node.",
+		"children": []
+	})
+	var path := ProjectSettings.globalize_path("res://tests/lsp_native_hover.gatepp").replace("\\", "/")
+	var uri := "file://" + path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": "extends Node2D"}}
+	}))
+	var response := _message(server, "textDocument/hover", 2, {
+		"textDocument": {"uri": uri},
+		"position": {"line": 0, "character": 10}
+	})
+	var contents: Dictionary = response.get("result", {}).get("contents", {})
+	var passed: bool = String(contents.get("value", "")).contains("A native 2D node.")
+	server.free()
+	return _report("serves cached native documentation through LSP hover", passed)
+
+
+func _has_symbol(symbols: Array, name: String) -> bool:
+	for symbol in symbols:
+		if symbol is Dictionary:
+			if String(symbol.get("name", "")) == name:
+				return true
+			if _has_symbol(symbol.get("children", []), name):
+				return true
+	return false
+
+
+func _test_definition_ignores_non_identifiers() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	var path := ProjectSettings.globalize_path("res://tests/lsp_definition_empty.gatepp").replace("\\", "/")
+	var uri := "file://" + path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": uri, "version": 1, "text": "var health: int = 100"}}
+	}))
+	var response := _message(server, "textDocument/definition", 2, {
+		"textDocument": {"uri": uri},
+		"position": {"line": 0, "character": 16}
+	})
+	var passed: bool = response.has("result") and response.result == null
+	server.free()
+	return _report("returns null when the caret is not on an identifier", passed)
+
+
+func _test_cross_file_definition() -> bool:
+	var server = Server.new()
+	_message(server, "initialize")
+	var source_path := ProjectSettings.globalize_path("res://tests/lsp_definition_source.gatepp").replace("\\", "/")
+	var source_uri := "file://" + source_path
+	var source := "func invoke():\n\tremote_method()\n"
+	var target_path := ProjectSettings.globalize_path("res://tests/lsp_definition_target.gatepp").replace("\\", "/")
+	var target_uri := "file://" + target_path
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": target_uri, "version": 1, "text": "func remote_method():\n\tpass\n"}}
+	}))
+	server.handle_text(JSON.stringify({
+		"jsonrpc": "2.0",
+		"method": "textDocument/didOpen",
+		"params": {"textDocument": {"uri": source_uri, "version": 1, "text": source}}
+	}))
+	var response := _message(server, "textDocument/definition", 2, {
+		"textDocument": {"uri": source_uri},
+		"position": {"line": 1, "character": 3}
+	})
+	var location: Dictionary = response.get("result", {}) if response.get("result", {}) is Dictionary else {}
+	var range: Dictionary = location.get("range", {})
+	var start_position: Dictionary = range.get("start", {})
+	var passed: bool = (
+		String(location.get("uri", "")) == target_uri
+		and int(start_position.get("line", -1)) == 0
+		and int(start_position.get("character", -1)) == 5
+	)
+	server.free()
+	return _report("resolves definitions in another project .gatepp file", passed)
+
 
 func _test_lsp_enable_setting() -> bool:
 	const enabled_setting := "gatepp/lsp/enabled"

@@ -1,10 +1,17 @@
 @tool
 extends RefCounted
 
-## Adds GATE++ to Godot's Script Create dialog.
+## Provides a GATE++-specific creation dialog and synchronizes Godot's built-in
+## ScriptCreateDialog language menus with the registered GATE++ languages.
 
-const GATE_LABEL: String = "GATE"
-const LABEL: String = "GATE++"
+const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
+const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+
+const GATEPP_LABEL := "GATE++"
+const DOOR_LABEL := "GATE++ Door Header"
+const GATEPP_ICON: StringName = &"GATEPPScript"
+const DOOR_ICON: StringName = &"GATEDoorHeader"
+const ICON_TYPE: StringName = &"EditorIcons"
 
 
 static func find_all(from: Node, cls: String, out: Array) -> void:
@@ -23,15 +30,6 @@ static func dialogs() -> Array:
 	return out
 
 
-static func is_attach_dialog(dialog: Node) -> bool:
-	var node: Node = dialog
-	while node != null:
-		if node.is_class("SceneTreeDock"):
-			return true
-		node = node.get_parent()
-	return false
-
-
 static func language_menu(dialog: Node) -> OptionButton:
 	var found: Array = []
 	find_all(dialog, "OptionButton", found)
@@ -43,60 +41,147 @@ static func language_menu(dialog: Node) -> OptionButton:
 	return null
 
 
-static func index_of(menu: OptionButton, text: String) -> int:
+static func index_of(menu: OptionButton, label: String) -> int:
 	for index in menu.item_count:
-		if menu.get_item_text(index) == text:
+		if menu.get_item_text(index) == label:
 			return index
 	return -1
 
 
-func add_language() -> void:
+## Godot builds its ScriptCreateDialogs before editor plugins register languages.
+## Keep each built-in language menu in sync before any theme change makes Godot
+## iterate over the expanded ScriptServer language list.
+func add_languages() -> void:
 	for dialog in dialogs():
 		var menu := language_menu(dialog)
 		if menu == null:
 			continue
-		# Keep the custom language entries aligned with the registered language list.
-		if index_of(menu, GATE_LABEL) < 0:
-			menu.add_item(GATE_LABEL)
-		if index_of(menu, LABEL) < 0:
-			menu.add_item(LABEL)
-
-
-func remove_language() -> void:
+		if index_of(menu, GATEPP_LABEL) < 0:
+			menu.add_item(GATEPP_LABEL)
+		if index_of(menu, DOOR_LABEL) < 0:
+			menu.add_item(DOOR_LABEL)
+func remove_languages() -> void:
 	for dialog in dialogs():
 		var menu := language_menu(dialog)
 		if menu == null:
 			continue
-		var at := index_of(menu, LABEL)
-		if at >= 0:
-			menu.remove_item(at)
+		for label in [DOOR_LABEL, GATEPP_LABEL]:
+			var index := index_of(menu, label)
+			if index >= 0:
+				menu.remove_item(index)
 
 
-func apply_icon(texture: Texture2D) -> void:
-	if texture == null:
+func apply_icons() -> void:
+	var theme := EditorInterface.get_editor_theme()
+	if theme == null:
 		return
 	for dialog in dialogs():
 		var menu := language_menu(dialog)
 		if menu == null:
 			continue
-		var at := index_of(menu, LABEL)
-		if at >= 0:
-			menu.set_item_icon(at, texture)
+		for entry in [
+			{"label": GATEPP_LABEL, "icon": GATEPP_ICON},
+			{"label": DOOR_LABEL, "icon": DOOR_ICON}
+		]:
+			var index := index_of(menu, entry.label)
+			if index >= 0 and theme.has_icon(entry.icon, ICON_TYPE):
+				menu.set_item_icon(index, theme.get_icon(entry.icon, ICON_TYPE))
+
+var integration: RefCounted
+var _dialog: ConfirmationDialog
+var _path_edit: LineEdit
+var _directory := "res://"
 
 
 func open_new(directory: String) -> void:
-	for dialog in dialogs():
-		if is_attach_dialog(dialog):
-			continue
-		var menu := language_menu(dialog)
-		if menu == null:
-			continue
-		var at := index_of(menu, LABEL)
-		if at < 0:
-			continue
-		menu.select(at)
-		menu.item_selected.emit(at)
-		dialog.call("config", "Node", directory.path_join("new_script.gatepp"), false, false)
-		(dialog as Window).popup_centered()
+	_ensure_dialog()
+	if _dialog == null or not is_instance_valid(_dialog):
 		return
-	push_warning("GATE++: No Script Create dialog was available.")
+	_path_edit.text = directory.path_join("new_script.gatepp")
+	_dialog.popup_centered(Vector2i(560, 140))
+	_path_edit.grab_focus.call_deferred()
+	_path_edit.select_all.call_deferred()
+
+
+func close() -> void:
+	if _dialog != null and is_instance_valid(_dialog):
+		_dialog.queue_free()
+	_dialog = null
+	_path_edit = null
+
+
+func _ensure_dialog() -> void:
+	if _dialog != null and is_instance_valid(_dialog):
+		return
+
+	_dialog = ConfirmationDialog.new()
+	_dialog.title = "Create GATE++ Script"
+	_dialog.ok_button_text = "Create"
+	_dialog.confirmed.connect(_create_script)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 8)
+	_dialog.add_child(layout)
+
+	var path_label := Label.new()
+	path_label.text = "File path:"
+	layout.add_child(path_label)
+
+	_path_edit = LineEdit.new()
+	_path_edit.placeholder_text = "res://new_script.gatepp"
+	_path_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(_path_edit)
+	_dialog.register_text_enter(_path_edit)
+
+	var base := EditorInterface.get_base_control()
+	if base == null:
+		_dialog.queue_free()
+		_dialog = null
+		_path_edit = null
+		push_error("GATE++: Could not access the Godot editor window.")
+		return
+	base.add_child(_dialog)
+
+
+func _create_script() -> void:
+	var path := _path_edit.text.strip_edges()
+	if path.is_empty():
+		push_error("GATE++: Enter a path for the new script.")
+		return
+	if not path.begins_with("res://"):
+		push_error("GATE++: Script paths must begin with res://.")
+		return
+	if path.get_extension().to_lower() != "gatepp":
+		push_error("GATE++: GATE++ scripts must use the .gatepp extension.")
+		return
+	if path.get_extension() != "gatepp":
+		path = path.get_basename() + ".gatepp"
+	if FileAccess.file_exists(path):
+		push_error("GATE++: A file already exists at %s." % path)
+		return
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path.get_base_dir())):
+		push_error("GATE++: The target directory does not exist: %s" % path.get_base_dir())
+		return
+
+	var language := Registry.language()
+	if language == null:
+		push_error("GATE++: The GATE++ source language is unavailable.")
+		return
+	var script_name := path.get_file().get_basename().to_pascal_case()
+	var source_script := language._make_template("", script_name, "Node") as Script
+	if source_script == null or source_script.get_script() != SourceScript:
+		push_error("GATE++: Could not create the GATE++ script template.")
+		return
+
+	source_script.set_path_cache(path)
+	var save_error := ResourceSaver.save(source_script, path)
+	if save_error != OK:
+		push_error("GATE++: Could not save %s: %s" % [path, error_string(save_error)])
+		return
+
+	_dialog.hide()
+	EditorInterface.get_resource_filesystem().scan()
+	if integration != null:
+		integration.open_text_source(path)
+	else:
+		EditorInterface.edit_script(source_script)

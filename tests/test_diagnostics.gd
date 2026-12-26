@@ -1,13 +1,13 @@
-extends SceneTree
+extends RefCounted
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
@@ -15,8 +15,10 @@ func _run() -> void:
 	failures += int(not _test_bigint_type_diagnostics())
 	failures += int(not _test_multi_value_dictionary_diagnostic())
 	failures += int(not _test_autoinit_diagnostic())
+	failures += int(not _test_autoload_diagnostics())
 	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
+	failures += int(not _test_transformer_diagnostics())
 	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
@@ -25,10 +27,10 @@ func _run() -> void:
 
 	if failures == 0:
 		print("GATE++ diagnostics: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ diagnostics: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 
 func _test_explicit_diagnostic() -> bool:
@@ -165,6 +167,28 @@ func _test_autoinit_diagnostic() -> bool:
 
 
 
+func _test_autoload_diagnostics() -> bool:
+	var force_result := Diagnostics.of_text(
+		"@autoload_force\nextends Node",
+		"res://game_manager.gatepp"
+	)
+	var class_result := Diagnostics.of_text(
+		"@autoload\nclass_name GameManager\nextends Node",
+		"res://game_manager.gatepp"
+	)
+	return _report(
+		"reports invalid autoload annotation combinations and class_name declarations",
+		force_result.size() == 1
+		and int(force_result[0].line) == 1
+		and String(force_result[0].code) == "GATEPP_AUTOLOAD"
+		and String(force_result[0].message).contains("@autoload")
+		and class_result.size() == 1
+		and int(class_result[0].line) == 1
+		and String(class_result[0].code) == "GATEPP_AUTOLOAD"
+		and String(class_result[0].message).contains("class_name")
+	)
+
+
 func _test_export_stats_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
 		"@export_stats(health)\n",
@@ -179,7 +203,7 @@ func _test_export_stats_diagnostic() -> bool:
 
 func _test_parameter_grouping_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
-		"func example(a, b: int, c):\n\tpass",
+		"func example(a; b):\n\tpass",
 		"res://player.gatepp"
 	)
 	return _report(
@@ -188,6 +212,21 @@ func _test_parameter_grouping_diagnostic() -> bool:
 		and result[0].path == "res://player.gatepp"
 		and int(result[0].line) == 1
 		and String(result[0].code) == "GATEPP_PARAMETER_TYPE_GROUPING"
+	)
+
+
+
+func _test_transformer_diagnostics() -> bool:
+	var missing := Diagnostics.of_text("transformer part int rating -> int:\n\t3 -> 2", "res://player.gatepp")
+	var overlap := Diagnostics.of_text("transformer whole float rating -> int:\n\t1.0-3.0 -> 2\n\t3.0-4.0 -> 3\n\telse -> 0", "res://player.gatepp")
+	return _report(
+		"reports missing Transformer fallbacks and overlapping ranges",
+		missing.size() == 1
+		and String(missing[0].get("code", "")) == "GATEPP_TRANSFORMER"
+		and String(missing[0].get("message", "")).contains("else fallback")
+		and overlap.size() == 1
+		and String(overlap[0].get("code", "")) == "GATEPP_TRANSFORMER"
+		and String(overlap[0].get("message", "")).contains("overlap")
 	)
 
 

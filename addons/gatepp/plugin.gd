@@ -2,6 +2,8 @@
 extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
+const AutoloadRegistry := preload("res://addons/gatepp/editor/autoload_registry.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
@@ -14,6 +16,7 @@ const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd"
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
+const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -27,6 +30,7 @@ var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
+var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
 var _initial_build_complete := false
@@ -39,7 +43,7 @@ var _last_tick_cycle_registry_error := ""
 
 func _enter_tree() -> void:
 	_register_settings()
-	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
+	_tick_cycle_registry.max_tick_cycles = int(ProjectSettings.get_setting("gatepp/features/max_tick_cycles", TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES))
 	var persisted_registry := _tick_cycle_registry.load_from_file(TICK_CYCLE_REGISTRY_PATH)
 	if not bool(persisted_registry.get("success", false)):
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
@@ -63,19 +67,26 @@ func _enter_tree() -> void:
 
 	_uid_context_menu = UIDContextMenu.new()
 	add_context_menu_plugin(
-		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM,
+		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE,
 		_uid_context_menu
 	)
-
 	_file_system = EditorInterface.get_resource_filesystem()
 	_cleanup_intermediate_uids.call_deferred()
 	if not _file_system.filesystem_changed.is_connected(_on_filesystem_changed):
 		_file_system.filesystem_changed.connect(_on_filesystem_changed)
 
+	# GATE schedules its own initial compile with call_deferred(). Build GATE++
+	# sources now, before that deferred compile can consume stale generated .gate
+	# files from the previous editor session.
+	_build_project()
 	set_process(true)
 
 
 func _exit_tree() -> void:
+	if _native_documentation_bridge != null:
+		remove_child(_native_documentation_bridge)
+		_native_documentation_bridge.free()
+		_native_documentation_bridge = null
 	if _lsp_server != null:
 		remove_child(_lsp_server)
 		_lsp_server.free()
@@ -144,10 +155,25 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(port_setting, false)
 
-	const max_tick_cycles_setting := "gatepp/max_tick_cycles"
+	const gdscript_port_setting := "gatepp/lsp/gdscript_port"
+	const default_gdscript_port := 6005
+	if not ProjectSettings.has_setting(gdscript_port_setting):
+		ProjectSettings.set_setting(gdscript_port_setting, default_gdscript_port)
+	ProjectSettings.set_initial_value(gdscript_port_setting, default_gdscript_port)
+	ProjectSettings.add_property_info({
+		"name": gdscript_port_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(gdscript_port_setting, false)
+
+	const max_tick_cycles_setting := "gatepp/features/max_tick_cycles"
 	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 	if not ProjectSettings.has_setting(max_tick_cycles_setting):
-		ProjectSettings.set_setting(max_tick_cycles_setting, default_max_tick_cycles)
+		ProjectSettings.set_setting(max_tick_cycles_setting, ProjectSettings.get_setting("gatepp/max_tick_cycles", default_max_tick_cycles))
+	if ProjectSettings.has_setting("gatepp/max_tick_cycles"):
+		ProjectSettings.clear("gatepp/max_tick_cycles")
 	ProjectSettings.set_initial_value(max_tick_cycles_setting, default_max_tick_cycles)
 	ProjectSettings.add_property_info({
 		"name": max_tick_cycles_setting,
@@ -157,10 +183,12 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_tick_cycles_setting, true)
 
-	const max_ticks_in_queue_setting := "gatepp/max_ticks_in_queue"
+	const max_ticks_in_queue_setting := "gatepp/features/max_ticks_in_queue"
 	const default_max_ticks_in_queue := 64
 	if not ProjectSettings.has_setting(max_ticks_in_queue_setting):
-		ProjectSettings.set_setting(max_ticks_in_queue_setting, default_max_ticks_in_queue)
+		ProjectSettings.set_setting(max_ticks_in_queue_setting, ProjectSettings.get_setting("gatepp/max_ticks_in_queue", default_max_ticks_in_queue))
+	if ProjectSettings.has_setting("gatepp/max_ticks_in_queue"):
+		ProjectSettings.clear("gatepp/max_ticks_in_queue")
 	ProjectSettings.set_initial_value(max_ticks_in_queue_setting, default_max_ticks_in_queue)
 	ProjectSettings.add_property_info({
 		"name": max_ticks_in_queue_setting,
@@ -170,10 +198,12 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
 
-	const auto_explicit_setting := "gatepp/auto_explicit"
+	const auto_explicit_setting := "gatepp/features/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
-		ProjectSettings.set_setting(auto_explicit_setting, default_auto_explicit)
+		ProjectSettings.set_setting(auto_explicit_setting, ProjectSettings.get_setting("gatepp/auto_explicit", default_auto_explicit))
+	if ProjectSettings.has_setting("gatepp/auto_explicit"):
+		ProjectSettings.clear("gatepp/auto_explicit")
 	ProjectSettings.set_initial_value(auto_explicit_setting, default_auto_explicit)
 	ProjectSettings.add_property_info({
 		"name": auto_explicit_setting,
@@ -182,9 +212,11 @@ func _register_settings() -> void:
 	ProjectSettings.set_as_basic(auto_explicit_setting, true)
 
 
+
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
 	if not _initial_build_complete:
+		_build_project()
 		return
 	_poll_elapsed += delta
 	if _poll_elapsed < SOURCE_POLL_INTERVAL:
@@ -222,6 +254,9 @@ func _create_lsp_server() -> void:
 		return
 	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
+	_native_documentation_bridge = NativeDocumentationBridge.new()
+	_native_documentation_bridge.set("lsp_server", _lsp_server)
+	add_child(_native_documentation_bridge)
 
 
 func _source_snapshot(files: PackedStringArray) -> Dictionary:
@@ -262,11 +297,12 @@ func _build_project() -> void:
 	_forget_removed.call_deferred()
 
 	_sync_tick_cycle_registry(built, failed, result.get("source_index", {}))
+	_sync_autoloads(failed, result.get("source_index", {}))
 
 	if not failed.is_empty():
 		push_error(
 			"GATE++: Failed to build %d source file(s):\\n%s"
-			% [failed.size(), "\\n".join(failed)]
+			% [failed.size(), "\n".join(failed)]
 		)
 	elif not built.is_empty() or not removed.is_empty():
 		print(
@@ -295,7 +331,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 
 	var configured_limit := int(
 		ProjectSettings.get_setting(
-			"gatepp/max_tick_cycles",
+			"gatepp/features/max_tick_cycles",
 			TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 		)
 	)
@@ -430,6 +466,50 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	manifest_file.close()
 
 
+func _sync_autoloads(failed: PackedStringArray, source_index: Dictionary) -> void:
+	if not failed.is_empty():
+		return
+
+	var changed := false
+	var processed_groups: Dictionary = {}
+	for source_path in source_index.get("files", PackedStringArray()):
+		var group: Dictionary = Builder._get_multi_group(source_path, "res://", {}, source_index)
+		if not bool(group.get("success", false)):
+			continue
+		var primary := String(group.get("primary", source_path))
+		if processed_groups.has(primary):
+			continue
+		processed_groups[primary] = true
+
+		var build_source: Dictionary = Builder._get_build_source(primary, "res://", {}, source_index)
+		if not bool(build_source.get("success", false)):
+			continue
+		var annotation_result: Dictionary = AutoloadAnnotationConverter.convert(String(build_source.get("source", "")))
+		if not bool(annotation_result.get("success", false)) or not bool(annotation_result.get("autoload", false)):
+			continue
+
+		var autoload_name := AutoloadRegistry.get_autoload_name(primary)
+		var gate_path := Builder.get_output_path(primary, "res://", source_index)
+		if gate_path.is_empty():
+			push_warning("GATE++: Could not determine generated output for autoload '%s'." % autoload_name)
+			continue
+		var script_path := gate_path.trim_suffix(".gate") + ".gd"
+		var registration: Dictionary = AutoloadRegistry.register_autoload(
+			autoload_name,
+			script_path,
+			bool(annotation_result.get("force", false))
+		)
+		if not bool(registration.get("success", false)):
+			push_warning("GATE++: %s" % String(registration.get("message", "Could not register autoload.")))
+			continue
+		changed = changed or bool(registration.get("changed", false))
+
+	if changed:
+		var save_error := ProjectSettings.save()
+		if save_error != OK:
+			push_error("GATE++: Could not save autoload project settings: %s" % error_string(save_error))
+
+
 func _install_tick_scheduler_autoload() -> void:
 	var setting_path := "autoload/" + TICK_SCHEDULER_AUTOLOAD
 	if ProjectSettings.has_setting(setting_path):
@@ -446,7 +526,6 @@ func _install_tick_scheduler_autoload() -> void:
 func _cleanup_intermediate_uids() -> void:
 	if _remove_intermediate_uids("res://") and _file_system != null:
 		_file_system.scan.call_deferred()
-	_build_project.call_deferred()
 
 
 func _remove_intermediate_uids(directory_path: String) -> bool:

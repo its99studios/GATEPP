@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GATEPP_TEST_MODE := "isolated"
+
 const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")

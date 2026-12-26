@@ -1,11 +1,12 @@
-extends SceneTree
+extends RefCounted
 
 const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
 
-func _initialize() -> void:
-	call_deferred("_run")
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
-func _run() -> void:
+
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_project_gatepp_uri())
 	failures += int(not _test_rejects_other_extensions())
@@ -13,10 +14,10 @@ func _run() -> void:
 	failures += int(not _test_document_overlay_lifecycle())
 	if failures == 0:
 		print("GATE++ LSP documents: all tests passed.")
-		quit(0)
+		return 0
 	else:
 		push_error("GATE++ LSP documents: %d test(s) failed." % failures)
-		quit(1)
+		return 1
 
 func _uri(path: String) -> String:
 	return "file://" + ProjectSettings.globalize_path(path).replace("\\", "/")

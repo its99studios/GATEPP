@@ -1,4 +1,7 @@
-extends SceneTree
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
 
 const Converter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
@@ -7,11 +10,7 @@ const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 const TEST_ROOT := "user://gatepp_uid_literal_tests"
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run() -> int:
 	var failures := 0
 	failures += int(not _test_preload_and_load())
 	failures += int(not _test_expression_positions())
@@ -23,10 +22,9 @@ func _run() -> void:
 	_remove_test_directory()
 	if failures == 0:
 		print("GATE++ UID literals: all tests passed.")
-		quit(0)
-	else:
-		push_error("GATE++ UID literals: %d test(s) failed." % failures)
-		quit(1)
+		return 0
+	push_error("GATE++ UID literals: %d test(s) failed." % failures)
+	return 1
 
 
 func _test_preload_and_load() -> bool:
