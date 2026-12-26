@@ -48,7 +48,7 @@ static func convert(source: String) -> Dictionary:
 		if parent_name != "null" and (not available_names.has(parent_name) or parent_name == String(header.name)):
 			return _failure("Transformer inheritance references an unknown or self-referential Transformer.", declaration_line)
 		var initializer := "var %s = GATEPPTransformer.new(%s, %s, %s, %s, %s, %s)" % [
-			JSON.stringify(String(header.name)),
+			String(header.name),
 			JSON.stringify(String(header.mode)),
 			JSON.stringify(String(header.input_type)),
 			JSON.stringify(String(header.output_type)),
