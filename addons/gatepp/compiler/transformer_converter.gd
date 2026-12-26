@@ -60,7 +60,8 @@ static func convert(source: String) -> Dictionary:
 			String(parsed.get("parent", "null"))
 		]
 		output.append(initializer)
-		index += 1
+		if bool(header.get("c_block", false)):
+			index += 1
 	return {"success": true, "output": "\n".join(output)}
 
 
