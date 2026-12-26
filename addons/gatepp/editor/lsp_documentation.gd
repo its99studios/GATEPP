@@ -67,6 +67,28 @@ Every parameter and the return type must be declared. Both standard GDScript ret
 
 Unknown modes and an empty mode list (`@explicit()`) are invalid.
 """,
+	"@autoload": """### `@autoload`
+
+Registers the current source file as a Godot autoload singleton. The singleton name is derived from the `.gatepp` filename without its extension.
+
+```gdscript
+# game_manager.gatepp
+@autoload
+extends Node
+```
+
+The annotation does not require `class_name`. Declaring `class_name` in an autoload source is an error. The autoload is registered disabled by default; its existing enabled state is preserved on subsequent builds.
+""",
+	"@autoload_force": """### `@autoload_force`
+
+Force-enables an autoload registered with `@autoload`. This annotation does not register an autoload by itself and is invalid without `@autoload`.
+
+```gdscript
+@autoload
+@autoload_force
+extends Node
+```
+""",
 	"@autoinit": """### `@autoinit`
 
 Generates an `_init()` method that assigns constructor parameters to existing member variables.
