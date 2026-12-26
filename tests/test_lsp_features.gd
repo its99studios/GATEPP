@@ -12,6 +12,8 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
 	failures += int(not _test_transformer_completion_and_hover())
+	failures += int(not _test_explicit_mode_completion())
+	failures += int(not _test_parameter_grouping_and_function_constant_hover())
 	failures += int(not _test_explicit_completion_and_hover())
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
@@ -68,6 +70,29 @@ func _test_transformer_completion_and_hover() -> bool:
 		and String(mode_hover.get("contents", {}).get("value", "")).contains("Splits an input")
 		and method_hover is Dictionary
 		and String(method_hover.get("contents", {}).get("value", "")).contains("Applies explicit mappings")
+	)
+
+
+func _test_explicit_mode_completion() -> bool:
+	var items := Features.completion("@explicit(", {"line": 0, "character": 9}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	return _report("offers @explicit mode completions", "var" in labels and "func" in labels)
+
+
+func _test_parameter_grouping_and_function_constant_hover() -> bool:
+	var grouping: Variant = Features.hover("func damage(amount; bonus: int):", {"line": 0, "character": 19}, Positions.UTF16)
+	var constant: Variant = Features.hover("const PRECISION: float = (", {"line": 0, "character": 6}, Positions.UTF16)
+	var mapping: Variant = Features.hover("calculate_physics(): 0.001", {"line": 0, "character": 8}, Positions.UTF16)
+	return _report(
+		"explains parameter type grouping and function-specific constants",
+		grouping is Dictionary
+		and String(grouping.get("contents", {}).get("value", "")).contains("Parameter Type Grouping")
+		and constant is Dictionary
+		and String(constant.get("contents", {}).get("value", "")).contains("Function-Specific Constant Values")
+		and mapping is Dictionary
+		and String(mapping.get("contents", {}).get("value", "")).contains("compile-time values")
 	)
 
 
