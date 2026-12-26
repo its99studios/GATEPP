@@ -148,7 +148,7 @@ static func _parse_body(body: Array[String], _name: String, input_type: String, 
 			var fallback_value := _mapping_value(value)
 			if String(fallback_value.expression).is_empty():
 				return {"success": false, "line": line_index + 1, "message": "Transformer fallback value cannot be empty."}
-			fallback = "{\\"value\\": %s, \\"multiplier\\": %s}" % [_value_literal(fallback_value), str(bool(fallback_value.multiplier))]
+			fallback = "{\"value\": %s, \"multiplier\": %s}" % [_value_literal(fallback_value), str(bool(fallback_value.multiplier))]
 			has_fallback = true
 			continue
 		if value.is_empty():
