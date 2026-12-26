@@ -113,8 +113,12 @@ This is equivalent to GDScript's inferred variable declaration using `:=`. It ca
 
 Declare a Transformer to map input values to output values. A Transformer declaration creates a mapping object that can be used and modified at runtime.
 
+Every Transformer must explicitly declare one processing mode: `part`, `additive`, or `whole`. C-block syntax is optional; Transformers can use either traditional indentation-based syntax or C-block syntax.
+
+Traditional indentation-based syntax:
+
 ```gdscript
-transformer String rarity -> int:
+transformer part String rarity -> int:
     "common" -> 1
     "uncommon": 2 # The colon is an alternative to ->
     "rare" -> 3
@@ -126,13 +130,13 @@ The declared type after `->` is the output type. If an input type is omitted, it
 
 ```gdscript
 # Input type defaults to int, so this is int -> int.
-transformer ai_model -> int:
+transformer part ai_model -> int:
     3 -> 2
     4 -> 5
     else -> 7
 
 # Explicit input type: String -> int.
-transformer String rarity -> int:
+transformer part String rarity -> int:
     "common" -> 1
     "rare" -> 3
     else -> 0
@@ -162,7 +166,7 @@ Each part of an input is transformed exactly once per `transform()` call. A mapp
 
 #### Processing modes
 
-A Transformer supports three input-processing modes: `part`, `additive`, and `whole`. Write the mode after `transformer` and before the input type. If no mode is specified, `part` is used.
+A Transformer must explicitly specify exactly one input-processing mode after `transformer` and before the input type. The available modes are `part`, `additive`, and `whole`; there is no implicit default.
 
 | Mode | Behavior |
 |---|---|
@@ -173,7 +177,7 @@ A Transformer supports three input-processing modes: `part`, `additive`, and `wh
 For example, String inputs are split into whitespace-separated words, while integer inputs are split into individual digits. Other input types use their type-specific part definitions. A type must have a defined way to split into parts to use `part` or `additive`; `whole` does not require a splitting rule.
 
 ```gdscript
-# Default mode: part.
+# Split into parts, then concatenate the mapped outputs.
 transformer part String rarity -> int:
     "common" -> 1
     "rare" -> 3
@@ -186,7 +190,7 @@ transformer additive int multiplier_ai_model -> float:
     else -> 7x
 
 # Match and transform the entire integer as one value.
-transformer whole int multiplier_ai_model -> float:
+transformer whole int whole_ai_model -> float:
     3 -> 2x
     4 -> 4.2x
     else -> 7x
@@ -203,7 +207,7 @@ These modes are available regardless of the Transformer's declared input and out
 Integer and float Transformers can map ranges of input values:
 
 ```gdscript
-transformer float range_ai_model -> int:
+transformer part float range_ai_model -> int:
     3.0-4.0 -> 2
     4.2-5.5 -> 5
     else -> 7
@@ -213,13 +217,13 @@ Range endpoints are inclusive, so `3.0-4.0` matches both `3.0` and `4.0`. Ranges
 
 ```gdscript
 # Invalid: both ranges include 3.0.
-transformer float overlapping_ranges -> int:
+transformer part float overlapping_ranges -> int:
     1.0-3.0 -> 10
     3.0-5.0 -> 20
     else -> 0
 
 # Valid: the ranges do not share any values.
-transformer float separate_ranges -> int:
+transformer part float separate_ranges -> int:
     1.0-3.0 -> 10
     3.1-5.0 -> 20
     else -> 0
@@ -230,7 +234,7 @@ transformer float separate_ranges -> int:
 Append `x` to an output value to multiply the input by that value. This is useful when the output should scale with the input rather than remain constant.
 
 ```gdscript
-transformer int multiplier_ai_model -> float:
+transformer part int multiplier_ai_model -> float:
     3 -> 2x
     4 -> 4.2x
     else -> 7x
@@ -260,28 +264,30 @@ A Transformer can inherit mappings from another Transformer by referring to it w
 Traditional indentation-based syntax:
 
 ```gdscript
-transformer float ai_model -> int:
+transformer part float ai_model -> int:
     3.0 -> 2
     4.0 -> 5
     else -> 7
 
-transformer float advanced_model -> int:
+transformer part float advanced_model -> int:
     super.ai_model
     5.0 -> 9
+    else -> 7
 ```
 
-C-block syntax:
+C-block syntax (optional):
 
 ```gdscript
-transformer float int ai_model {
+transformer part float int ai_model {
     3.0 -> 2
     4.0 -> 5
     else -> 7
 }
 
-transformer float int advanced_model {
+transformer part float int advanced_model {
     super.ai_model
     5.0 -> 9
+    else -> 7
 }
 ```
 
