@@ -111,12 +111,12 @@ This is equivalent to GDScript's inferred variable declaration using `:=`. It ca
 
 ### Transformers
 
-Declare a Transformer to map input values to output values.
+Declare a Transformer to map input values to output values. A Transformer declaration creates a mapping object that can be used and modified at runtime.
 
 ```gdscript
-transformer rarity -> int:
+transformer String rarity -> int:
     "common" -> 1
-    "uncommon" -> 2
+    "uncommon": 2 # The colon is an alternative to ->
     "rare" -> 3
     "legendary" -> 4
     else -> 0
@@ -138,11 +138,16 @@ transformer String rarity -> int:
     else -> 0
 ```
 
-Each mapping consists of an input key and its corresponding output value. The optional `else` mapping supplies the fallback for inputs that do not match an explicit key.
+Each mapping consists of an input key and its corresponding output value. Use either `->` or `:` between a key and its value. The optional `else` mapping supplies the fallback for inputs that do not match an explicit mapping.
+
+#### Transforming values
+
+Use `transform(value)` to apply the mappings.
 
 For String inputs, the Transformer processes whitespace-separated words independently and concatenates their mapped results in the original order:
 
 ```gdscript
+print(rarity.transform("rare")) # 3
 print(rarity.transform("common rare")) # 13
 print(rarity.transform("common legendary rare")) # 143
 ```
@@ -153,31 +158,80 @@ For integer inputs, each digit is transformed independently:
 print(ai_model.transform(9431)) # 7527
 ```
 
-Use `transform(value)` to apply the mappings. Explicit mappings can also be changed at runtime with `set_map(key, value)`. This changes only the explicit mapping for that key; it does not change the `else` fallback.
+#### Range mappings
+
+Integer and float Transformers can map ranges of input values:
+
+```gdscript
+transformer float range_ai_model -> int:
+    3.0-4.0 -> 2
+    4.2-5.5 -> 5
+    else -> 7
+```
+
+An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the `else` mapping, when one is provided.
+
+#### Multiplier mappings
+
+Append `x` to an output value to multiply the input by that value. This is useful when the output should scale with the input rather than remain constant.
+
+```gdscript
+transformer int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+```
+
+For example, an input of `3` matches the first mapping and is multiplied by `2`, producing `6.0`. The `else` multiplier is used for inputs that do not match an explicit mapping.
+
+#### Runtime mapping changes
+
+Use `set_map(key, value)` to change an explicit mapping at runtime, and `get_map(key)` to retrieve its current value.
 
 ```gdscript
 ai_model.set_map(3, 9)
 
+print(ai_model.get_map(3)) # 9
 print(ai_model.transform(3)) # 9
 print(ai_model.transform(4)) # 5
 print(ai_model.transform(8)) # 7
 ```
 
-A Transformer can refer to its parent Transformer with `super.name`, following the same `super` resolution rules used by functions:
+Changing an explicit mapping does not change the `else` fallback.
+
+#### Inheritance
+
+A Transformer can inherit mappings from another Transformer by referring to it with `super.name`. The child can add mappings and declare its own fallback.
+
+Traditional indentation-based syntax:
 
 ```gdscript
-transformer ai_model -> int:
-    3 -> 2
-    4 -> 5
+transformer float ai_model -> int:
+    3.0 -> 2
+    4.0 -> 5
     else -> 7
 
-transformer advanced_model -> int:
+transformer float advanced_model -> int:
     super.ai_model
-    5 -> 9
+    5.0 -> 9
 ```
 
-The parent reference follows the same resolution rules as function-level `super`. The child Transformer can define additional mappings and its own fallback.
+C-block syntax:
 
+```gdscript
+transformer float int ai_model {
+    3.0 -> 2
+    4.0 -> 5
+    else -> 7
+}
+
+transformer float int advanced_model {
+    super.ai_model
+    5.0 -> 9
+}
+```
+
+Both declaration styles describe the same Transformer structure. In C-block syntax, the input type and output type appear before the Transformer's name.
 ### Grouped Variable Declarations
 
 Declare multiple variables of the same type in one group.
