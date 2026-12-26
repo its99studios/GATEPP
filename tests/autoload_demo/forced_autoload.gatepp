@@ -1,0 +1,17 @@
+@autoload
+@autoload_force
+class_name GATEPPForcedAutoloadTest
+extends Node
+
+var initialized: bool = false
+var ready_count: int = 0
+
+
+func _ready() -> void:
+	initialized = true
+	ready_count += 1
+	print("GATE++ autoload demo: forced autoload initialized.")
+
+
+func get_test_message() -> String:
+	return "Forced autoload is running."
