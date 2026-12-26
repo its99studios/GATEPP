@@ -160,6 +160,44 @@ print(ai_model.transform(9431)) # 7527
 
 Each part of an input is transformed exactly once per `transform()` call. A mapped output is returned as-is; it is not passed through the Transformer's mappings again. This applies to individual String words, integer digits, range matches, and multiplier results. Changing mappings with `set_map()` affects subsequent calls, not parts already processed during the current call.
 
+#### Processing modes
+
+A Transformer supports three input-processing modes: `part`, `additive`, and `whole`. Write the mode after `transformer` and before the input type. If no mode is specified, `part` is used.
+
+| Mode | Behavior |
+|---|---|
+| `part` | Splits the input according to its input type, transforms each part independently, then combines the mapped outputs in their original order. |
+| `additive` | Splits and transforms the input in the same way as `part`, then adds the mapped outputs together using the output type's addition behavior. |
+| `whole` | Transforms the complete input as one value, without splitting it into parts. |
+
+For example, String inputs are split into whitespace-separated words, while integer inputs are split into individual digits. Other input types use their type-specific part definitions. A type must have a defined way to split into parts to use `part` or `additive`; `whole` does not require a splitting rule.
+
+```gdscript
+# Default mode: part.
+transformer part String rarity -> int:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+
+# Transform each digit, then add the mapped results.
+transformer additive int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+# Match and transform the entire integer as one value.
+transformer whole int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+```
+
+For numeric mapped outputs in `part` mode, the results are concatenated in order. Decimal separators are retained only in the final part's output; earlier parts keep their digits but omit their decimal separators. For example, with the multiplier mappings above, `transform(34)` produces `616.8`, while `transform(43)` produces `1686`.
+
+In `additive` mode, the mapped results are added instead. With the same mappings, both `transform(34)` and `transform(43)` produce `22.8`. In `whole` mode, the complete input is matched once: `transform(34)` uses the fallback multiplier and produces `238`, while `transform(43)` produces `301`.
+
+These modes are available regardless of the Transformer's declared input and output types. Splitting is determined by the input type, while combining mapped results is determined by the output type. A mapped part is still processed only once, as described above.
+
 #### Range mappings
 
 Integer and float Transformers can map ranges of input values:
