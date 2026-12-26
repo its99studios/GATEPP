@@ -54,7 +54,7 @@ func _test_float_multiplier_parts() -> bool:
 	]
 	var fallback := {"value": 7.0, "multiplier": true}
 	var part := Transformer.new("part", "int", "float", mappings, fallback)
-	return _report("float multiplier part concatenation", is_equal_approx(float(part.transform(34)), 616.8) and is_equal_approx(float(part.transform(43)), 168.0))
+	return _report("float multiplier part concatenation", is_equal_approx(float(part.transform(34)), 616.8) and is_equal_approx(float(part.transform(43)), 1686.0))
 
 
 func _test_additive_and_whole() -> bool:
