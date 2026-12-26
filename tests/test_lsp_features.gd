@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_transformer_completion_and_hover())
 	failures += int(not _test_explicit_completion_and_hover())
 	failures += int(not _test_modifier_completion())
 	failures += int(not _test_annotation_hover())
@@ -41,6 +42,27 @@ func _test_annotation_completion() -> bool:
 		and "@autoload_force" in labels
 		and "@tick_cycle" in labels
 		and "@export_stats" in labels
+	)
+
+
+
+func _test_transformer_completion_and_hover() -> bool:
+	var items := Features.completion("transformer ", {"line": 0, "character": 11}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var declaration_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 3}, Positions.UTF16)
+	var mode_hover: Variant = Features.hover("transformer part String rarity -> int:", {"line": 0, "character": 13}, Positions.UTF16)
+	var method_hover: Variant = Features.hover("rarity.transform(\"rare\")", {"line": 0, "character": 10}, Positions.UTF16)
+	return _report(
+		"offers Transformer modes and documents declarations, modes, and runtime methods",
+		"part" in labels and "additive" in labels and "whole" in labels
+		and declaration_hover is Dictionary
+		and String(declaration_hover.get("contents", {}).get("value", "")).contains("runtime mapping object")
+		and mode_hover is Dictionary
+		and String(mode_hover.get("contents", {}).get("value", "")).contains("Splits an input")
+		and method_hover is Dictionary
+		and String(method_hover.get("contents", {}).get("value", "")).contains("Applies explicit mappings")
 	)
 
 
