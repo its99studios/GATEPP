@@ -146,8 +146,11 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
 			name = node.name
-			kind = 14 if node.is_const else 8
-			detail = "private" if node.visibility == "priv" else "public"
+			var var_origin := _origin_for(origins, node.line, fallback_path)
+			var var_line := _line_for(var_origin, fallback_path, primary_lines, source_texts).strip_edges()
+			var is_transformer := var_line.begins_with("transformer ")
+			kind = 8 if is_transformer else (14 if node.is_const else 8)
+			detail = "Transformer" if is_transformer else ("private" if node.visibility == "priv" else "public")
 		elif node is GateAST._SignalDecl:
 			name = node.name
 			kind = 24
