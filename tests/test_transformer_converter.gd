@@ -16,6 +16,7 @@ func _run() -> void:
 	var failures := 0
 	failures += int(not _test_indentation_syntax())
 	failures += int(not _test_builder_integration())
+	failures += int(not _test_generated_script_executes())
 	failures += int(not _test_c_block_syntax())
 	failures += int(not _test_modes_and_defaults())
 	failures += int(not _test_float_multiplier_parts())
@@ -59,6 +60,21 @@ func _test_builder_integration() -> bool:
 		"Transformer declarations are lowered by the build pipeline",
 		error == OK and output.contains("GATEPPTransformer.new") and not output.contains("transformer part")
 	)
+
+
+
+func _test_generated_script_executes() -> bool:
+	var source := "transformer part String rarity -> int:\n\t\"common\" -> 1\n\t\"rare\" -> 3\n\telse -> 0\nfunc read_rarity() -> int:\n\treturn rarity.transform(\"common rare\")"
+	var result := Converter.convert(source)
+	if not bool(result.get("success", false)):
+		return _report("generated Transformer GDScript executes", false)
+	var script := GDScript.new()
+	script.source_code = "extends RefCounted\n" + String(result.output)
+	var compile_error := script.reload()
+	if compile_error != OK:
+		return _report("generated Transformer GDScript executes", false)
+	var instance: RefCounted = script.new()
+	return _report("generated Transformer GDScript executes", int(instance.call("read_rarity")) == 13)
 
 
 func _test_c_block_syntax() -> bool:
