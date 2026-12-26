@@ -18,6 +18,7 @@ GATE++ supports Godot 4.8 and later.
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
+  - [Autoloads](#autoloads)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Explicit Declaration](#explicit-declaration)
   - [Automatic `_init()` Generation](#automatic-_init-generation)
@@ -253,6 +254,31 @@ When `@explicit` is enabled, provide the node type as the third argument.
 ## Annotations
 
 GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
+
+### Autoloads
+
+Use `@autoload` to register a class as a Godot autoload. The autoload name is taken from the file's `class_name` declaration.
+
+```gdscript
+@autoload
+class_name GameManager
+extends Node
+
+var score: int = 0
+```
+
+This registers the `GameManager` class as an autoload in the project. An autoload declaration requires a `class_name`.
+
+Use `@autoload_force` alongside `@autoload` to force-enable the registered autoload:
+
+```gdscript
+@autoload
+@autoload_force
+class_name GameManager
+extends Node
+```
+
+`@autoload_force` does not create or register an autoload by itself. It only force-enables an autoload; use both annotations when the autoload must be created and force-enabled.
 
 ### Custom Tick Cycles
 
