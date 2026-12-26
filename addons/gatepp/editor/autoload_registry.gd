@@ -3,6 +3,10 @@ class_name GATEPPAutoloadRegistry
 extends RefCounted
 
 
+static func get_autoload_name(source_path: String) -> String:
+	return source_path.get_file().get_basename()
+
+
 static func register_autoload(autoload_name: String, script_path: String, force: bool = false) -> Dictionary:
 	if autoload_name.is_empty() or script_path.is_empty():
 		return {"success": false, "changed": false, "message": "Autoload name and script path must not be empty."}
