@@ -2,6 +2,8 @@
 extends EditorPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
+const AutoloadRegistry := preload("res://addons/gatepp/editor/autoload_registry.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
@@ -295,6 +297,7 @@ func _build_project() -> void:
 	_forget_removed.call_deferred()
 
 	_sync_tick_cycle_registry(built, failed, result.get("source_index", {}))
+	_sync_autoloads(failed, result.get("source_index", {}))
 
 	if not failed.is_empty():
 		push_error(
@@ -461,6 +464,50 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 		return
 	manifest_file.store_string(manifest_content)
 	manifest_file.close()
+
+
+func _sync_autoloads(failed: PackedStringArray, source_index: Dictionary) -> void:
+	if not failed.is_empty():
+		return
+
+	var changed := false
+	var processed_groups: Dictionary = {}
+	for source_path in source_index.get("files", PackedStringArray()):
+		var group: Dictionary = Builder._get_multi_group(source_path, "res://", {}, source_index)
+		if not bool(group.get("success", false)):
+			continue
+		var primary := String(group.get("primary", source_path))
+		if processed_groups.has(primary):
+			continue
+		processed_groups[primary] = true
+
+		var build_source: Dictionary = Builder._get_build_source(primary, "res://", {}, source_index)
+		if not bool(build_source.get("success", false)):
+			continue
+		var annotation_result: Dictionary = AutoloadAnnotationConverter.convert(String(build_source.get("source", "")))
+		if not bool(annotation_result.get("success", false)) or not bool(annotation_result.get("autoload", false)):
+			continue
+
+		var class_name_value := String(annotation_result.get("class_name", ""))
+		var gate_path := Builder.get_output_path(primary, "res://", source_index)
+		if gate_path.is_empty():
+			push_warning("GATE++: Could not determine generated output for autoload '%s'." % class_name_value)
+			continue
+		var script_path := gate_path.trim_suffix(".gate") + ".gd"
+		var registration: Dictionary = AutoloadRegistry.register_autoload(
+			class_name_value,
+			script_path,
+			bool(annotation_result.get("force", false))
+		)
+		if not bool(registration.get("success", false)):
+			push_warning("GATE++: %s" % String(registration.get("message", "Could not register autoload.")))
+			continue
+		changed = changed or bool(registration.get("changed", false))
+
+	if changed:
+		var save_error := ProjectSettings.save()
+		if save_error != OK:
+			push_error("GATE++: Could not save autoload project settings: %s" % error_string(save_error))
 
 
 func _install_tick_scheduler_autoload() -> void:
