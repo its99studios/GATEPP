@@ -24,6 +24,12 @@ const TRANSFORMER_MODES := [
 	{"label": "whole", "detail": "Transform the complete input as one value"}
 ]
 
+const TRANSFORMER_METHODS := [
+	{"label": "transform", "detail": "Apply Transformer mappings to a value"},
+	{"label": "get_map", "detail": "Retrieve an explicit mapping"},
+	{"label": "set_map", "detail": "Change an explicit mapping"}
+]
+
 const MODIFIERS := [
 	{"label": "public", "detail": "Public member declaration"},
 	{"label": "private", "detail": "Private member declaration"},
@@ -44,6 +50,8 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		candidates = ANNOTATIONS
 	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
+	elif prefix.ends_with("."):
+		candidates = TRANSFORMER_METHODS
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
 	else:
