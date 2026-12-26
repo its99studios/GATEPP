@@ -5,6 +5,13 @@ extends RefCounted
 ## Keep this resource self-contained so the LSP works offline and in packaged projects.
 
 const TOPICS := {
+	"transformer": "### transformer\n\nDeclares a runtime mapping object. Choose exactly one processing mode (part, additive, or whole), optionally specify an input type, then provide the name and output type.\n\n```gdscript\ntransformer part String rarity -> int:\n\t\"common\" -> 1\n\t\"rare\": 3\n\telse -> 0\n```\n\nInput type defaults to output type when omitted. Mapping bodies require exactly one else fallback. super.name inherits explicit mappings from another Transformer.\n",
+	"part": "### part\n\nSplits an input into type-specific parts, transforms each part once, then concatenates mapped results in order. String inputs split into whitespace-separated words; numeric inputs split into digits.\n",
+	"additive": "### additive\n\nSplits an input like part, transforms each part once, then adds the mapped results using the output type addition behavior.\n",
+	"whole": "### whole\n\nTransforms the complete input as one value without splitting it into parts.\n",
+	"transform": "### transform(value)\n\nApplies explicit mappings or the required else fallback. part and additive process each input part once; whole processes the complete value once.\n",
+	"get_map": "### get_map(key)\n\nReturns the current explicit mapping value for key. It does not return the else fallback.\n",
+	"set_map": "### set_map(key, value)\n\nChanges or adds an explicit mapping. It does not change the else fallback, and affects subsequent transform() calls.\n",
 	"@multi": """### `@multi`
 
 Combines multiple source files into one class.
