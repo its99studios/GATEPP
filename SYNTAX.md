@@ -169,7 +169,21 @@ transformer float range_ai_model -> int:
     else -> 7
 ```
 
-Range endpoints are inclusive, so `3.0-4.0` matches both `3.0` and `4.0`. An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the required `else` mapping.
+Range endpoints are inclusive, so `3.0-4.0` matches both `3.0` and `4.0`. Ranges in the same Transformer must not overlap. Because endpoints are inclusive, ranges that share an endpoint also overlap and are invalid. GATE++ reports an error when a Transformer contains overlapping ranges. An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the required `else` mapping.
+
+```gdscript
+# Invalid: both ranges include 3.0.
+transformer float overlapping_ranges -> int:
+    1.0-3.0 -> 10
+    3.0-5.0 -> 20
+    else -> 0
+
+# Valid: the ranges do not share any values.
+transformer float separate_ranges -> int:
+    1.0-3.0 -> 10
+    3.1-5.0 -> 20
+    else -> 0
+```
 
 #### Multiplier mappings
 
