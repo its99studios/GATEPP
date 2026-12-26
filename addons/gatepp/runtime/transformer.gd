@@ -35,10 +35,16 @@ func transform(value: Variant) -> Variant:
 		return _apply(value, _find_mapping(value))
 	var parts := _split(value)
 	if mode == "additive":
-		var total: Variant = _zero()
+		var total: Variant
+		var has_total := false
 		for part in parts:
-			total = _add(total, _apply(part, _find_mapping(part)))
-		return total
+			var mapped: Variant = _apply(part, _find_mapping(part))
+			if not has_total:
+				total = mapped
+				has_total = true
+			else:
+				total = _add(total, mapped)
+		return total if has_total else _zero()
 	var outputs: Array[Variant] = []
 	for part in parts:
 		outputs.append(_apply(part, _find_mapping(part)))
