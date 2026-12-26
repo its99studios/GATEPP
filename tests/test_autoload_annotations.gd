@@ -48,7 +48,7 @@ func _test_registers_class_name() -> bool:
 
 
 func _test_combined_annotations() -> bool:
-	var result: Dictionary = Converter.convert("@autoload\\n@autoload_force\\nclass_name GameManager\\nextends Node")
+	var result: Dictionary = Converter.convert("@autoload\n@autoload_force\nclass_name GameManager\nextends Node")
 	return _report(
 		"combines registration and force-enable annotations",
 		bool(result.get("success", false))
@@ -63,7 +63,7 @@ func _test_builder_strips_annotations() -> bool:
 	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
 	if file == null:
 		return _report("writes a compiler integration fixture", false)
-	file.store_string("@autoload\\nclass_name GATEPPAutoloadFixture\\nextends Node\\n")
+	file.store_string("@autoload\nclass_name GATEPPAutoloadFixture\nextends Node\n")
 	file.close()
 
 	var build_error := Builder.build_file(SOURCE_PATH, "res://", false)
@@ -122,7 +122,7 @@ func _test_leaves_unannotated_source_unchanged() -> bool:
 
 
 func _test_unannotated_duplicate_class_names_are_untouched() -> bool:
-	var source := "class_name FirstClass\\nclass_name SecondClass"
+	var source := "class_name FirstClass\nclass_name SecondClass"
 	var result: Dictionary = Converter.convert(source)
 	return _report(
 		"does not validate unrelated unannotated class declarations",
@@ -195,7 +195,7 @@ func _test_rejects_name_conflicts() -> bool:
 func _restore_setting(key: String, had_setting: bool, previous: Variant) -> void:
 	if had_setting:
 		ProjectSettings.set_setting(key, previous)
-	else:
+	elif ProjectSettings.has_setting(key):
 		ProjectSettings.clear(key)
 
 
