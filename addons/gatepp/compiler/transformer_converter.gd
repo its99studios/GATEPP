@@ -206,8 +206,6 @@ static func _supported_type(value: String) -> bool:
 	return value in ["String", "int", "float", "BigInt", "bool", "Variant", "StringName"] or value.is_valid_identifier()
 
 static func _value_literal(mapping: Dictionary) -> String:
-	if bool(mapping.multiplier):
-		return "{\"multiplier\": true, \"factor\": %s}" % String(mapping.expression)
 	return String(mapping.expression)
 
 
