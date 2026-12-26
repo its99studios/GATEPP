@@ -1,7 +1,7 @@
 extends Control
 
-const DEFAULT_AUTOLOAD_PATH := "/root/GATEPPDefaultAutoloadTest"
-const FORCED_AUTOLOAD_PATH := "/root/GATEPPForcedAutoloadTest"
+const DEFAULT_AUTOLOAD_PATH := "/root/default_autoload"
+const FORCED_AUTOLOAD_PATH := "/root/forced_autoload"
 
 var _default_status: Label
 var _forced_status: Label
@@ -89,7 +89,7 @@ func _refresh_status() -> void:
 		_forced_status.text = "RUNNING — %s" % _get_test_message(forced_autoload)
 
 	if default_autoload == null and forced_autoload != null:
-		_instructions.text = "Expected initial state detected. Now enable GATEPPDefaultAutoloadTest in Project Settings → Autoload, then run this scene again. Both autoloads should be running."
+		_instructions.text = "Expected initial state detected. Now enable default_autoload in Project Settings → Autoload, then run this scene again. Both autoloads should be running."
 	elif default_autoload != null and forced_autoload != null:
 		_instructions.text = "Both autoloads are running. Restart the editor and run this scene again to verify that their enabled states persist."
 	elif forced_autoload == null:
