@@ -11,7 +11,6 @@ static func convert(source: String) -> Dictionary:
 	var has_force := false
 	var autoload_line := 0
 	var force_line := 0
-	var class_name_lines := PackedInt32Array()
 
 	for index in range(lines.size()):
 		var line: String = lines[index]
@@ -36,7 +35,6 @@ static func convert(source: String) -> Dictionary:
 
 			if trimmed.begins_with("class_name "):
 				class_name_count += 1
-				class_name_lines.append(index)
 
 		output_lines.append(line)
 
