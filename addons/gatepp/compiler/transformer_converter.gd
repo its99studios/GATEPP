@@ -8,11 +8,18 @@ const HEADER := "^[ \\t]*transformer\\s+(part|additive|whole)\\s+(.+?)\\s*(->\\s
 static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output := PackedStringArray()
+	var declared_names: Dictionary = {}
+	for source_line in lines:
+		var declaration := _parse_header(String(source_line))
+		if not declaration.is_empty():
+			declared_names[String(declaration.name)] = true
 	var index := 0
 	while index < lines.size():
 		var line := String(lines[index])
 		var header := _parse_header(line)
 		if header.is_empty():
+			if line.strip_edges().begins_with("transformer"):
+				return _failure("Invalid Transformer declaration header.", index + 1)
 			output.append(line)
 			index += 1
 			continue
@@ -41,6 +48,9 @@ static func convert(source: String) -> Dictionary:
 		var parsed := _parse_body(body, String(header.name), String(header.input_type), String(header.output_type))
 		if not bool(parsed.get("success", false)):
 			return _failure(String(parsed.get("message", "Invalid Transformer declaration.")), declaration_line + int(parsed.get("line", 1)))
+		var parent_name := String(parsed.get("parent", "null"))
+		if parent_name != "null" and (not declared_names.has(parent_name) or parent_name == String(header.name)):
+			return _failure("Transformer inheritance references an unknown or self-referential Transformer.", declaration_line)
 		var initializer := "var %s = GATEPPTransformer.new(%s, %s, %s, %s, %s, %s)" % [
 			JSON.stringify(String(header.mode)),
 			JSON.stringify(String(header.input_type)),
