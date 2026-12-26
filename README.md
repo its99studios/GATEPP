@@ -170,8 +170,8 @@ func purchase() -> void:
 
 ## Transformers
 ```GDScript
-# Basic transformer
-transformer String rarity -> int:
+# Basic String transformer (part mode)
+transformer part String rarity -> int:
     "common" -> 1
     "uncommon": 2	# Same as ->
     "rare" -> 3
@@ -182,8 +182,8 @@ print(rarity.transform("rare"))	# 3
 print(rarity.transform("common rare"))	# 13
 print(rarity.get_map("legendary"))	# 4
 
-# Runtime mapping
-transformer ai_model -> int:	# Uses the output type as input type (int)
+# Runtime mapping (input type defaults to output type: int)
+transformer part ai_model -> int:
     3 -> 2
     4 -> 5
     else -> 7
@@ -195,27 +195,48 @@ print(ai_model.transform(4))	# 5
 print(ai_model.transform(8))	# 7
 
 # Transformer inheritance
-transformer float ai_model -> int:
+transformer whole float ai_model -> int:
     3.0 -> 2
     4.0 -> 5
     else -> 7
 
-transformer float int advanced_model {
+transformer whole float advanced_model -> int:
     super.ai_model
     5.0 -> 9
-}
+    else -> 7
 
-# Define ranges for float or int
-transformer float range_ai_model -> int:
+# Define ranges for float or int (whole mode maps the entire input)
+transformer whole float range_ai_model -> int:
     3.0-4.0 -> 2
     4.2-5.5 -> 5
     else -> 7
 
-# Multiplication of inputs
-transformer int multiplier_ai_model -> float:
+# Part mode: transform each digit, then concatenate the results
+transformer part int part_multiplier -> float:
     3 -> 2x
     4 -> 4.2x
     else -> 7x
+
+print(part_multiplier.transform(34))	# 616.8
+print(part_multiplier.transform(43))	# 1686
+
+# Additive mode: transform each digit, then add the results
+transformer additive int additive_multiplier -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+print(additive_multiplier.transform(34))	# 22.8
+print(additive_multiplier.transform(43))	# 22.8
+
+# Whole mode: transform the complete input once
+transformer whole int whole_multiplier -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+
+print(whole_multiplier.transform(34))	# 238
+print(whole_multiplier.transform(43))	# 301
 ```
 Transformers define an object that convert inputs into declared outputs. There are 3 types of transformers: `part`, `additive`, and `whole`.
 
