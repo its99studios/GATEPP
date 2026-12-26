@@ -28,6 +28,7 @@ func _run() -> void:
 	failures += int(not _test_missing_fallback())
 	failures += int(not _test_overlapping_ranges())
 	failures += int(not _test_invalid_header())
+	failures += int(not _test_invalid_inheritance())
 	if failures == 0:
 		print("GATE++ Transformers: all tests passed.")
 		quit(0)
@@ -149,6 +150,13 @@ func _test_invalid_header() -> bool:
 	var result := Converter.convert("transformer unknown int test -> int:\n\telse -> 0")
 	return _report("invalid Transformer mode is rejected", not bool(result.get("success", false)))
 
+
+
+
+func _test_invalid_inheritance() -> bool:
+	var source := "transformer whole int child -> int:\n\tsuper.missing_parent\n\telse -> 0"
+	var result := Converter.convert(source)
+	return _report("unknown Transformer inheritance is rejected", not bool(result.get("success", false)) and String(result.get("message", "")).contains("inheritance"))
 
 func _report(label: String, passed: bool) -> bool:
 	if passed:
