@@ -158,6 +158,8 @@ For integer inputs, each digit is transformed independently:
 print(ai_model.transform(9431)) # 7527
 ```
 
+Each part of an input is transformed exactly once per `transform()` call. A mapped output is returned as-is; it is not passed through the Transformer's mappings again. This applies to individual String words, integer digits, range matches, and multiplier results. Changing mappings with `set_map()` affects subsequent calls, not parts already processed during the current call.
+
 #### Range mappings
 
 Integer and float Transformers can map ranges of input values:
