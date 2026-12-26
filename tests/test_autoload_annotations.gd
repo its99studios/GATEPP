@@ -56,7 +56,7 @@ func _test_builder_rejects_class_name() -> bool:
 	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
 	if file == null:
 		return _report("writes an invalid autoload compiler fixture", false)
-	file.store_string("@autoload\\nclass_name InvalidAutoload\\nextends Node\\n")
+	file.store_string("@autoload\nclass_name InvalidAutoload\nextends Node\n")
 	file.close()
 
 	var build_error := Builder.build_file(SOURCE_PATH, "res://", false)
