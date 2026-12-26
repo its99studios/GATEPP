@@ -138,7 +138,7 @@ transformer String rarity -> int:
     else -> 0
 ```
 
-Each mapping consists of an input key and its corresponding output value. Use either `->` or `:` between a key and its value. The optional `else` mapping supplies the fallback for inputs that do not match an explicit mapping.
+Each mapping consists of an input key and its corresponding output value. Use either `->` or `:` between a key and its value. Every Transformer must declare exactly one `else` mapping. This mapping is the required fallback for inputs that do not match an explicit key or range; a Transformer without an `else` mapping is invalid.
 
 #### Transforming values
 
@@ -169,7 +169,7 @@ transformer float range_ai_model -> int:
     else -> 7
 ```
 
-An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the `else` mapping, when one is provided.
+Range endpoints are inclusive, so `3.0-4.0` matches both `3.0` and `4.0`. An input that falls within a declared range receives that range's mapped output. Inputs that do not match an explicit key or range use the required `else` mapping.
 
 #### Multiplier mappings
 
@@ -182,7 +182,7 @@ transformer int multiplier_ai_model -> float:
     else -> 7x
 ```
 
-For example, an input of `3` matches the first mapping and is multiplied by `2`, producing `6.0`. The `else` multiplier is used for inputs that do not match an explicit mapping.
+For example, an input of `3` matches the first mapping and is multiplied by `2`, producing `6.0`. The `else` multiplier is required and is used for inputs that do not match an explicit mapping.
 
 #### Runtime mapping changes
 
@@ -201,7 +201,7 @@ Changing an explicit mapping does not change the `else` fallback.
 
 #### Inheritance
 
-A Transformer can inherit mappings from another Transformer by referring to it with `super.name`. The child can add mappings and declare its own fallback.
+A Transformer can inherit mappings from another Transformer by referring to it with `super.name`. The child can add mappings and must declare its own `else` fallback.
 
 Traditional indentation-based syntax:
 
