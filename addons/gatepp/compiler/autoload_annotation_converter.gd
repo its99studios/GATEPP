@@ -7,6 +7,7 @@ static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output_lines := PackedStringArray()
 	var class_name_value := ""
+	var class_name_count := 0
 	var has_autoload := false
 	var has_force := false
 	var autoload_line := 0
@@ -37,9 +38,9 @@ static func convert(source: String) -> Dictionary:
 
 			var class_match := class_name_regex.search(line)
 			if class_match != null:
-				if not class_name_value.is_empty():
-					return _failure("An autoload source can declare only one class_name.", index + 1)
-				class_name_value = class_match.get_string(1)
+				class_name_count += 1
+				if class_name_value.is_empty():
+					class_name_value = class_match.get_string(1)
 
 		output_lines.append(line)
 
@@ -54,6 +55,8 @@ static func convert(source: String) -> Dictionary:
 
 	if has_force and not has_autoload:
 		return _failure("@autoload_force requires @autoload.", force_line)
+	if class_name_count > 1:
+		return _failure("An autoload source can declare only one class_name.", autoload_line)
 	if class_name_value.is_empty():
 		return _failure("@autoload requires a class_name declaration.", autoload_line)
 
