@@ -45,7 +45,7 @@ static func convert(source: String) -> Dictionary:
 			JSON.stringify(String(header.mode)),
 			JSON.stringify(String(header.input_type)),
 			JSON.stringify(String(header.output_type)),
-			JSON.stringify(parsed.get("mappings", [])),
+			_mapping_literal(Array(parsed.get("mappings", []))),
 			String(parsed.get("fallback", "null")),
 			String(parsed.get("parent", "null"))
 		]
@@ -108,6 +108,7 @@ static func _parse_header(line: String) -> Dictionary:
 static func _parse_body(body: Array[String], name: String, input_type: String, output_type: String) -> Dictionary:
 	var mappings: Array[Dictionary] = []
 	var fallback := ""
+	var has_fallback := false
 	var parent := "null"
 	var ranges: Array[Vector2] = []
 	for line_index in range(body.size()):
@@ -129,10 +130,11 @@ static func _parse_body(body: Array[String], name: String, input_type: String, o
 		var value := line.substr(separator + (2 if line.substr(separator, 2) == "->" else 1)).strip_edges()
 		value = value.split("#", false)[0].strip_edges()
 		if key == "else":
-			if not fallback.is_empty():
+			if has_fallback:
 				return {"success": false, "line": line_index + 1, "message": "A Transformer must declare exactly one else fallback."}
 			var fallback_value := _mapping_value(value)
-			fallback = fallback_value.expression
+			fallback = _value_literal(fallback_value)
+			has_fallback = true
 			continue
 		if value.is_empty():
 			return {"success": false, "line": line_index + 1, "message": "Transformer mapping value cannot be empty."}
@@ -149,13 +151,16 @@ static func _parse_body(body: Array[String], name: String, input_type: String, o
 				if lower <= existing.y and upper >= existing.x:
 					return {"success": false, "line": line_index + 1, "message": "Transformer ranges cannot overlap."}
 			ranges.append(Vector2(lower, upper))
-			mappings.append({"range": true, "from": lower, "to": upper, "value": mapping_value.expression, "multiplier": mapping_value.multiplier})
+			mappings.append({"range": true, "from": lower, "to": upper, "value": _value_literal(mapping_value), "multiplier": mapping_value.multiplier})
 		else:
 			var key_expression := key
 			if input_type == "String" and not (key.begins_with("\"") or key.begins_with("'")):
 				return {"success": false, "line": line_index + 1, "message": "String Transformer keys must be quoted."}
-			mappings.append({"key": key_expression, "value": mapping_value.expression, "multiplier": mapping_value.multiplier})
-	if fallback.is_empty():
+			for existing in mappings:
+				if not bool(existing.get("range", false)) and String(existing.get("key", "")) == key_expression:
+					return {"success": false, "line": line_index + 1, "message": "Duplicate Transformer mapping key."}
+			mappings.append({"key": key_expression, "value": _value_literal(mapping_value), "multiplier": mapping_value.multiplier})
+	if not has_fallback:
 		return {"success": false, "line": maxi(1, body.size()), "message": "A Transformer must declare exactly one else fallback."}
 	return {"success": true, "mappings": mappings, "fallback": fallback, "parent": parent}
 
@@ -188,3 +193,20 @@ static func _identifier(value: String) -> bool:
 
 static func _supported_type(value: String) -> bool:
 	return value in ["String", "int", "float", "BigInt", "bool", "Variant", "StringName"] or value.is_valid_identifier()
+
+static func _value_literal(mapping: Dictionary) -> String:
+	if bool(mapping.multiplier):
+		return "{\"multiplier\": true, \"factor\": %s}" % String(mapping.expression)
+	return String(mapping.expression)
+
+
+static func _mapping_literal(mappings: Array) -> String:
+	var entries := PackedStringArray()
+	for mapping in mappings:
+		var fields := PackedStringArray()
+		for key in mapping:
+			var value: Variant = mapping[key]
+			var rendered := String(value) if key in ["key", "value"] else var_to_str(value)
+			fields.append("%s: %s" % [JSON.stringify(String(key)), rendered])
+		entries.append("{%s}" % ", ".join(fields))
+	return "[%s]" % ", ".join(entries)
