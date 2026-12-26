@@ -2,6 +2,9 @@ extends SceneTree
 
 const Converter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 const Transformer := preload("res://addons/gatepp/runtime/transformer.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+
+const TEST_ROOT := "user://gatepp_transformer_tests"
 
 
 func _initialize() -> void:
@@ -11,6 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var failures := 0
 	failures += int(not _test_indentation_syntax())
+	failures += int(not _test_builder_integration())
 	failures += int(not _test_c_block_syntax())
 	failures += int(not _test_modes_and_defaults())
 	failures += int(not _test_float_multiplier_parts())
@@ -33,6 +37,24 @@ func _test_indentation_syntax() -> bool:
 	var source := "transformer part String rarity -> int:\n\t\"common\" -> 1\n\t\"rare\": 3\n\telse -> 0\n\nfunc read():\n\treturn rarity.transform(\"common rare\")"
 	var result := Converter.convert(source)
 	return _report("traditional Transformer syntax", bool(result.get("success", false)) and String(result.output).contains("var rarity = GATEPPTransformer.new") and String(result.output).contains("func read()"))
+
+
+
+func _test_builder_integration() -> bool:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+	var source_path := TEST_ROOT.path_join("rarity.gatepp")
+	var file := FileAccess.open(source_path, FileAccess.WRITE)
+	if file == null:
+		return _report("Transformer build pipeline integration", false)
+	file.store_string("transformer part String rarity -> int:\n\t\"common\" -> 1\n\t\"rare\" -> 3\n\telse -> 0\n")
+	file.close()
+	var error := Builder.build_file(source_path, TEST_ROOT)
+	var output_path := TEST_ROOT.path_join("gatepp_build/rarity.gate")
+	var output := FileAccess.get_file_as_string(output_path) if FileAccess.file_exists(output_path) else ""
+	return _report(
+		"Transformer declarations are lowered by the build pipeline",
+		error == OK and output.contains("GATEPPTransformer.new") and not output.contains("transformer part")
+	)
 
 
 func _test_c_block_syntax() -> bool:
