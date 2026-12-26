@@ -35,7 +35,7 @@ func run() -> int:
 
 
 func _test_rejects_class_name() -> bool:
-	var source := "@autoload\nextends Node\n"
+	var source := "@autoload\nclass_name GameManager\nextends Node\n"
 	var result: Dictionary = Converter.convert(source)
 	return _report(
 		"rejects class_name in an autoload source",
@@ -132,7 +132,8 @@ func _test_registers_disabled_autoload() -> bool:
 	var key := "autoload/GATEPPTestAutoload"
 	var had_setting := ProjectSettings.has_setting(key)
 	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
-	ProjectSettings.clear(key)
+	if had_setting:
+		ProjectSettings.clear(key)
 	var result: Dictionary = Registry.register_autoload("GATEPPTestAutoload", "res://test_autoload.gd")
 	var value := String(ProjectSettings.get_setting(key, ""))
 	_restore_setting(key, had_setting, previous)
