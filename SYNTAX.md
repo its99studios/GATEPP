@@ -257,24 +257,24 @@ GATE++ supports GDScript and GATE annotations, as well as the additional annotat
 
 ### Autoloads
 
-Use `@autoload` to register a class as a Godot autoload. The autoload name is taken from the file's `class_name` declaration.
+Use `@autoload` to register the source file as a Godot autoload. The autoload name is taken from the `.gatepp` filename, without its extension.
 
 ```gdscript
+# GameManager.gatepp
 @autoload
-class_name GameManager
 extends Node
 
 var score: int = 0
 ```
 
-This creates an autoload entry for `GameManager` in the project settings. It does not force-enable the entry: a newly registered autoload remains disabled unless `@autoload_force` is also used. If the entry already exists for the same script, its current enabled or disabled state is preserved. An autoload declaration requires a `class_name`.
+This creates an autoload entry named `GameManager` in the project settings. Autoload sources must not declare `class_name`; GATE++ reports an error if one is present. The autoload is available to other scripts through its singleton name, but it is not registered as a globally constructible script class. A newly registered autoload remains disabled unless `@autoload_force` is also used. If the entry already exists for the same script, its current enabled or disabled state is preserved.
 
 Use `@autoload_force` alongside `@autoload` to force-enable the registered autoload:
 
 ```gdscript
+# GameManager.gatepp
 @autoload
 @autoload_force
-class_name GameManager
 extends Node
 ```
 
