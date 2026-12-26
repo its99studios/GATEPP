@@ -18,6 +18,12 @@ const ANNOTATIONS := [
 	{"label": "@export_stats", "detail": "Declare exported stats"}
 ]
 
+const TRANSFORMER_MODES := [
+	{"label": "part", "detail": "Split the input into independently transformed parts"},
+	{"label": "additive", "detail": "Transform parts and add their mapped outputs"},
+	{"label": "whole", "detail": "Transform the complete input as one value"}
+]
+
 const MODIFIERS := [
 	{"label": "public", "detail": "Public member declaration"},
 	{"label": "private", "detail": "Private member declaration"},
@@ -36,6 +42,8 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 	var candidates: Array = []
 	if prefix.begins_with("@"):
 		candidates = ANNOTATIONS
+	elif prefix == "transformer ":
+		candidates = TRANSFORMER_MODES
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
 	else:
