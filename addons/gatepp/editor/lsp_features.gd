@@ -42,7 +42,7 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 	var candidates: Array = []
 	if prefix.begins_with("@"):
 		candidates = ANNOTATIONS
-	elif prefix == "transformer ":
+	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
