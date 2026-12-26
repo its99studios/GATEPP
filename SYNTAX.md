@@ -131,7 +131,7 @@ transformer ai_model -> int:
     else -> 7
 
 # Explicit input type: String -> int.
-transformer rarity String -> int:
+transformer String rarity -> int:
     "common" -> 1
     "rare" -> 3
     else -> 0
@@ -143,7 +143,7 @@ For String inputs, the Transformer processes whitespace-separated words independ
 
 ```gdscript
 print(rarity.transform("common rare")) # 13
-print(rarity.transform("common legendary rare")) # 134
+print(rarity.transform("common legendary rare")) # 143
 ```
 
 For integer inputs, each digit is transformed independently:
@@ -175,7 +175,7 @@ transformer advanced_model -> int:
     5 -> 9
 ```
 
-The child Transformer uses the parent Transformer as its superclass. It can define its own mappings and override inherited behavior.
+The parent reference follows the same resolution rules as function-level `super`. The child Transformer can define additional mappings and its own fallback.
 
 ### Grouped Variable Declarations
 
