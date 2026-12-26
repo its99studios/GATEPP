@@ -39,6 +39,7 @@ SUITES=(
 	"test_tick_cycle_declaration_parser.gd"
 	"test_explicit_converter.gd"
 	"test_autoinit_converter.gd"
+	"test_autoload_annotations.gd"
 	"test_export_stats_converter.gd"
 	"test_block_converter.gd"
 	"test_strict_equality_converter.gd"
