@@ -42,7 +42,7 @@ transformer part BigInt bigint_digits -> BigInt:
 @onready var _input: LineEdit = $MarginContainer/Content/InputRow/Input
 @onready var _run_button: Button = $MarginContainer/Content/InputRow/RunButton
 @onready var _map_button: Button = $MarginContainer/Content/MapButton
-@onready var _result: Label = $MarginContainer/Content/Result
+@onready var _result: Label = $MarginContainer/Content/ResultPanel/Result
 @onready var _description: Label = $MarginContainer/Content/Description
 @onready var _status: Label = $MarginContainer/Content/Status
 
