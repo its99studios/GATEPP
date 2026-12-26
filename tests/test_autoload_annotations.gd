@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_rejects_duplicate_annotations())
 	failures += int(not _test_rejects_annotation_arguments())
 	failures += int(not _test_leaves_unannotated_source_unchanged())
+	failures += int(not _test_unannotated_duplicate_class_names_are_untouched())
 	failures += int(not _test_registers_disabled_autoload())
 	failures += int(not _test_force_enables_existing_autoload())
 	failures += int(not _test_preserves_existing_enabled_state())
@@ -76,6 +77,15 @@ func _test_leaves_unannotated_source_unchanged() -> bool:
 		bool(result.get("success", false))
 		and String(result.get("output", "")) == source
 		and not bool(result.get("autoload", true))
+	)
+
+
+func _test_unannotated_duplicate_class_names_are_untouched() -> bool:
+	var source := "class_name FirstClass\\nclass_name SecondClass"
+	var result: Dictionary = Converter.convert(source)
+	return _report(
+		"does not validate unrelated unannotated class declarations",
+		bool(result.get("success", false)) and String(result.get("output", "")) == source
 	)
 
 
