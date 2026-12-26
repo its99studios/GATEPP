@@ -14,6 +14,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_rejects_class_name())
+	failures += int(not _test_builder_rejects_class_name())
 	failures += int(not _test_combined_annotations())
 	failures += int(not _test_builder_strips_annotations())
 	failures += int(not _test_force_requires_autoload())
@@ -46,6 +47,25 @@ func _test_rejects_class_name() -> bool:
 		"rejects class_name in an autoload source",
 		not bool(result.get("success", true))
 		and String(result.get("message", "")).contains("class_name")
+	)
+
+
+func _test_builder_rejects_class_name() -> bool:
+	_remove_if_present(SOURCE_PATH)
+	_remove_if_present(OUTPUT_PATH)
+	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
+	if file == null:
+		return _report("writes an invalid autoload compiler fixture", false)
+	file.store_string("@autoload\\nclass_name InvalidAutoload\\nextends Node\\n")
+	file.close()
+
+	var build_error := Builder.build_file(SOURCE_PATH, "res://", false)
+	_remove_if_present(SOURCE_PATH)
+	_remove_if_present(OUTPUT_PATH)
+	_remove_if_present(OUTPUT_PATH + ".map")
+	return _report(
+		"rejects class_name during the actual build",
+		build_error != OK
 	)
 
 
