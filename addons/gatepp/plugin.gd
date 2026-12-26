@@ -488,14 +488,14 @@ func _sync_autoloads(failed: PackedStringArray, source_index: Dictionary) -> voi
 		if not bool(annotation_result.get("success", false)) or not bool(annotation_result.get("autoload", false)):
 			continue
 
-		var class_name_value := String(annotation_result.get("class_name", ""))
+		var autoload_name := primary.get_file().get_basename()
 		var gate_path := Builder.get_output_path(primary, "res://", source_index)
 		if gate_path.is_empty():
-			push_warning("GATE++: Could not determine generated output for autoload '%s'." % class_name_value)
+			push_warning("GATE++: Could not determine generated output for autoload '%s'." % autoload_name)
 			continue
 		var script_path := gate_path.trim_suffix(".gate") + ".gd"
 		var registration: Dictionary = AutoloadRegistry.register_autoload(
-			class_name_value,
+			autoload_name,
 			script_path,
 			bool(annotation_result.get("force", false))
 		)
