@@ -187,7 +187,7 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 			"capabilities": {
 				"positionEncoding": _encoding,
 				"textDocumentSync": {"openClose": true, "change": 1, "save": {"includeText": false}},
-				"completionProvider": {"triggerCharacters": ["@", " "]},
+				"completionProvider": {"triggerCharacters": ["@", " ", "."]},
 				"hoverProvider": true,
 				"definitionProvider": true,
 				"documentSymbolProvider": true
