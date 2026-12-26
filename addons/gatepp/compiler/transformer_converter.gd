@@ -59,7 +59,10 @@ static func convert(source: String) -> Dictionary:
 		]
 		output.append(initializer)
 		available_names[String(header.name)] = true
+		for _body_line in body:
+			output.append("")
 		if bool(header.get("c_block", false)):
+			output.append("")
 			index += 1
 	return {"success": true, "output": "\n".join(output)}
 
