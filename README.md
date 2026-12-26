@@ -17,6 +17,9 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
   - [Transformers](#transformers)
+  - [Custom Versioning Systems](#custom-versioning-systems)
+  - [N-Dimension Vectors](#n-dimension-vectors)
+  - [OS-Specific Code](#os-specific-code)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -37,6 +40,8 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Grouped Variable Declaration](#grouped-variable-declaration)
   - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Autoload Annotation](#autoload-annotation)
+  - [Var-less Export Declaration](#var-less-export-declaration)
+  - [Ignore Annotation](#ignore-annotation)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -245,6 +250,137 @@ Transformers define an object that convert inputs into declared outputs. There a
 `additive` also splits an input, but adds the outputs together according to the output type's addition behavior.
 
 `whole` takes the entire input without splitting it.
+
+## Custom Versioning Systems
+```GDScript
+# Creating a version system
+versioning PhaseVer(P, M, m, p, b1, b2):	# Capital letter = breaking change
+	format = PM.m.p.b1.b2
+
+	# Format version increasing
+	P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()	# Removes P after bumping from om
+
+	b1.optional()	# Build number is optional
+	b2.no_reset()	# Build 2 does not reset to 0 after higher version bump
+
+	# Allow _devtest and _dev3 suffixes
+	accept_suffixes("devtest", "dev"X)	# X = integer
+
+	p.is_bump()	# Patch is the default for bump()
+
+	# Connect functions to change signals
+	change.connect(_on_editor_version_change)
+	breaking_change.connect(_on_editor_version_breaking_change)
+
+# Using a version system
+var editor_version: PhaseVer = t1.5.0
+
+editor_version.bump()	# Bumps the furthest non-optional component unless specified by versioning or function
+
+editor_version.bump(M)	# t1.5.0 -> t2.0.0
+
+# Run code on version bumping
+func _on_editor_version_change():
+	pass
+
+func _on_editor_version_breaking_change():	# Runs when a breaking-change component gets bumped
+	display_changelog()
+
+# Built-in version systems
+var settings_version: IntVer = 3	# (V)
+var enemy_version: SemVer = 3.1.0	# (M.m.p)
+var craftmine_version: DropVer = 26.1.2	# (y.d.p)
+```
+
+The `versioning` keyword initializes a custom versioning system that can be used to version components of a project. A versioning system can define its format, value limits, valid suffixes, and change signals, which can be connected to run specific functions.
+
+There are 3 built-in versioning systems:
+
+`IntVer` (V): An integer.
+
+`SimVer` (M.m.p): Traditional Semantic Versioning.
+
+`DropVer` (y.d.p): Similar to Minecraft's drop versioning system.
+
+## N-Dimension Vectors
+```GDScript
+# Initializing vectors
+var a = VectorN(5: 1, 2, 3, 4, 5)
+var b = VectorNi(3: 1, 2, 3)
+
+# Shorthands
+var a = nf(5: 1, 2, 3, 4, 5) # VectorN
+var b = ni(3: 1, 2, 3)       # VectorNi
+
+var c = n(3: 1, 2, 3)        # VectorNi
+var d = n(3: 1.5, 2, 3)      # VectorN
+
+# Component Access
+var four_d = VectorN(4: 10, 20, 30, 40)
+
+print(four_d[3])	# 40
+print(four_d.axis(1))	# 10
+print(v.dimension) # 4
+
+four_d.axis(1) = 99
+
+# Arithmetic
+var a = VectorN(3: 1, 2, 3)
+var b = VectorN(3: 4, 5, 6)
+
+var sum = a + b
+var difference = a - b
+var product = a * b
+var quotient = a / b
+var scaled = a * 2
+
+# Common Methods
+var v = VectorN(3: 3, 4, 0)
+
+print(v.length()) # 5.0
+print(v.length_squared()) # 25.0
+
+var direction = v.normalized()
+
+var a = VectorN(3: 1, 2, 3)
+var b = VectorN(3: 4, 5, 6)
+
+print(a.dot(b)) # 32
+
+print(a.distance_to(b))
+print(a.distance_squared_to(b))
+var direction = a.direction_to(b)
+```
+
+`VectorN()` and `VectorNi()` allow Vectors of any positive dimensions. A variables total dimensions cannot be changed after declaration. The shorthands for VectorN/Ni are: `nf()` (float vector), `ni()` (integer vector), and `n()` (inferred type vector).
+
+## OS-Specific Code
+```GDScript
+var health: int = 1
+
+@win	# All code below runs on Windows only
+
+private func void damage():	# All OS-specific functions and variables must be declared as private
+	health -= 1
+
+@mac	# All code below runs on MacOS only
+
+private func void damage():
+	health -= randi_range(0, 3)
+
+@linux	# All code runs on Linux only
+
+private var enemy_type: String
+
+private func void damage():
+	health -= 3 if enemy_type = "expert" else health -= 1
+
+@win @mac	# All code below runs on only Windows or MacOS
+
+private var age: float = 0
+```
+
+Any code beneath `@win`, `@mac`, and/or `@linux` in a file only work for those operating systems. All OS-specific functions and variables must be declared as private.
 
 ## Return-type First Functions
 ```GDScript
@@ -480,6 +616,8 @@ v(1, 2, 3, 4)    # Vector4i
 
 `f()` gives a vector, `i()` gives an integer vector, and `v()` infers if the vector is a float or integer based on the parameters. `f()`, `i()`, and `v()` set the vector dimension to the number of parameters.
 
+NOTE: `v()`, `f()`, and `i()` only support up to Vector4/4i. For Vectors with more than 4 dimensions, use [VectorN](#n-dimension-vectors).
+
 ## Export Stats Annotation
 ```GDScript
 # GATE/GDScript
@@ -585,6 +723,34 @@ extends Node
 ```
 
 `@autoload` automatically registers a script as an autoload during compilation, while `@autoload_enable` force-enables the autoload, even after manually disabling it.
+
+## Var-Less Export Declaration
+```GDScript
+# GATE/GDScript
+@export var health: int = 3
+@export float respawn_time = 35
+
+# GATE++
+@export health: int = 3
+@export float respawn_time = 35
+```
+
+`@export` variable declarations no longer need the `var` keyword to initialize variables.
+
+## Ignore Annotation
+```GDScript
+@ignore(log, warn)
+
+# Does not appear due to @ignore
+print("Loaded script.")
+
+push_warn("Warnings still show.")
+
+# Still appears in debugging
+push_error("Script does not work.")
+```
+
+The `@ignore` annotation determines strips logs and/or warnings during compilation (but keeps them on the source `.gatepp`). `@ignore` defaults to strip only warnings.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
