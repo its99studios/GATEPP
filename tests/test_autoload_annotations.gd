@@ -2,6 +2,10 @@ extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 const Registry := preload("res://addons/gatepp/editor/autoload_registry.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+
+const SOURCE_PATH := "res://tests/autoload_annotation_fixture.gatepp"
+const OUTPUT_PATH := "res://gatepp_build/tests/autoload_annotation_fixture.gate"
 
 const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
@@ -10,6 +14,8 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_registers_class_name())
+	failures += int(not _test_combined_annotations())
+	failures += int(not _test_builder_strips_annotations())
 	failures += int(not _test_force_requires_autoload())
 	failures += int(not _test_requires_class_name())
 	failures += int(not _test_rejects_duplicate_annotations())
@@ -39,6 +45,41 @@ func _test_registers_class_name() -> bool:
 		and String(result.get("class_name", "")) == "GameManager"
 		and String(result.get("output", "")).begins_with("\nclass_name GameManager")
 	)
+
+
+func _test_combined_annotations() -> bool:
+	var result: Dictionary = Converter.convert("@autoload\\n@autoload_force\\nclass_name GameManager\\nextends Node")
+	return _report(
+		"combines registration and force-enable annotations",
+		bool(result.get("success", false))
+		and bool(result.get("autoload", false))
+		and bool(result.get("force", false))
+		and String(result.get("class_name", "")) == "GameManager"
+		and not String(result.get("output", "")).contains("@autoload")
+	)
+
+
+func _test_builder_strips_annotations() -> bool:
+	var file := FileAccess.open(SOURCE_PATH, FileAccess.WRITE)
+	if file == null:
+		return _report("writes a compiler integration fixture", false)
+	file.store_string("@autoload\\nclass_name GATEPPAutoloadFixture\\nextends Node\\n")
+	file.close()
+
+	var build_error := Builder.build_file(SOURCE_PATH, "res://", false)
+	var generated := FileAccess.get_file_as_string(OUTPUT_PATH) if FileAccess.file_exists(OUTPUT_PATH) else ""
+	_remove_if_present(SOURCE_PATH)
+	_remove_if_present(OUTPUT_PATH)
+	_remove_if_present(OUTPUT_PATH + ".map")
+	return _report(
+		"removes autoload annotations from generated GATE source",
+		build_error == OK and not generated.contains("@autoload") and generated.contains("class_name GATEPPAutoloadFixture")
+	)
+
+
+func _remove_if_present(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _test_force_requires_autoload() -> bool:
