@@ -18,6 +18,11 @@ const ANNOTATIONS := [
 	{"label": "@export_stats", "detail": "Declare exported stats"}
 ]
 
+const EXPLICIT_MODES := [
+	{"label": "var", "detail": "Require explicit variable types"},
+	{"label": "func", "detail": "Require explicit parameter and return types"}
+]
+
 const TRANSFORMER_MODES := [
 	{"label": "part", "detail": "Split the input into independently transformed parts"},
 	{"label": "additive", "detail": "Transform parts and add their mapped outputs"},
@@ -46,7 +51,9 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		return []
 	var prefix := lines[row].substr(0, mini(int(at.col) - 1, lines[row].length())).strip_edges()
 	var candidates: Array = []
-	if prefix.begins_with("@"):
+	if prefix.begins_with("@explicit(") and not prefix.ends_with(")"):
+		candidates = EXPLICIT_MODES
+	elif prefix.begins_with("@"):
 		candidates = ANNOTATIONS
 	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
@@ -133,6 +140,13 @@ static func _hover_result(lines: PackedStringArray, row: int, start: int, finish
 
 
 static func _special_topic_at(line: String, column: int) -> String:
+	var trimmed := line.strip_edges()
+	if trimmed.begins_with("func ") and column < line.length() and line[column] == ";":
+		return Documentation.get_topic("@parameter_grouping")
+	if trimmed.begins_with("const ") and trimmed.contains("("):
+		return Documentation.get_topic("@function_constants")
+	if trimmed.contains("():"):
+		return Documentation.get_topic("@function_constants")
 	for operator_text in ["===", "!=="]:
 		var index := line.find(operator_text)
 		while index >= 0:
