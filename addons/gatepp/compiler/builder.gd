@@ -546,7 +546,7 @@ static func build_file(
 	var transformer_output := String(transformer_result.get("output", parameter_converted))
 	line_origins = _remap_line_origins(parameter_converted, transformer_output, line_origins)
 	var function_converted := FunctionConverter.convert(transformer_output)
-	line_origins = _remap_line_origins(parameter_converted, function_converted, line_origins)
+	line_origins = _remap_line_origins(transformer_output, function_converted, line_origins)
 	var converter := BlockConverter.new()
 	var output := converter.convert(function_converted)
 	line_origins = _remap_line_origins(function_converted, output, line_origins)
