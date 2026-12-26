@@ -14,6 +14,7 @@ GATE++ supports Godot 4.8 and later.
   - [Return-type First Functions](#return-type-first-functions)
   - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Inferred Variable Declarations](#inferred-variable-declarations)
+  - [Transformers](#transformers)
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
@@ -106,6 +107,75 @@ let health = 100
 ```
 
 This is equivalent to GDScript's inferred variable declaration using `:=`. It cannot be used in a file with `@explicit`, because that annotation requires explicit types.
+
+### Transformers
+
+Declare a Transformer to map input values to output values.
+
+```gdscript
+transformer rarity -> int:
+    "common" -> 1
+    "uncommon" -> 2
+    "rare" -> 3
+    "legendary" -> 4
+    else -> 0
+```
+
+The declared type after `->` is the output type. If an input type is omitted, it defaults to the output type. Specify an input type before the Transformer's name when the input and output types differ:
+
+```gdscript
+# Input type defaults to int, so this is int -> int.
+transformer ai_model -> int:
+    3 -> 2
+    4 -> 5
+    else -> 7
+
+# Explicit input type: String -> int.
+transformer rarity String -> int:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+```
+
+Each mapping consists of an input key and its corresponding output value. The optional `else` mapping supplies the fallback for inputs that do not match an explicit key.
+
+For String inputs, the Transformer processes whitespace-separated words independently and concatenates their mapped results in the original order:
+
+```gdscript
+print(rarity.transform("common rare")) # 13
+print(rarity.transform("common legendary rare")) # 134
+```
+
+For integer inputs, each digit is transformed independently:
+
+```gdscript
+print(ai_model.transform(9431)) # 7527
+```
+
+Use `transform(value)` to apply the mappings. Explicit mappings can also be changed at runtime with `set_map(key, value)`. This changes only the explicit mapping for that key; it does not change the `else` fallback.
+
+```gdscript
+ai_model.set_map(3, 9)
+
+print(ai_model.transform(3)) # 9
+print(ai_model.transform(4)) # 5
+print(ai_model.transform(8)) # 7
+```
+
+A Transformer can refer to its parent Transformer with `super.name`, following the same `super` resolution rules used by functions:
+
+```gdscript
+transformer ai_model -> int:
+    3 -> 2
+    4 -> 5
+    else -> 7
+
+transformer advanced_model -> int:
+    super.ai_model
+    5 -> 9
+```
+
+The child Transformer uses the parent Transformer as its superclass. It can define its own mappings and override inherited behavior.
 
 ### Grouped Variable Declarations
 
