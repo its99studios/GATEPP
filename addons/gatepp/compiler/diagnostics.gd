@@ -31,6 +31,7 @@ const BigIntTypeChecker := preload("res://addons/gatepp/compiler/big_int_type_ch
 const MultiValueDictionaryConverter := preload("res://addons/gatepp/compiler/multi_value_dictionary_converter.gd")
 const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
+const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
@@ -46,6 +47,10 @@ static func of_text(
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
+
+	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
+	if not _succeeded(autoload_result):
+		return _one_diagnostic(autoload_result, source_path, origins, "autoload")
 
 	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
 	if not _succeeded(tick_cycle_result):
