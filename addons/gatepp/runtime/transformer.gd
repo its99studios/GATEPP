@@ -85,6 +85,8 @@ func _find_mapping(value: Variant) -> Dictionary:
 
 func _find_exact_index(key: Variant) -> int:
 	for index in range(_maps.size()):
+		if bool(_maps[index].get("range", false)):
+			continue
 		var candidate: Variant = _maps[index].get("key")
 		if typeof(candidate) == typeof(key) and candidate == key:
 			return index
