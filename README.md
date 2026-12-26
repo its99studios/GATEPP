@@ -578,9 +578,10 @@ Constants can be declared with values different from their default value for spe
 
 ## Autoload Annotation
 ```GDScript
+# GameManager.gatepp
 @autoload
-
-@autoload_enable
+@autoload_force
+extends Node
 ```
 
 `@autoload` automatically registers a script as an autoload during compilation, while `@autoload_enable` force-enables the autoload, even after manually disabling it.
