@@ -70,7 +70,7 @@ func _test_generated_script_executes() -> bool:
 	if not bool(result.get("success", false)):
 		return _report("generated Transformer GDScript executes", false)
 	var script := GDScript.new()
-	script.source_code = "extends RefCounted\n" + String(result.output)
+	script.source_code = "extends RefCounted\nconst GATEPPTransformer = preload(\"res://addons/gatepp/runtime/transformer.gd\")\n" + String(result.output)
 	var compile_error := script.reload()
 	if compile_error != OK:
 		return _report("generated Transformer GDScript executes", false)
