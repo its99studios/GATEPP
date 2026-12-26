@@ -33,6 +33,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [UID Literals](#uid-literals)
   - [Node Reference Shorthand](#node-reference-shorthand)
   - [Grouped Variable Declaration](#grouped-variable-declaration)
+  - [Autoload Annotation](@autoload-annotation)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -463,6 +464,15 @@ var "is_" bool(
 ```
 
 Variables declarations can be grouped by type and prefixes can be defined. Inside the declaration group, variables with the same value can be grouped.
+
+## Autoload Annotation
+```GDScript
+@autoload	# Creates an autoload if there isn't one
+
+@autoload_force	# Force-enables an autoload if there is one
+```
+
+`@autoload` creates an autoload for the class if there isn't already one, and `@autoload_force` force-enables an autoload for the class if there is one. `@autoload_force` DOES NOT create an autoload.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
