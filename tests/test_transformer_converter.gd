@@ -90,7 +90,7 @@ func _test_string_whitespace_parts() -> bool:
 		{"key": "legendary", "value": 4, "multiplier": false}
 	]
 	var transformer := Transformer.new("part", "String", "int", mappings, {"value": 0, "multiplier": false})
-	return _report("String parts split on spaces, tabs, and newlines", int(transformer.transform("common\\trare\\nlegendary")) == 134)
+	return _report("String parts split on spaces, tabs, and newlines", int(transformer.transform("common\trare\nlegendary")) == 134)
 
 
 func _test_bigint_parts() -> bool:
