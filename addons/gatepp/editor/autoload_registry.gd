@@ -1,0 +1,30 @@
+@tool
+class_name GATEPPAutoloadRegistry
+extends RefCounted
+
+
+static func register_autoload(autoload_name: String, script_path: String, force: bool = false) -> Dictionary:
+	if autoload_name.is_empty() or script_path.is_empty():
+		return {"success": false, "changed": false, "message": "Autoload name and script path must not be empty."}
+
+	var setting_path := "autoload/" + autoload_name
+	var requested_path := script_path.simplify_path()
+	var existing_value := String(ProjectSettings.get_setting(setting_path, ""))
+	var existing_path := existing_value.trim_prefix("*")
+
+	if not existing_value.is_empty() and existing_path != requested_path:
+		return {
+			"success": false,
+			"changed": false,
+			"message": "The autoload name '%s' is already assigned to %s." % [autoload_name, existing_path]
+		}
+
+	var desired_value := requested_path
+	if force or existing_value.begins_with("*"):
+		desired_value = "*" + requested_path
+
+	if existing_value == desired_value:
+		return {"success": true, "changed": false, "message": ""}
+
+	ProjectSettings.set_setting(setting_path, desired_value)
+	return {"success": true, "changed": true, "message": ""}
