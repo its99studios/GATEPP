@@ -16,6 +16,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
 - [Features](#features)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
+  - [Transformers](#transformers)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -166,6 +167,56 @@ func purchase() -> void:
 ```
 
 `.door` headers allow reusable GATE++ declarations and definitions to be shared across multiple `.gatepp` files. Door Headers are inserted directly into the source file at the location of the include statement, similar to C/C++ header files. You can include a door header by using its path or UID.
+
+## Transformers
+```GDScript
+# Basic transformer
+transformer String rarity -> int:
+    "common" -> 1
+    "uncommon": 2	# Same as ->
+    "rare" -> 3
+    "legendary" -> 4
+    else -> 0
+
+print(rarity.transform("rare"))	# 3
+print(rarity.get_map("legendary"))	# 4
+
+# Runtime mapping
+transformer ai_model -> int:	# Uses the output type as input type (int)
+    3 -> 2
+    4 -> 5
+    else -> 7
+
+ai_model.set_map(3, 9)
+
+print(ai_model.transform(3))	# 9
+print(ai_model.transform(4))	# 5
+print(ai_model.transform(8))	# 7
+
+# Transformer inheritance
+transformer float ai_model -> int:
+    3.0 -> 2
+    4.0 -> 5
+    else -> 7
+
+transformer float int advanced_model {
+    super.ai_model
+    5.0 -> 9
+}
+
+# Define ranges for float or int
+transformer float range_ai_model -> int:
+    3.0-4.0 -> 2
+    4.2-5.5 -> 5
+    else -> 7
+
+# Multiplication of inputs
+transformer int multiplier_ai_model -> float:
+    3 -> 2x
+    4 -> 4.2x
+    else -> 7x
+```
+Transformers define an object that convert inputs into declared outputs.
 
 ## Return-type First Functions
 ```GDScript
