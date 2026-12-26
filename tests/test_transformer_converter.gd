@@ -2,6 +2,7 @@ extends SceneTree
 
 const Converter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 const Transformer := preload("res://addons/gatepp/runtime/transformer.gd")
+const BigInteger := preload("res://addons/gatepp/runtime/big_int.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const TEST_ROOT := "user://gatepp_transformer_tests"
@@ -18,6 +19,8 @@ func _run() -> void:
 	failures += int(not _test_c_block_syntax())
 	failures += int(not _test_modes_and_defaults())
 	failures += int(not _test_float_multiplier_parts())
+	failures += int(not _test_string_whitespace_parts())
+	failures += int(not _test_bigint_parts())
 	failures += int(not _test_additive_and_whole())
 	failures += int(not _test_ranges())
 	failures += int(not _test_inheritance_and_fallback())
@@ -77,6 +80,27 @@ func _test_float_multiplier_parts() -> bool:
 	var fallback := {"value": 7.0, "multiplier": true}
 	var part := Transformer.new("part", "int", "float", mappings, fallback)
 	return _report("float multiplier part concatenation", is_equal_approx(float(part.transform(34)), 616.8) and is_equal_approx(float(part.transform(43)), 1686.0))
+
+
+
+func _test_string_whitespace_parts() -> bool:
+	var mappings: Array[Dictionary] = [
+		{"key": "common", "value": 1, "multiplier": false},
+		{"key": "rare", "value": 3, "multiplier": false},
+		{"key": "legendary", "value": 4, "multiplier": false}
+	]
+	var transformer := Transformer.new("part", "String", "int", mappings, {"value": 0, "multiplier": false})
+	return _report("String parts split on spaces, tabs, and newlines", int(transformer.transform("common\\trare\\nlegendary")) == 134)
+
+
+func _test_bigint_parts() -> bool:
+	var mappings: Array[Dictionary] = [
+		{"key": 3, "value": BigInteger.new(6), "multiplier": false},
+		{"key": 4, "value": BigInteger.new(16), "multiplier": false}
+	]
+	var transformer := Transformer.new("part", "BigInt", "BigInt", mappings, {"value": BigInteger.new(0), "multiplier": false})
+	var result: Variant = transformer.transform(BigInteger.new("34"))
+	return _report("BigInt input and output split and concatenate digits", result is Object and result.as_string() == "616")
 
 
 func _test_additive_and_whole() -> bool:
