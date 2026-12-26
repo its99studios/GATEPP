@@ -101,10 +101,9 @@ func _split(value: Variant) -> Array:
 	match input_type:
 		"String":
 			var whitespace := RegEx.new()
-			whitespace.compile("\\s+")
-			for word in whitespace.split(String(value)):
-				if not word.is_empty():
-					parts.append(word)
+			whitespace.compile("\\S+")
+			for word in whitespace.search_all(String(value)):
+				parts.append(word.get_string())
 		"int", "float", "BigInt":
 			var digits := str(value).replace(".", "").replace("-", "").replace("+", "")
 			for index in digits.length():
