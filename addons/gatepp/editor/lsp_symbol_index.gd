@@ -20,6 +20,7 @@ const IncompleteFunctions := preload("res://addons/gatepp/compiler/incomplete_fu
 const ParameterGroups := preload("res://addons/gatepp/compiler/parameter_type_grouping_converter.gd")
 const Functions := preload("res://addons/gatepp/compiler/function_converter.gd")
 const Blocks := preload("res://addons/gatepp/compiler/block_converter.gd")
+const Transformers := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 const GateIndex := preload("res://addons/gate/editor/index.gd")
 const GateLookup := preload("res://addons/gate/editor/lookup.gd")
 const GateAST := preload("res://addons/gate/compiler/ast.gd")
@@ -86,6 +87,12 @@ static func of_document(source_path: String, source_text: String,
 		var parameter_output := String(parameter_result.get("output", source))
 		origins = Builder._remap_line_origins(source, parameter_output, origins)
 		source = parameter_output
+
+	var transformer_result: Dictionary = Transformers.convert(source)
+	if bool(transformer_result.get("success", false)):
+		var transformer_output := String(transformer_result.get("output", source))
+		origins = Builder._remap_line_origins(source, transformer_output, origins)
+		source = transformer_output
 
 	var function_output := Functions.convert(source)
 	origins = Builder._remap_line_origins(source, function_output, origins)
