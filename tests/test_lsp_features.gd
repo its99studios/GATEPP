@@ -74,7 +74,7 @@ func _test_transformer_completion_and_hover() -> bool:
 
 
 func _test_explicit_mode_completion() -> bool:
-	var items := Features.completion("@explicit(", {"line": 0, "character": 9}, Positions.UTF16)
+	var items := Features.completion("@explicit(", {"line": 0, "character": 10}, Positions.UTF16)
 	var labels: Array[String] = []
 	for item in items:
 		labels.append(String(item.get("label", "")))
@@ -82,7 +82,7 @@ func _test_explicit_mode_completion() -> bool:
 
 
 func _test_parameter_grouping_and_function_constant_hover() -> bool:
-	var grouping: Variant = Features.hover("func damage(amount; bonus: int):", {"line": 0, "character": 19}, Positions.UTF16)
+	var grouping: Variant = Features.hover("func damage(amount; bonus: int):", {"line": 0, "character": 18}, Positions.UTF16)
 	var constant: Variant = Features.hover("const PRECISION: float = (", {"line": 0, "character": 6}, Positions.UTF16)
 	var mapping: Variant = Features.hover("calculate_physics(): 0.001", {"line": 0, "character": 8}, Positions.UTF16)
 	return _report(
