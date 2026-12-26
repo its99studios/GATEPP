@@ -18,6 +18,7 @@ func run() -> int:
 	failures += int(not _test_autoload_diagnostics())
 	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
+	failures += int(not _test_transformer_diagnostics())
 	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
@@ -211,6 +212,21 @@ func _test_parameter_grouping_diagnostic() -> bool:
 		and result[0].path == "res://player.gatepp"
 		and int(result[0].line) == 1
 		and String(result[0].code) == "GATEPP_PARAMETER_TYPE_GROUPING"
+	)
+
+
+
+func _test_transformer_diagnostics() -> bool:
+	var missing := Diagnostics.of_text("transformer part int rating -> int:\n\t3 -> 2", "res://player.gatepp")
+	var overlap := Diagnostics.of_text("transformer whole float rating -> int:\n\t1.0-3.0 -> 2\n\t3.0-4.0 -> 3\n\telse -> 0", "res://player.gatepp")
+	return _report(
+		"reports missing Transformer fallbacks and overlapping ranges",
+		missing.size() == 1
+		and String(missing[0].get("code", "")) == "GATEPP_TRANSFORMER"
+		and String(missing[0].get("message", "")).contains("else fallback")
+		and overlap.size() == 1
+		and String(overlap[0].get("code", "")) == "GATEPP_TRANSFORMER"
+		and String(overlap[0].get("message", "")).contains("overlap")
 	)
 
 
