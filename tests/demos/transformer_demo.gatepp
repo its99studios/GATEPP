@@ -1,0 +1,140 @@
+extends Control
+
+transformer part String rarity -> int:
+	"common" -> 1
+	"uncommon" -> 2
+	"rare" -> 3
+	"legendary" -> 4
+	else -> 0
+
+transformer part int multiplier -> float:
+	3 -> 2x
+	4 -> 4.2x
+	else -> 7x
+
+transformer additive int digit_sum -> int:
+	1 -> 10
+	2 -> 20
+	3 -> 30
+	4 -> 40
+	else -> 0
+
+transformer whole int whole_model -> int:
+	34 -> 238
+	43 -> 301
+	else -> 7
+
+transformer part int base_digits -> int:
+	3 -> 2
+	else -> 7
+
+transformer part int inherited_digits -> int:
+	super.base_digits
+	5 -> 9
+	else -> 4
+
+transformer part BigInt bigint_digits -> BigInt:
+	3 -> BigInt.new(6)
+	4 -> BigInt.new(16)
+	else -> BigInt.new(0)
+
+@onready var _example_select: OptionButton = $MarginContainer/Content/ExampleSelect
+@onready var _input: LineEdit = $MarginContainer/Content/InputRow/Input
+@onready var _run_button: Button = $MarginContainer/Content/InputRow/RunButton
+@onready var _map_button: Button = $MarginContainer/Content/MapButton
+@onready var _result: Label = $MarginContainer/Content/Result
+@onready var _description: Label = $MarginContainer/Content/Description
+@onready var _status: Label = $MarginContainer/Content/Status
+
+var _common_mapping_changed := false
+
+
+func _ready() -> void:
+	_example_select.add_item("String → int · Part")
+	_example_select.add_item("int → float · Part + multiplier")
+	_example_select.add_item("int → int · Additive")
+	_example_select.add_item("int → int · Whole")
+	_example_select.add_item("int → int · Inheritance")
+	_example_select.add_item("BigInt → BigInt · Part")
+	_example_select.item_selected.connect(_on_example_selected)
+	_run_button.pressed.connect(_on_run_pressed)
+	_map_button.pressed.connect(_on_map_pressed)
+	_on_example_selected(0)
+
+
+func _on_example_selected(index: int) -> void:
+	match index:
+		0:
+			_input.text = "common rare"
+			_description.text = "Splits a String into words, maps each word, then concatenates the outputs. Expected: 13"
+			_map_button.visible = true
+		1:
+			_input.text = "34"
+			_description.text = "Splits an integer into digits. Multiplier mappings are applied to each digit. Expected: 616.8"
+			_map_button.visible = false
+		2:
+			_input.text = "123"
+			_description.text = "Maps each digit and adds the mapped values. Expected: 60"
+			_map_button.visible = false
+		3:
+			_input.text = "34"
+			_description.text = "Maps the entire input once without splitting. Expected: 238"
+			_map_button.visible = false
+		4:
+			_input.text = "35"
+			_description.text = "Inherits the 3 → 2 mapping from base_digits and adds its own 5 → 9 mapping. Expected: 29"
+			_map_button.visible = false
+		5:
+			_input.text = "34"
+			_description.text = "Splits a BigInt into digits and concatenates BigInt mapping results. Expected: 616"
+			_map_button.visible = false
+	_status.text = "Ready."
+	_result.text = "Result: —"
+
+
+func _on_run_pressed() -> void:
+	var raw := _input.text.strip_edges()
+	if raw.is_empty():
+		_status.text = "Enter a value first."
+		return
+
+	var value: Variant
+	match _example_select.selected:
+		0:
+			value = rarity.transform(raw)
+		1:
+			if not raw.is_valid_float():
+				_status.text = "Enter a valid number."
+				return
+			value = multiplier.transform(float(raw))
+		2:
+			if not raw.is_valid_int():
+				_status.text = "Enter a valid integer."
+				return
+			value = digit_sum.transform(int(raw))
+		3:
+			if not raw.is_valid_int():
+				_status.text = "Enter a valid integer."
+				return
+			value = whole_model.transform(int(raw))
+		4:
+			if not raw.is_valid_int():
+				_status.text = "Enter a valid integer."
+				return
+			value = inherited_digits.transform(int(raw))
+		5:
+			if not raw.is_valid_int():
+				_status.text = "Enter a valid integer."
+				return
+			var big_value: Variant = BigInt.from_string(raw)
+			var big_result: Variant = bigint_digits.transform(big_value)
+			value = big_result.as_string()
+	_result.text = "Result: %s" % str(value)
+	_status.text = "Transformed successfully."
+
+
+func _on_map_pressed() -> void:
+	_common_mapping_changed = not _common_mapping_changed
+	rarity.set_map("common", 5 if _common_mapping_changed else 1)
+	_map_button.text = "Restore common → 1" if _common_mapping_changed else "Change common → 5"
+	_status.text = "Runtime mapping updated with set_map(). Run the String example again."
