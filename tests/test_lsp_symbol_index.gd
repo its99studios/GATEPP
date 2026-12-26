@@ -11,6 +11,7 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_indexes_gdscript_declarations())
 	failures += int(not _test_indexes_gatepp_function_syntax())
+	failures += int(not _test_indexes_transformer_declarations())
 	failures += int(not _test_preserves_nested_symbols())
 	failures += int(not _test_reports_symbol_visibility())
 	failures += int(not _test_uses_unsaved_source())
@@ -95,6 +96,19 @@ func _test_indexes_gatepp_function_syntax() -> bool:
 		"indexes return-type-first, tick, and brace-style functions using their written names",
 		has_heal and has_update and has_greet,
 		"heal=%s, update=%s, greet=%s" % [has_heal, has_update, has_greet]
+	)
+
+
+
+func _test_indexes_transformer_declarations() -> bool:
+	var source := "transformer part String rarity -> int:\n\t\"common\" -> 1\n\telse -> 0\n"
+	var result := SymbolIndex.of_document("res://tests/transformer_symbols.gatepp", source)
+	if not bool(result.get("success", false)):
+		return _report("indexes Transformer declarations", false, String(result.get("error", "")))
+	var symbol := _find(result.get("symbols", []), "rarity", 8)
+	return _report(
+		"indexes Transformer declarations as named outline symbols",
+		not symbol.is_empty() and String(symbol.get("detail", "")) == "Transformer"
 	)
 
 
