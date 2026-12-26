@@ -88,6 +88,8 @@ func _find_exact_index(key: Variant) -> int:
 		var candidate: Variant = _maps[index].get("key")
 		if typeof(candidate) == typeof(key) and candidate == key:
 			return index
+		if (candidate is int or candidate is float) and (key is int or key is float) and float(candidate) == float(key):
+			return index
 		if str(candidate) == str(key):
 			return index
 	return -1
