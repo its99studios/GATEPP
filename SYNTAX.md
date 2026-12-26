@@ -267,7 +267,7 @@ extends Node
 var score: int = 0
 ```
 
-This registers the `GameManager` class as an autoload in the project. An autoload declaration requires a `class_name`.
+This creates an autoload entry for `GameManager` in the project settings. It does not force-enable the entry: a newly registered autoload remains disabled unless `@autoload_force` is also used. If the entry already exists for the same script, its current enabled or disabled state is preserved. An autoload declaration requires a `class_name`.
 
 Use `@autoload_force` alongside `@autoload` to force-enable the registered autoload:
 
@@ -278,7 +278,7 @@ class_name GameManager
 extends Node
 ```
 
-`@autoload_force` does not create or register an autoload by itself. It only force-enables an autoload; use both annotations when the autoload must be created and force-enabled.
+`@autoload_force` does not create or register an autoload by itself. It force-enables the entry created by `@autoload`, including an entry that was previously disabled. Use both annotations when the autoload must be created and force-enabled.
 
 ### Custom Tick Cycles
 
