@@ -39,9 +39,9 @@ func _test_construction_and_components() -> bool:
 func _test_component_mutation() -> bool:
 	var floating := VectorNScript.new(5, [1, 2, 3, 4, 5])
 	var integer := VectorNiScript.new(5, [1, 2, 3, 4, 5])
-	floating[4] = 9.5
+	floating.set_component(4, 9.5)
 	floating.x = 7.25
-	integer[4] = 9.8
+	integer.set_component(4, 9.8)
 	integer.w = 8.9
 	return _report(
 		"mutates indexed and named components with correct coercion",
