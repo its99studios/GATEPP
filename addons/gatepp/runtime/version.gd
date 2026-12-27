@@ -117,6 +117,7 @@ func bump(component: String = "") -> bool:
 		return false
 	var previous_values := _values.duplicate(true)
 	if not _bump_at(index):
+		_values = previous_values
 		return false
 	var breaking_changed := false
 	for definition in _components:
