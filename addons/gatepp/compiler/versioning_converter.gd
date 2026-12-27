@@ -9,6 +9,7 @@ static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output := PackedStringArray()
 	var known_systems: Dictionary = {"IntVer": false, "SemVer": false, "DropVer": false}
+	var known_components: Dictionary = {"V": true, "M": true, "m": true, "p": true, "y": true, "d": true}
 	var index := 0
 	while index < lines.size():
 		var header := _parse_header(String(lines[index]))
@@ -48,9 +49,11 @@ static func convert(source: String) -> Dictionary:
 		var generated := _generate_class(String(header.name), header.components, parsed)
 		output.append(generated)
 		known_systems[String(header.name)] = not String(parsed.callbacks.change).is_empty() or not String(parsed.callbacks.breaking_change).is_empty()
+		for component in header.components:
+			known_components[String(component)] = true
 		if bool(header.c_block):
 			index += 1
-	return {"success": true, "output": _rewrite_constructors("\n".join(output), known_systems)}
+	return {"success": true, "output": _rewrite_constructors("\n".join(output), known_systems, known_components)}
 
 
 static func _parse_header(line: String) -> Dictionary:
@@ -295,7 +298,7 @@ static func _indent(line: String) -> int:
 
 
 
-static func _rewrite_constructors(source: String, known_systems: Dictionary) -> String:
+static func _rewrite_constructors(source: String, known_systems: Dictionary, known_components: Dictionary) -> String:
 	var output := source
 	var masked := _mask_non_code(source)
 	var constructor_regex := RegEx.new()
@@ -333,8 +336,24 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
 	for replacement in replacements:
 		output = output.substr(0, int(replacement.start)) + String(replacement.text) + output.substr(int(replacement.end))
-	return output
+	return _rewrite_component_arguments(output, known_components)
 
+
+static func _rewrite_component_arguments(source: String, known_components: Dictionary) -> String:
+	var output := source
+	var masked := _mask_non_code(source)
+	var expression := RegEx.new()
+	expression.compile("(\\\\.(?:bump|get_component|set_component|has_component)\\\\s*\\\\(\\\\s*)([A-Za-z_][A-Za-z0-9_]*)(\\\\s*(?:,|\\\\)))")
+	var replacements: Array[Dictionary] = []
+	for match in expression.search_all(masked):
+		var component := match.get_string(2)
+		if not known_components.has(component):
+			continue
+		replacements.append({"start": match.get_start(2), "end": match.get_end(2), "text": JSON.stringify(component)})
+	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
+	for replacement in replacements:
+		output = output.substr(0, int(replacement.start)) + String(replacement.text) + output.substr(int(replacement.end))
+	return output
 
 
 static func _mask_non_code(source: String) -> String:
