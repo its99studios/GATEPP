@@ -1,7 +1,7 @@
 @tool
 extends Node
 
-## Retrieves native Godot documentation through the editor's own GDScript LSP.
+## Uses Godot's GDScript LSP for generated-script diagnostics and native documentation.
 
 const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
 const GeneratedDiagnostics := preload("res://addons/gatepp/compiler/generated_diagnostics.gd")
@@ -80,6 +80,8 @@ var _pending_requests: Dictionary = {}
 var _requested_classes: Dictionary = {}
 var _native_class_parents: Dictionary = {}
 var _loaded_class_count := 0
+var _native_capabilities: Dictionary = {}
+var _native_classes_queued := false
 var _generated_script_paths := PackedStringArray()
 var _open_generated_documents: Dictionary = {}
 var _reported_generated_diagnostics: Dictionary = {}
@@ -117,6 +119,11 @@ func _process(delta: float) -> void:
 
 	_read()
 	if _initialized:
+		if not _native_classes_queued and not _native_capabilities.is_empty() \
+		and lsp_server != null and is_instance_valid(lsp_server) \
+		and bool(lsp_server.call("is_listening")):
+			_queue_native_classes(_native_capabilities)
+			_native_classes_queued = true
 		_sync_generated_documents()
 	if _reader.fault != "":
 		_disconnect()
@@ -127,12 +134,12 @@ func _process(delta: float) -> void:
 func _connect() -> void:
 	var port := int(ProjectSettings.get_setting("gatepp/lsp/gdscript_port", DEFAULT_PORT))
 	if port < 1 or port > 65535:
-		push_warning("[GATE++] Native documentation bridge has an invalid GDScript LSP port: %d." % port)
+		push_warning("[GATE++] GDScript LSP bridge has an invalid port: %d." % port)
 		return
 	_peer = StreamPeerTCP.new()
 	var error := _peer.connect_to_host(HOST, port)
 	if error != OK:
-		push_warning("[GATE++] Could not connect to the GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
+		push_warning("[GATE++] Could not connect to God's GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
 		_peer = null
 		return
 	_peer.set_no_delay(true)
@@ -192,8 +199,11 @@ func _handle_message(message: Dictionary) -> void:
 				if native_classes is Array:
 					class_count = native_classes.size()
 			print("[GATE++] Received Godot native documentation capabilities (%d classes)." % class_count)
+			if params is Dictionary:
+				_native_capabilities = params.duplicate(true)
 			if lsp_server != null and is_instance_valid(lsp_server) and bool(lsp_server.call("is_listening")):
-				_queue_native_classes(params)
+				_queue_native_classes(_native_capabilities)
+				_native_classes_queued = true
 		return
 
 	if not message.has("id"):
@@ -437,6 +447,8 @@ func _disconnect() -> void:
 	_requested_classes.clear()
 	_native_class_parents.clear()
 	_loaded_class_count = 0
+	_native_capabilities.clear()
+	_native_classes_queued = false
 	_open_generated_documents.clear()
 	_reported_generated_diagnostics.clear()
 	_retry_elapsed = 0.0
