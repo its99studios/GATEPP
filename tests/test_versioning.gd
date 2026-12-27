@@ -242,9 +242,10 @@ func _test_rollover_and_no_reset() -> bool:
 	var rollover_definitions: Array = [
 		VersionComponent.new("M", [0, 1]),
 		VersionComponent.new("m", [0, 1]),
-		VersionComponent.new("p")
+		VersionComponent.new("p"),
+		VersionComponent.new("b2", [], false, true)
 	]
-	var rollover: Variant = Version.new(rollover_definitions, "M.m.p", [], "0.1.0", "RolloverTest")
+	var rollover: Variant = Version.new(rollover_definitions, "M.m.p.b2", [], "0.1.0.4", "RolloverTest")
 	var carried := rollover.bump("m")
 	var first_component: Variant = Version.new(
 		[VersionComponent.new("M", [0, 1])],
@@ -264,7 +265,7 @@ func _test_rollover_and_no_reset() -> bool:
 	var reset := reset_version.bump("M")
 	return _report(
 		"integer rollover carries left, first-component overflow fails, and no_reset preserves values",
-		carried and str(rollover) == "1.0.0"
+		carried and str(rollover) == "1.0.0.4"
 		and not first_overflow and str(first_component) == "1"
 		and reset and str(reset_version) == "2.0.0.4"
 	)
