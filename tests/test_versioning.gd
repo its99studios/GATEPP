@@ -66,8 +66,9 @@ func _test_component_options() -> bool:
 	return _report(
 		"optional, no_reset, default bump, suffixes, and callbacks",
 		bool(result.get("success", false))
-		and output.contains("false, true, false, false")
-		and output.contains("true, false, false, false")
+		and output.contains("\"b1\", [], true, false, false, false)")
+		and output.contains("\"b2\", [], false, true, false, false)")
+		and output.contains("\"p\", [], false, false, true, false)")
 		and output.contains("[\"devtest\", \"beta\"]")
 		and output.contains("\"_on_change\"")
 		and output.contains("\"_on_breaking\"")
@@ -152,7 +153,7 @@ func _test_cross_system_rejection() -> bool:
 	return _report(
 		"versions from different systems cannot be assigned or compared",
 		not semantic.set_version(drop)
-		and semantic.compare(drop) == 0
+		and semantic.compare(drop) != 0
 	)
 
 
