@@ -42,7 +42,7 @@ func _test_compound_assignments() -> bool:
 func _test_ignores_unrelated_indexing() -> bool:
 	var source := "var values := [1, 2, 3]\nvar vector := ni(1, 2, 3)\nvar item = values[0]\nvar text = \"vector[1]\" # vector[2]"
 	var expected := "var values := [1, 2, 3]\nvar vector := VectorNi.new(3, [1, 2, 3])\nvar item = values[0]\nvar text = \"vector[1]\" # vector[2]"
-	return _report("leaves arrays, strings, and comments untouched", Converter.convert(source) == expected)
+	return _report("leaves arrays, strings, and comments untouched", _convert_pipeline(source) == expected)
 
 
 func _report(description: String, passed: bool) -> bool:
