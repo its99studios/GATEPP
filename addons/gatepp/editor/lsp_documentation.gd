@@ -375,14 +375,6 @@ Returns a normalized floating-point VectorN with the same dimension.
 
 Returns the distance between two vectors with matching dimensions.
 """,
-	"get_component": """### get_component(index)
-
-Returns a component by its zero-based index.
-""",
-	"set_component": """### set_component(index, value)
-
-Changes a component by its zero-based index. VectorNi converts numeric values to integers.
-""",
 	"to_vector_n": """### to_vector_n()
 
 Explicitly converts the vector to a floating-point VectorN.
