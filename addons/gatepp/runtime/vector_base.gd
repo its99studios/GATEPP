@@ -290,7 +290,7 @@ func _binary_operation(other: Variant, operation: String) -> Variant:
 	if other_vector != null:
 		if not _validate_other(other_vector):
 			return null
-		var result_is_float := not _is_integer_vector() or not other_vector._is_integer_vector()
+		var result_is_float: bool = not _is_integer_vector() or not other_vector._is_integer_vector()
 		var values: Array = []
 		values.resize(_dimension)
 		for index in range(_dimension):
