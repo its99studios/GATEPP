@@ -275,11 +275,12 @@ func _parse_version(text: String) -> Dictionary:
 		var marker := "-" + accepted
 		if accepted.ends_with("X"):
 			var prefix := "-" + accepted.trim_suffix("X")
-			if raw.begins_with(prefix):
-				var number_text := raw.substr(prefix.length())
+			var suffix_position := raw.rfind(prefix)
+			if suffix_position >= 0:
+				var number_text := raw.substr(suffix_position + prefix.length())
 				if number_text.is_valid_int() and number_text.to_int() >= 0:
 					suffix = accepted.trim_suffix("X") + number_text
-					raw = raw.substr(0, prefix.length() - 1)
+					raw = raw.substr(0, suffix_position)
 					break
 		elif raw.ends_with(marker):
 			suffix = accepted
