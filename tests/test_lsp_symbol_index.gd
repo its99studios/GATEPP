@@ -119,7 +119,7 @@ func _test_indexes_transformer_declarations() -> bool:
 
 
 func _test_indexes_versioning_declarations() -> bool:
-	var source := "versioning PhaseVer(P, M, m, p):\\n\\tformat = PM.m.p\\n\\tP.limit(a, b).then_remove()\\n\\tp.is_bump()"
+	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b).then_remove()\n\tp.is_bump()"
 	var result := SymbolIndex.of_document("res://tests/versioning_symbols.gatepp", source)
 	if not bool(result.get("success", false)):
 		return _report("indexes versioning declarations", false, String(result.get("error", "")))
