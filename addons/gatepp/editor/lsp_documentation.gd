@@ -9,6 +9,34 @@ const TOPICS := {
 
 Advances the configured default component, or the explicitly named component. Lower components reset according to their `no_reset()` rules; reaching a component limit rolls over to the component on its left.
 """,
+	"has_component": """### has_component(component)
+
+Returns whether the named component is currently present. This is useful for optional components, which may be omitted from a formatted version.
+""",
+	"get_suffix": """### get_suffix()
+
+Returns the accepted suffix attached to this version, or an empty string when no suffix is present.
+""",
+	"is_valid": """### is_valid()
+
+Returns whether this version instance was initialized with a valid version value.
+""",
+	"compare": """### compare(other)
+
+Compares this version with another instance of the same versioning system. Returns a negative value, zero, or a positive value when this version is respectively lower, equal, or higher. Comparing different systems is rejected.
+""",
+	"is_greater_than": """### is_greater_than(other)
+
+Returns whether this version is greater than another instance of the same versioning system.
+""",
+	"is_less_than": """### is_less_than(other)
+
+Returns whether this version is less than another instance of the same versioning system.
+""",
+	"is_equal_to": """### is_equal_to(other)
+
+Returns whether this version is equal to another instance of the same versioning system.
+""",
 	"set_component": """### set_component(component, value)
 
 Changes one version component after validating its type and configured limits. Use the component identifier (for example, `p`) or its string name. Direct property assignment is not supported.
