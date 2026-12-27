@@ -59,10 +59,6 @@ func _get(property: StringName) -> Variant:
 	return _values.get(key) if _values.has(key) else null
 
 
-func _set(property: StringName, _value: Variant) -> bool:
-	return _definition(String(property)) != null
-
-
 func get_component(component: String) -> Variant:
 	return _values.get(component)
 
