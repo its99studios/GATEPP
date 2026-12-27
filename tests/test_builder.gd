@@ -135,7 +135,7 @@ func _test_versioning_build() -> bool:
 	return _report(
 		"custom and built-in version systems are integrated into the build pipeline",
 		error == OK
-		and output.contains("class PhaseVer extends "res://addons/gatepp/runtime/version.gd":")
+		and output.contains("class PhaseVer extends \"res://addons/gatepp/runtime/version.gd\":")
 		and output.contains("PhaseVer.new(\"a1.5.0\")")
 		and output.contains("SemVer.new(\"3.0.0\")")
 		and output.contains("SemVer.new(\"3.1.0\")")
