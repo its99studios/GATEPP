@@ -242,7 +242,8 @@ static func _parse_value(value: String) -> Variant:
 	if clean == ".":
 		return null
 	if (clean.begins_with('"') and clean.ends_with('"')) or (clean.begins_with("'") and clean.ends_with("'")):
-		return clean.substr(1, clean.length() - 2)
+		var quoted_value := clean.substr(1, clean.length() - 2)
+		return null if quoted_value == "." else quoted_value
 	if clean.is_valid_identifier():
 		return clean
 	return null
