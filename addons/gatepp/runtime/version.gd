@@ -88,7 +88,7 @@ func set_version(value: Variant) -> bool:
 	var next_values: Dictionary = {}
 	var next_suffix := ""
 	if value is GATEPPVersion:
-		if value._system_id != _system_id:
+		if not value._valid or value._system_id != _system_id:
 			return false
 		next_values = value._values.duplicate(true)
 		next_suffix = value._suffix
