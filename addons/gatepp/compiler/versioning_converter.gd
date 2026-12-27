@@ -235,7 +235,7 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	result += "\t\t\t_SCHEMA = [%s]\n" % ", ".join(component_expressions)
 	result += "\t\treturn _SCHEMA\n"
 	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
-	result += "\t\tsuper(_get_schema(), %s, %s, value, %s)\n" % [
+	result += "\t\t_initialize_version(_get_schema(), %s, %s, value, %s)\n" % [
 		JSON.stringify(String(parsed.format)),
 		var_to_str(parsed.suffixes),
 		JSON.stringify(name)
