@@ -13,6 +13,7 @@ func run() -> int:
 	failures += int(not _test_type_inference())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_preserves_declarations_and_methods())
+	failures += int(not _test_static_dimension_validation())
 	if failures == 0:
 		print("GATE++ VectorN constructor conversion: all tests passed.")
 		return 0
@@ -47,6 +48,18 @@ func _test_ignores_strings_and_comments() -> bool:
 func _test_preserves_declarations_and_methods() -> bool:
 	var source := "func n(value: int):\n\treturn value\nvar result = object.n(1)"
 	return _report("preserves function declarations and member calls", Converter.convert(source) == source)
+
+
+func _test_static_dimension_validation() -> bool:
+	var valid := Converter.validate("VectorN(3: 1, 2, 3)")
+	var invalid := Converter.validate("VectorNi(4: 1, 2, 3)")
+	return _report(
+		"rejects statically known constructor dimension mismatches",
+		bool(valid.get("success", false))
+		and not bool(invalid.get("success", true))
+		and int(invalid.get("line", 0)) == 1
+		and String(invalid.get("message", "")).contains("4")
+	)
 
 
 func _report(description: String, passed: bool) -> bool:
