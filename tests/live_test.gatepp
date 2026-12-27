@@ -71,10 +71,10 @@ func void brace_style_function() { # EXPECT SYMBOL: brace_style_function
 # Tick functions
 # ---------------------------------------------------------------------------
 
-tick void update_movement(delta: float): # EXPECT SYMBOL: update_movement
+tick void update_movement(_delta: float): # EXPECT SYMBOL: update_movement
     pass
 
-tick void update_combat(delta: float): # EXPECT SYMBOL: update_combat
+tick void update_combat(_delta: float): # EXPECT SYMBOL: update_combat
     pass
 
 
@@ -136,6 +136,14 @@ func calculate_physics() -> float: # EXPECT SYMBOL: calculate_physics
 # ---------------------------------------------------------------------------
 # Lifecycle / signal method
 # ---------------------------------------------------------------------------
+
+func _exercise_outline_members() -> void:
+    health_changed.emit(health, MAX_HEALTH)
+    if _private_target != null:
+        _private_target.queue_redraw()
+    if _state == State.IDLE:
+        score += 1
+
 
 func die() -> void: # EXPECT SYMBOL: die
     died.emit()
