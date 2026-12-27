@@ -154,11 +154,21 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 		definitions[component] = definition
 	if not seen_format or format.is_empty():
 		return {"success": false, "line": maxi(1, body.size()), "message": "A versioning system must declare a format."}
+	var format_cursor := 0
 	for component in components:
-		if not format.contains(component):
-			return {"success": false, "line": 1, "message": "Every version component must appear in format."}
+		var position := format.find(component, format_cursor)
+		if position < 0:
+			return {"success": false, "line": 1, "message": "Every version component must appear once in declaration order in format."}
+		if format.find(component, position + component.length()) >= 0:
+			return {"success": false, "line": 1, "message": "A version component may only appear once in format."}
+		format_cursor = position + component.length()
+	var bump_components := 0
 	for component in definitions:
+		if bool(definitions[component].is_bump):
+			bump_components += 1
 		var values: Array = definitions[component].limits
+		if bool(definitions[component].then_remove) and (values.is_empty() or not values[0] is String):
+			return {"success": false, "line": 1, "message": "then_remove() can only be used with string component limits."}
 		if not values.is_empty() and values[0] is String:
 			for value in values:
 				if not value is String:
@@ -167,6 +177,8 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 			for value in values:
 				if not value is int:
 					return {"success": false, "line": 1, "message": "A component limit cannot mix strings and integers."}
+	if bump_components > 1:
+		return {"success": false, "line": 1, "message": "Only one version component can be marked as the default bump."}
 	var schema: Array[Dictionary] = []
 	for component in components:
 		var definition: Dictionary = definitions.get(component, {})
