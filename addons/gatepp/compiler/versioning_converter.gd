@@ -222,9 +222,13 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 		)
 	var callbacks: Dictionary = parsed.callbacks
 	var result := "class %s extends GATEPPVersion:\n" % name
+	result += "\tstatic var _SCHEMA: Array = []\n"
+	result += "\tstatic func _get_schema() -> Array:\n"
+	result += "\t\tif _SCHEMA.is_empty():\n"
+	result += "\t\t\t_SCHEMA = [%s]\n" % ", ".join(component_expressions)
+	result += "\t\treturn _SCHEMA\n"
 	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
-	result += "\t\tsuper([%s], %s, %s, value, %s)\n" % [
-		", ".join(component_expressions),
+	result += "\t\tsuper(_get_schema(), %s, %s, value, %s)\n" % [
 		JSON.stringify(String(parsed.format)),
 		var_to_str(parsed.suffixes),
 		JSON.stringify(name)
@@ -234,7 +238,6 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 		JSON.stringify(String(callbacks.breaking_change))
 	]
 	return result
-
 
 static func _split_arguments(value: String) -> Array[String]:
 	var result: Array[String] = []
