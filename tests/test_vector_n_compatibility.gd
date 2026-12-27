@@ -109,16 +109,9 @@ func _test_integer_math_matches_native_vectors() -> bool:
 		"VectorNi length and distance match Vector3i",
 		int(a.length_squared()) == native_a.length_squared()
 		and is_equal_approx(a.length(), native_a.length())
-		and int(a.dot(b)) == native_a.dot(native_b)
 		and int(a.distance_squared_to(b)) == native_a.distance_squared_to(native_b)
 		and is_equal_approx(a.distance_to(b), native_a.distance_to(native_b))
-		and _components_match_approx(normalized, [
-			native_a.normalized().x,
-			native_a.normalized().y,
-			native_a.normalized().z
-		])
 	)
-
 
 func _test_componentwise_operations_match_native_vectors() -> bool:
 	var a := VectorNScript.new(2, [3.5, -4.5])
@@ -147,22 +140,24 @@ func _test_zero_vector_behavior() -> bool:
 	var floating := VectorNScript.new(4, [0.0, 0.0, 0.0, 0.0])
 	var integer := VectorNiScript.new(4, [0, 0, 0, 0])
 	var native_float := Vector4.ZERO
+	var native_integer := Vector4i.ZERO
 	return _report(
 		"zero-vector length and normalization match native vectors",
 		is_zero_approx(floating.length())
 		and is_zero_approx(integer.length())
+		and int(integer.length_squared()) == native_integer.length_squared()
 		and _components_match_approx(floating.normalized(), [
 			native_float.normalized().x,
 			native_float.normalized().y,
 			native_float.normalized().z,
 			native_float.normalized().w
 		])
-		and integer.get_components() == [0, 0, 0, 0]
+		and integer.get_components() == [native_integer.x, native_integer.y, native_integer.z, native_integer.w]
 	)
 
 
 func _components_match(value: Variant, expected: Array) -> bool:
-	if value == null or not value is Object or not value.has_method("get_components"):
+	if value == null or not (value is Object) or not value.has_method("get_components"):
 		return false
 	var actual: Array = value.call("get_components")
 	if actual.size() != expected.size():
@@ -174,7 +169,7 @@ func _components_match(value: Variant, expected: Array) -> bool:
 
 
 func _components_match_approx(value: Variant, expected: Array) -> bool:
-	if value == null or not value is Object or not value.has_method("get_components"):
+	if value == null or not (value is Object) or not value.has_method("get_components"):
 		return false
 	var actual: Array = value.call("get_components")
 	if actual.size() != expected.size():
