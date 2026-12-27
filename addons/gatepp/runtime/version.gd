@@ -234,45 +234,51 @@ func _parse_version(text: String) -> Dictionary:
 			break
 	if raw.is_empty() or raw.begins_with("-"):
 		return {"success": false}
-	var parsed_values: Dictionary = {}
-	var cursor := 0
-	for index in range(_components.size()):
-		var definition := _components[index]
-		var value: Variant
-		if cursor < raw.length() and raw[cursor] == ".":
-			if definition.optional:
-				cursor += 1
-				continue
-			return {"success": false}
-		if definition.limits.size() > 0 and definition.limits[0] is String:
-			var matched := ""
-			for candidate in definition.limits:
-				var candidate_text := String(candidate)
-				if raw.substr(cursor, candidate_text.length()) == candidate_text and candidate_text.length() > matched.length():
-					matched = candidate_text
-			if matched.is_empty():
-				if definition.optional:
-					continue
-				return {"success": false}
-			value = matched
-			cursor += matched.length()
+	var parsed := _parse_components(0, 0, raw, {})
+	if not bool(parsed.get("success", false)):
+		return {"success": false}
+	return {"success": true, "values": parsed.values, "suffix": suffix}
+
+
+func _parse_components(index: int, cursor: int, raw: String, values: Dictionary) -> Dictionary:
+	if index >= _components.size():
+		return {"success": cursor == raw.length(), "values": values}
+	var definition := _components[index]
+	var separator := _separator_after(definition.name)
+	var candidates: Array = []
+	if not definition.limits.is_empty() and definition.limits[0] is String:
+		for allowed in definition.limits:
+			var candidate := String(allowed)
+			if raw.substr(cursor, candidate.length()) == candidate:
+				candidates.append({"value": candidate, "end": cursor + candidate.length()})
+	else:
+		var candidate_end := raw.length()
+		if not separator.is_empty():
+			var separator_position := raw.find(separator, cursor)
+			if separator_position >= 0:
+				candidate_end = separator_position
 		else:
-			var start := cursor
-			while cursor < raw.length() and raw[cursor] in ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] and raw[cursor] != ".":
-				cursor += 1
-			if cursor == start:
-				if definition.optional:
-					continue
-				return {"success": false}
-			value = raw.substr(start, cursor - start).to_int()
+			while candidate_end > cursor and raw[candidate_end - 1] in ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]:
+				candidate_end -= 1
+			candidate_end = raw.length() if candidate_end == cursor else candidate_end
+		var numeric_text := raw.substr(cursor, candidate_end - cursor)
+		if numeric_text.is_valid_int():
+			candidates.append({"value": numeric_text.to_int(), "end": candidate_end})
+	for candidate in candidates:
+		var value: Variant = candidate.value
 		if not definition.validate(value):
-			return {"success": false}
-		parsed_values[definition.name] = value
-		if index < _components.size() - 1:
-			var next_separator := _separator_after(definition.name)
-			if not next_separator.is_empty() and raw.substr(cursor, next_separator.length()) == next_separator:
-				cursor += next_separator.length()
-	return {"success": cursor == raw.length(), "values": parsed_values, "suffix": suffix}
+			continue
+		var next_cursor := int(candidate.end)
+		if not separator.is_empty() and raw.substr(next_cursor, separator.length()) == separator:
+			next_cursor += separator.length()
+		var next_values := values.duplicate(true)
+		next_values[definition.name] = value
+		var attempt := _parse_components(index + 1, next_cursor, raw, next_values)
+		if bool(attempt.get("success", false)):
+			return attempt
+	if definition.optional:
+		return _parse_components(index + 1, cursor, raw, values)
+	return {"success": false}
 
 
 func _separator_after(component: String) -> String:
