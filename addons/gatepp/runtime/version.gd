@@ -28,8 +28,24 @@ func _init(
 	initial_value: Variant = null,
 	system_id: String = ""
 ) -> void:
-	_system_id = system_id + "|" + (get_script().resource_path if get_script() != null else "")
+	_initialize_version(components, format_string, accepted_suffixes, initial_value, system_id)
+
+
+## Reinitializes the shared runtime after a generated subclass's default base initialization.
+func _initialize_version(
+	components: Array,
+	format_string: String,
+	accepted_suffixes: Array,
+	initial_value: Variant,
+	system_id: String
+) -> void:
+	_components.clear()
 	_format = format_string
+	_suffixes.clear()
+	_values.clear()
+	_suffix = ""
+	_valid = true
+	_system_id = system_id + "|" + (get_script().resource_path if get_script() != null else "")
 	for definition in components:
 		if definition is VersionComponentScript:
 			_components.append(definition)
