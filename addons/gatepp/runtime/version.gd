@@ -13,6 +13,7 @@ var _suffixes: Array[String] = []
 var _values: Dictionary = {}
 var _suffix := ""
 var _system_id := ""
+var _valid := true
 var _owner: Object
 var _change_callback := ""
 var _breaking_callback := ""
@@ -39,12 +40,18 @@ func _init(
 		if bool(parsed.get("success", false)):
 			_values = parsed.values
 			_suffix = String(parsed.get("suffix", ""))
+		else:
+			_valid = false
 
 
 func configure_callbacks(owner: Object, change_method: String = "", breaking_method: String = "") -> void:
 	_owner = owner
 	_change_callback = change_method
 	_breaking_callback = breaking_method
+
+
+func is_valid() -> bool:
+	return _valid
 
 
 func get_component(component: String) -> Variant:
@@ -60,6 +67,8 @@ func get_suffix() -> String:
 
 
 func set_component(component: String, value: Variant) -> bool:
+	if not _valid:
+		return false
 	var definition := _definition(component)
 	if definition == null or not definition.validate(value):
 		return false
@@ -94,11 +103,14 @@ func set_version(value: Variant) -> bool:
 			breaking_changed = true
 	_values = next_values
 	_suffix = next_suffix
+	_valid = true
 	_emit_change(breaking_changed)
 	return true
 
 
 func bump(component: String = "") -> bool:
+	if not _valid:
+		return false
 	var index := _component_index(component)
 	if index < 0:
 		index = _default_bump_index()
