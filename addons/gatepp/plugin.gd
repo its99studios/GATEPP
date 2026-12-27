@@ -50,6 +50,7 @@ func _enter_tree() -> void:
 	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
 	_ensure_lsp_server()
+	_ensure_generated_diagnostics_bridge()
 	Registry.set_active(true)
 	_source_editor_integration = SourceEditorIntegration.new()
 	_source_editor_integration.attach()
@@ -254,8 +255,16 @@ func _create_lsp_server() -> void:
 		return
 	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
+	if _native_documentation_bridge != null:
+		_native_documentation_bridge.set("lsp_server", _lsp_server)
+
+
+func _ensure_generated_diagnostics_bridge() -> void:
+	if _native_documentation_bridge != null:
+		return
 	_native_documentation_bridge = NativeDocumentationBridge.new()
-	_native_documentation_bridge.set("lsp_server", _lsp_server)
+	if _lsp_server != null:
+		_native_documentation_bridge.set("lsp_server", _lsp_server)
 	add_child(_native_documentation_bridge)
 
 
@@ -285,6 +294,7 @@ func _build_project() -> void:
 	_compiling = true
 	var result: Dictionary = Builder.build_all("res://", false)
 	_compiling = false
+	_refresh_generated_diagnostic_targets(result)
 	_last_source_snapshot = _source_snapshot(result.get("files", PackedStringArray()))
 	_initial_build_complete = true
 
@@ -322,6 +332,21 @@ func _build_project() -> void:
 			_rescan_pending = true
 		else:
 			_file_system.scan.call_deferred()
+
+
+func _refresh_generated_diagnostic_targets(result: Dictionary) -> void:
+	if _native_documentation_bridge == null:
+		return
+	var source_index: Dictionary = result.get("source_index", {})
+	var generated_scripts := PackedStringArray()
+	for source_path in result.get("files", PackedStringArray()):
+		var gate_path := Builder.get_output_path(String(source_path), "res://", source_index)
+		if gate_path.is_empty():
+			continue
+		var script_path := gate_path.trim_suffix(".gate") + ".gd"
+		if not generated_scripts.has(script_path):
+			generated_scripts.append(script_path)
+	_native_documentation_bridge.call("set_generated_scripts", generated_scripts)
 
 
 func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray, source_index: Dictionary) -> void:
