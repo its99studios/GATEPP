@@ -156,6 +156,11 @@ func _bump_at(index: int) -> bool:
 	if index < 0 or index >= _components.size():
 		return false
 	var definition := _components[index]
+	if not _values.has(definition.name) and definition.optional:
+		_values[definition.name] = _default_value(definition)
+		_reset_lower_components(index)
+		_emit_change(definition.breaking)
+		return true
 	var current: Variant = _values.get(definition.name)
 	var next_value: Variant
 	var overflow := false
@@ -181,25 +186,25 @@ func _bump_at(index: int) -> bool:
 	if overflow:
 		if not definition.then_remove:
 			_values[definition.name] = next_value
-		for lower_index in range(index + 1, _components.size()):
-			var lower := _components[lower_index]
-			if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
-				continue
-			_values[lower.name] = _default_value(lower)
+		_reset_lower_components(index)
 		return _bump_at(index - 1)
 	_values[definition.name] = next_value
+	_reset_lower_components(index)
+	_emit_change(definition.breaking)
+	return true
+
+
+func _reset_lower_components(index: int) -> void:
 	for lower_index in range(index + 1, _components.size()):
 		var lower := _components[lower_index]
 		if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
 			continue
 		_values[lower.name] = _default_value(lower)
-	_emit_change(definition.breaking)
-	return true
 
 
 func _default_bump_index() -> int:
 	for index in range(_components.size() - 1, -1, -1):
-		if _components[index].is_bump:
+		if _components[index].is_bump and not _components[index].optional and _values.has(_components[index].name):
 			return index
 	for index in range(_components.size() - 1, -1, -1):
 		if not _components[index].optional and _values.has(_components[index].name):
