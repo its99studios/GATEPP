@@ -28,6 +28,7 @@ func _run() -> void:
 	failures += int(not _test_cross_system_rejection())
 	failures += int(not _test_suffix_ordering())
 	failures += int(not _test_optional_and_removed_components())
+	failures += int(not _test_invalid_runtime_versions())
 	if failures == 0:
 		print("GATE++ versioning: all tests passed.")
 		quit(0)
@@ -200,6 +201,19 @@ func _test_optional_and_removed_components() -> bool:
 		optional_added and optional_value == 0
 		and removed and not removal_version.has_component("P")
 		and str(removal_version) == "1.2.3.4"
+	)
+
+
+
+func _test_invalid_runtime_versions() -> bool:
+	var valid: Variant = SemVerScript.new("1.2.3")
+	var invalid: Variant = SemVerScript.new("1.2")
+	return _report(
+		"invalid version strings are rejected without mutating valid versions",
+		valid.is_valid() and not invalid.is_valid()
+		and not invalid.bump()
+		and not valid.set_version(invalid)
+		and str(valid) == "1.2.3"
 	)
 
 
