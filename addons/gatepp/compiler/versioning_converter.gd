@@ -1,0 +1,265 @@
+@tool
+class_name GATEPPVersioningConverter
+extends RefCounted
+
+const Component := "GATEPPVersionComponent"
+
+
+static func convert(source: String) -> Dictionary:
+	var lines := source.split("\n", true)
+	var output := PackedStringArray()
+	var known_systems: Dictionary = {"IntVer": true, "SemVer": true, "DropVer": true}
+	var index := 0
+	while index < lines.size():
+		var header := _parse_header(String(lines[index]))
+		if header.is_empty():
+			if String(lines[index]).strip_edges().begins_with("versioning"):
+				return _failure("Invalid versioning declaration header.", index + 1)
+			output.append(String(lines[index]))
+			index += 1
+			continue
+		var declaration_line := index + 1
+		var body: Array[String] = []
+		if bool(header.c_block):
+			index += 1
+			while index < lines.size() and String(lines[index]).strip_edges() != "}":
+				body.append(String(lines[index]))
+				index += 1
+			if index >= lines.size():
+				return _failure("Unclosed versioning C-block.", declaration_line)
+		else:
+			var base_indent := _indent(String(lines[index]))
+			index += 1
+			while index < lines.size():
+				var candidate := String(lines[index])
+				if candidate.strip_edges().is_empty():
+					body.append(candidate)
+					index += 1
+					continue
+				if _indent(candidate) <= base_indent:
+					break
+				body.append(candidate)
+				index += 1
+		if known_systems.has(String(header.name)):
+			return _failure("Version system '%s' is already defined." % String(header.name), declaration_line)
+		var parsed := _parse_body(body, header.components)
+		if not bool(parsed.get("success", false)):
+			return _failure(String(parsed.get("message", "Invalid versioning declaration.")), declaration_line + int(parsed.get("line", 1)))
+		var generated := _generate_class(String(header.name), header.components, parsed)
+		output.append(generated)
+		known_systems[String(header.name)] = true
+		if bool(header.c_block):
+			index += 1
+	return {"success": true, "output": "\n".join(output)}
+
+
+static func _parse_header(line: String) -> Dictionary:
+	var clean := line.strip_edges()
+	if not clean.begins_with("versioning "):
+		return {}
+	var c_block := clean.ends_with("{")
+	var declaration := clean.trim_prefix("versioning ").trim_suffix("{").trim_suffix(":").strip_edges()
+	var open := declaration.find("(")
+	var close := declaration.rfind(")")
+	if open <= 0 or close <= open:
+		return {}
+	var name := declaration.left(open).strip_edges()
+	if not name.is_valid_identifier():
+		return {}
+	var components: Array[String] = []
+	for part in declaration.substr(open + 1, close - open - 1).split(","):
+		var component := String(part).strip_edges()
+		if not component.is_valid_identifier() or components.has(component):
+			return {}
+		components.append(component)
+	if components.is_empty():
+		return {}
+	return {"name": name, "components": components, "c_block": c_block}
+
+
+static func _parse_body(body: Array[String], components: Array[String]) -> Dictionary:
+	var format := ""
+	var suffixes: Array[String] = []
+	var definitions: Dictionary = {}
+	var callbacks := {"change": "", "breaking_change": ""}
+	var seen_format := false
+	for index in range(body.size()):
+		var line := String(body[index]).strip_edges()
+		if line.is_empty() or line.begins_with("#"):
+			continue
+		if line.begins_with("format"):
+			var equal := line.find("=")
+			if equal < 0 or seen_format:
+				return _error(index, "A versioning system must declare exactly one format.")
+			format = line.substr(equal + 1).strip_edges()
+			seen_format = true
+			continue
+		if line.begins_with("accept_suffixes("):
+			var close := line.rfind(")")
+			if close < 0:
+				return _error(index, "Invalid accept_suffixes() declaration.")
+			for suffix in _split_arguments(line.substr(16, close - 16)):
+				var clean_suffix := String(suffix).strip_edges().trim_prefix('"').trim_suffix('"').trim_prefix("'").trim_suffix("'")
+				if clean_suffix.is_empty() or suffixes.has(clean_suffix):
+					return _error(index, "Suffixes must be non-empty and unique.")
+				suffixes.append(clean_suffix)
+			continue
+		if line.begins_with("change.connect(") or line.begins_with("breaking_change.connect("):
+			var signal_name := "change" if line.begins_with("change.") else "breaking_change"
+			var open := line.find("(")
+			var close := line.rfind(")")
+			if close < 0 or not String(line.substr(open + 1, close - open - 1)).strip_edges().is_valid_identifier():
+				return _error(index, "Signal connections require a method name.")
+			callbacks[signal_name] = String(line.substr(open + 1, close - open - 1)).strip_edges()
+			continue
+		var dot := line.find(".")
+		var open := line.find("(", dot)
+		var close := line.find(")", open)
+		if dot <= 0 or open < 0 or close < 0:
+			return _error(index, "Unrecognized version component configuration.")
+		var component := line.left(dot).strip_edges()
+		if not components.has(component):
+			return _error(index, "Unknown version component '%s'." % component)
+		var method := line.substr(dot + 1, open - dot - 1).strip_edges()
+		var arguments := _split_arguments(line.substr(open + 1, close - open - 1))
+		var definition: Dictionary = definitions.get(component, {"limits": [], "optional": false, "no_reset": false, "is_bump": false, "then_remove": false})
+		match method:
+			"limit":
+				if arguments.is_empty():
+					return _error(index, "limit() requires at least one allowed value.")
+				var values: Array = []
+				for argument in arguments:
+					var value := _parse_value(String(argument).strip_edges())
+					if value == null:
+						return _error(index, "Version limits must be integer or string values; '.' is reserved.")
+					if values.has(value):
+						return _error(index, "Version limits cannot contain duplicates.")
+					values.append(value)
+				definition.limits = values
+				definition.then_remove = line.substr(close + 1).strip_edges().begins_with(".then_remove()")
+			"optional":
+				definition.optional = true
+			"no_reset":
+				definition.no_reset = true
+			"is_bump":
+				definition.is_bump = true
+			_:
+				return _error(index, "Unknown version component option '%s'." % method)
+		definitions[component] = definition
+	if not seen_format or format.is_empty():
+		return {"success": false, "line": maxi(1, body.size()), "message": "A versioning system must declare a format."}
+	for component in components:
+		if not format.contains(component):
+			return {"success": false, "line": 1, "message": "Every version component must appear in format."}
+	for component in definitions:
+		var values: Array = definitions[component].limits
+		if not values.is_empty() and values[0] is String:
+			for value in values:
+				if not value is String:
+					return {"success": false, "line": 1, "message": "A component limit cannot mix strings and integers."}
+		else:
+			for value in values:
+				if not value is int:
+					return {"success": false, "line": 1, "message": "A component limit cannot mix strings and integers."}
+	var schema: Array[Dictionary] = []
+	for component in components:
+		var definition: Dictionary = definitions.get(component, {})
+		schema.append({
+			"name": component,
+			"limits": definition.get("limits", []),
+			"optional": bool(definition.get("optional", false)),
+			"no_reset": bool(definition.get("no_reset", false)),
+			"is_bump": bool(definition.get("is_bump", false)),
+			"then_remove": bool(definition.get("then_remove", false))
+		})
+	return {"success": true, "format": format, "suffixes": suffixes, "schema": schema, "callbacks": callbacks}
+
+
+static func _generate_class(name: String, components: Array[String], parsed: Dictionary) -> String:
+	var component_expressions := PackedStringArray()
+	for definition in parsed.schema:
+		component_expressions.append(
+			"GATEPPVersionComponent.new(%s, %s, %s, %s, %s, %s)" % [
+				JSON.stringify(String(definition.name)),
+				var_to_str(definition.limits),
+				str(bool(definition.optional)),
+				str(bool(definition.no_reset)),
+				str(bool(definition.is_bump)),
+				str(bool(definition.then_remove))
+			]
+		)
+	var callbacks: Dictionary = parsed.callbacks
+	var result := "class %s extends GATEPPVersion:\n" % name
+	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
+	result += "\t\tsuper([%s], %s, %s, value)\n" % [
+		", ".join(component_expressions),
+		JSON.stringify(String(parsed.format)),
+		var_to_str(parsed.suffixes)
+	]
+	result += "\t\tconfigure_callbacks(owner, %s, %s)\n" % [
+		JSON.stringify(String(callbacks.change)),
+		JSON.stringify(String(callbacks.breaking_change))
+	]
+	return result
+
+
+static func _split_arguments(value: String) -> Array[String]:
+	var result: Array[String] = []
+	var current := ""
+	var quote := ""
+	var depth := 0
+	for character in value:
+		if not quote.is_empty():
+			current += character
+			if character == quote:
+				quote = ""
+			continue
+		if character == '"' or character == "'":
+			quote = character
+			current += character
+		elif character in ["(", "[", "{"]:
+			depth += 1
+			current += character
+		elif character in [")", "]", "}"]:
+			depth -= 1
+			current += character
+		elif character == "," and depth == 0:
+			result.append(current.strip_edges())
+			current = ""
+		else:
+			current += character
+	if not current.strip_edges().is_empty():
+		result.append(current.strip_edges())
+	return result
+
+
+static func _parse_value(value: String) -> Variant:
+	var clean := value.strip_edges()
+	if clean.is_valid_int():
+		var integer := clean.to_int()
+		return integer if integer >= 0 else null
+	if clean == ".":
+		return null
+	if (clean.begins_with('"') and clean.ends_with('"')) or (clean.begins_with("'") and clean.ends_with("'")):
+		return clean.substr(1, clean.length() - 2)
+	if clean.is_valid_identifier():
+		return clean
+	return null
+
+
+static func _error(index: int, message: String) -> Dictionary:
+	return {"success": false, "line": index + 1, "message": message}
+
+
+static func _failure(message: String, line: int) -> Dictionary:
+	return {"success": false, "message": message, "line": line}
+
+
+static func _indent(line: String) -> int:
+	var count := 0
+	for character in line:
+		if character == "\t" or character == " ":
+			count += 1
+		else:
+			break
+	return count
