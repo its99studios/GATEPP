@@ -15,12 +15,16 @@ static func describe(
 	source_map: Dictionary,
 	generated_source: String
 ) -> Dictionary:
-	var range: Dictionary = diagnostic.get("range", {}) if diagnostic.get("range", {}) is Dictionary else {}
-	var start: Dictionary = range.get("start", {}) if range.get("start", {}) is Dictionary else {}
+	var diagnostic_range: Dictionary = diagnostic.get("range", {}) if diagnostic.get("range", {}) is Dictionary else {}
+	var start: Dictionary = diagnostic_range.get("start", {}) if diagnostic_range.get("start", {}) is Dictionary else {}
 	var line := maxi(1, int(start.get("line", 0)) + 1)
 	var column := maxi(1, int(start.get("character", 0)) + 1)
 	var lines := generated_source.split("\n", true)
 	var excerpt := String(lines[line - 1]).trim_suffix("\r") if line <= lines.size() else ""
+	var context := PackedStringArray()
+	if not lines.is_empty():
+		for line_index in range(maxi(0, line - 2), mini(lines.size() - 1, line)):
+			context.append(String(lines[line_index]).trim_suffix("\r"))
 	var source_paths := PackedStringArray()
 	var sources: Variant = source_map.get("sources", [])
 	if sources is Array:
@@ -39,6 +43,7 @@ static func describe(
 		"line": line,
 		"column": column,
 		"excerpt": excerpt,
+		"context": context,
 		"source_paths": source_paths,
 		"severity": int(diagnostic.get("severity", 1)),
 		"code": String(diagnostic.get("code", "")),
@@ -51,13 +56,21 @@ static func format(description: Dictionary) -> String:
 	var line := int(description.get("line", 1))
 	var column := int(description.get("column", 1))
 	var output := "Generated GDScript: %s:%d:%d" % [generated_path, line, column]
+	var code := String(description.get("code", ""))
+	if not code.is_empty():
+		output += " [" + code + "]"
 	var source_paths: Variant = description.get("source_paths", PackedStringArray())
 	if source_paths is PackedStringArray or source_paths is Array:
 		if not source_paths.is_empty():
 			output += "\nGATE++ source: " + ", ".join(PackedStringArray(source_paths))
 	output += "\n" + String(description.get("message", "Generated GDScript diagnostic."))
-	var excerpt := String(description.get("excerpt", ""))
-	if not excerpt.is_empty():
-		output += "\n%4d | %s" % [line, excerpt]
-		output += "\n     | " + " ".repeat(maxi(0, column - 1)) + "^"
+	var context: Variant = description.get("context", PackedStringArray())
+	if context is PackedStringArray or context is Array:
+		var first_line := maxi(1, line - 1)
+		for index in context.size():
+			var context_line := first_line + index
+			var marker := ">" if context_line == line else " "
+			output += "\n%4d%s | %s" % [context_line, marker, String(context[index])]
+			if context_line == line:
+				output += "\n     | " + " ".repeat(maxi(0, column - 1)) + "^"
 	return output
