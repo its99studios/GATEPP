@@ -16,7 +16,7 @@ versioning ReleaseVer(M, m, p, channel):
 @onready var _compare_button: Button = $Margin/Content/Compare
 @onready var _copy_button: Button = $Margin/Content/CopyVersion
 
-var _versions: Array[Variant] = []
+var _versions: Array = []
 var _active_version: Variant
 var _change_count := 0
 var _breaking_count := 0
