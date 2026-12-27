@@ -25,6 +25,7 @@ func _run() -> void:
 	failures += int(not _test_builtin_construction_and_formatting())
 	failures += int(not _test_bumping_and_reset())
 	failures += int(not _test_setters_and_signals())
+	failures += int(not _test_configured_callbacks())
 	failures += int(not _test_cross_system_rejection())
 	failures += int(not _test_suffix_ordering())
 	failures += int(not _test_optional_and_removed_components())
@@ -154,6 +155,19 @@ func _test_setters_and_signals() -> bool:
 		valid and not invalid and breaking and unchanged
 		and _changes == 2 and _breaking_changes == 1
 		and str(version) == "3.6.1"
+	)
+
+
+
+func _test_configured_callbacks() -> bool:
+	_changes = 0
+	_breaking_changes = 0
+	var version: Variant = SemVerScript.new("1.0.0")
+	version.configure_callbacks(self, "_on_change", "_on_breaking_change")
+	var changed := version.set_component("M", 2)
+	return _report(
+		"configured version change callbacks",
+		changed and _changes == 1 and _breaking_changes == 1
 	)
 
 
