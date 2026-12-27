@@ -352,7 +352,7 @@ func _test_generated_gdscript_diagnostic() -> bool:
 				{"path": "res://shared.gatepp"}
 			]
 		},
-		"extends Node\n\nvar value := 1\nvalue()"
+		"extends Node\nvar previous := 0\nvar value := 1\nvalue()"
 	)
 	var formatted := GeneratedDiagnostics.format(description)
 	return _report(
@@ -365,7 +365,7 @@ func _test_generated_gdscript_diagnostic() -> bool:
 		and formatted.contains("res://player.gatepp")
 		and formatted.contains("res://shared.gatepp")
 		and formatted.contains("Cannot call on an expression.")
-		and formatted.contains("extends Node")
+		and formatted.contains("var previous := 0")
 		and formatted.contains("value()")
 	)
 
