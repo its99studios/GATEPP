@@ -50,7 +50,7 @@ static func convert(source: String) -> Dictionary:
 		known_systems[String(header.name)] = true
 		if bool(header.c_block):
 			index += 1
-	return {"success": true, "output": "\n".join(output)}
+	return {"success": true, "output": _rewrite_constructors("\n".join(output), known_systems)}
 
 
 static func _parse_header(line: String) -> Dictionary:
@@ -263,3 +263,40 @@ static func _indent(line: String) -> int:
 		else:
 			break
 	return count
+
+
+
+static func _rewrite_constructors(source: String, known_systems: Dictionary) -> String:
+	var output := source
+	var constructor_regex := RegEx.new()
+	constructor_regex.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\\(([0-9]+(?:\\.[0-9]+)+)\\)")
+	var replacements: Array[Dictionary] = []
+	for match in constructor_regex.search_all(output):
+		var name := match.get_string(1)
+		if not known_systems.has(name):
+			continue
+		replacements.append({
+			"start": match.get_start(),
+			"end": match.get_end(),
+			"text": "%s.new(%s, self)" % [name, JSON.stringify(match.get_string(2))]
+		})
+	var shorthand_regex := RegEx.new()
+	shorthand_regex.compile("(?<![A-Za-z0-9_])v([0-9]+(?:\\.[0-9]+)+)")
+	for match in shorthand_regex.search_all(output):
+		replacements.append({
+			"start": match.get_start(),
+			"end": match.get_end(),
+			"text": "SemVer.new(%s, self)" % JSON.stringify(match.get_string(1))
+		})
+	var assignment_regex := RegEx.new()
+	assignment_regex.compile("(:\\s*)(IntVer|SemVer|DropVer)\\s*=\\s*([0-9]+(?:\\.[0-9]+)+)")
+	for match in assignment_regex.search_all(output):
+		replacements.append({
+			"start": match.get_start(3),
+			"end": match.get_end(3),
+			"text": "%s.new(%s, self)" % [match.get_string(2), JSON.stringify(match.get_string(3))]
+		})
+	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
+	for replacement in replacements:
+		output = output.substr(0, int(replacement.start)) + String(replacement.text) + output.substr(int(replacement.end))
+	return output
