@@ -36,6 +36,7 @@ SUITES=(
 	"test_inferred_variable_converter.gd"
 	"test_vector_shorthands.gd"
 	"test_vector_n.gd"
+	"test_vector_n_converter.gd"
 	"test_function_specific_constant_converter.gd"
 	"test_tick_function_converter.gd"
 	"test_tick_cycle_api_converter.gd"
