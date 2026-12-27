@@ -7,7 +7,9 @@ extends RefCounted
 signal change
 signal breaking_change
 
-var _components: Array[GATEPPVersionComponent] = []
+const VersionComponentScript := preload("res://addons/gatepp/runtime/version_component.gd")
+
+var _components: Array = []
 var _format := ""
 var _suffixes: Array[String] = []
 var _values: Dictionary = {}
@@ -29,7 +31,7 @@ func _init(
 	_system_id = system_id + "|" + (get_script().resource_path if get_script() != null else "")
 	_format = format_string
 	for definition in components:
-		if definition is GATEPPVersionComponent:
+		if definition is VersionComponentScript:
 			_components.append(definition)
 			if not definition.optional:
 				_values[definition.name] = _default_value(definition)
@@ -241,14 +243,14 @@ func _component_index(component: String) -> int:
 	return -1
 
 
-func _definition(component: String) -> GATEPPVersionComponent:
+func _definition(component: String) -> Variant:
 	for definition in _components:
 		if definition.name == component:
 			return definition
 	return null
 
 
-func _default_value(definition: GATEPPVersionComponent) -> Variant:
+func _default_value(definition: Variant) -> Variant:
 	if not definition.limits.is_empty():
 		return definition.limits[0]
 	return 0
