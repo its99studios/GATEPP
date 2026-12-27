@@ -136,10 +136,10 @@ func _test_versioning_build() -> bool:
 		"custom and built-in version systems are integrated into the build pipeline",
 		error == OK
 		and output.contains("class PhaseVer extends GATEPPVersion:")
-		and output.contains("PhaseVer.new(\"a1.5.0\", self)")
-		and output.contains("SemVer.new(\"3.0.0\", self)")
-		and output.contains("SemVer.new(\"3.1.0\", self)")
-		and output.contains("SemVer.new(\"2.5.1\", self)")
+		and output.contains("PhaseVer.new(\"a1.5.0\")")
+		and output.contains("SemVer.new(\"3.0.0\")")
+		and output.contains("SemVer.new(\"3.1.0\")")
+		and output.contains("SemVer.new(\"2.5.1\")")
 	)
 
 
