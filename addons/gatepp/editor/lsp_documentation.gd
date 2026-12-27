@@ -37,13 +37,13 @@ Returns whether this version is less than another instance of the same versionin
 
 Returns whether this version is equal to another instance of the same versioning system.
 """,
-	"set_component": """### set_component(component, value)
+	"set_component": """### set_component(component_or_index, value)
 
-Changes one version component after validating its type and configured limits. Use the component identifier (for example, `p`) or its string name. Direct property assignment is not supported.
+Updates a version component by its identifier or name, or updates a VectorN/VectorNi component by its zero-based index. VectorNi converts numeric values to integers. Direct version-component property assignment is not supported.
 """,
-	"get_component": """### get_component(component)
+	"get_component": """### get_component(component_or_index)
 
-Returns the current value of a component. The component can be supplied as an identifier or a string name.
+Returns a version component by its identifier or name, or a VectorN/VectorNi component by its zero-based index.
 """,
 	"set_version": """### set_version(version)
 
