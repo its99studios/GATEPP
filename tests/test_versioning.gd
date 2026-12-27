@@ -271,6 +271,18 @@ func _test_rollover_and_no_reset() -> bool:
 		"FirstOverflowTest"
 	)
 	var first_overflow := first_component.bump("M")
+	var cascading: Variant = Version.new(
+		[
+			VersionComponent.new("M", [0, 1]),
+			VersionComponent.new("m", [0, 1]),
+			VersionComponent.new("p", [0, 1])
+		],
+		"M.m.p",
+		[],
+		"1.1.1",
+		"CascadingOverflowTest"
+	)
+	var cascading_overflow := cascading.bump("p")
 	var reset_definitions: Array = [
 		VersionComponent.new("M"),
 		VersionComponent.new("m"),
@@ -283,6 +295,7 @@ func _test_rollover_and_no_reset() -> bool:
 		"integer rollover carries left, first-component overflow fails, and no_reset preserves values",
 		carried and str(rollover) == "1.0.0.4"
 		and not first_overflow and str(first_component) == "1"
+		and not cascading_overflow and str(cascading) == "1.1.1"
 		and reset and str(reset_version) == "2.0.0.4"
 	)
 
