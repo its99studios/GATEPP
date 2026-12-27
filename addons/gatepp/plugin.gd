@@ -338,10 +338,14 @@ func _refresh_generated_diagnostic_targets(result: Dictionary) -> void:
 	if _native_documentation_bridge == null:
 		return
 	var source_index: Dictionary = result.get("source_index", {})
+	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 	var generated_scripts := PackedStringArray()
 	for source_path in result.get("files", PackedStringArray()):
 		var gate_path := Builder.get_output_path(String(source_path), "res://", source_index)
 		if gate_path.is_empty():
+			continue
+		var primary_source := gate_path.trim_suffix(".gate") + ".gatepp"
+		if failed.has(primary_source):
 			continue
 		var script_path := gate_path.trim_suffix(".gate") + ".gd"
 		if not generated_scripts.has(script_path):
