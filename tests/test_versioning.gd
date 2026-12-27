@@ -94,7 +94,7 @@ func _test_invalid_declarations() -> bool:
 
 
 func _test_constructor_rewriting() -> bool:
-	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b)\n\tchange.connect(_on_change)\nvar custom: PhaseVer = a1.2.3\nvar semver: SemVer = 2.5.1\nvar explicit = SemVer(3.0.0)\nvar shorthand = v4.0.0"
+	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b)\n\tchange.connect(_on_change)\nvar custom: PhaseVer = a1.2.3\nvar semver: SemVer = 2.5.1\nvar explicit = SemVer(3.0.0)\nvar shorthand = v4.0.0\\nvar integer = IntVer(3)\\nvar note = \"v1.2.3 SemVer(2.0.0)\" # v4.0.0\\nfunc pass_version(value):\\n\\treturn value\\npass_version(3.0.0)"
 	var result := Converter.convert(source)
 	var output := String(result.get("output", ""))
 	return _report(
@@ -104,6 +104,9 @@ func _test_constructor_rewriting() -> bool:
 		and output.contains("SemVer.new(\"2.5.1\")")
 		and output.contains("SemVer.new(\"3.0.0\")")
 		and output.contains("SemVer.new(\"4.0.0\")")
+		and output.contains("IntVer.new(\"3\")")
+		and output.contains("note = \"v1.2.3 SemVer(2.0.0)\" # v4.0.0")
+		and output.contains("pass_version(3.0.0)")
 	)
 
 
@@ -115,6 +118,7 @@ func _test_builtin_construction_and_formatting() -> bool:
 		"built-in version construction and formatting",
 		str(integer_version) == "3"
 		and str(semantic_version) == "2.5.1"
+		and semantic_version.M == 2
 		and str(drop_version) == "26.1.2"
 	)
 
