@@ -363,7 +363,7 @@ Use `.is_bump()` to select the default component changed by `bump()`.
 
 Use `limit()` to declare the allowed values for a component. It accepts integer and string values. The string value `"."` is invalid for a component because periods are reserved as version-format separators. For string components, the listed order determines their order during comparison and bumping.
 
-When a component is bumped beyond its final allowed value, it normally wraps to the first allowed value and carries the bump into the next component to its left. If the first component itself overflows, the bump fails with an error.
+When a component is bumped beyond its final allowed value, it normally wraps to the first allowed value and carries the bump into the next component to its left. If the first component itself overflows without `.then_remove()`, the bump fails with an error. A first component marked with `.then_remove()` is removed successfully when it advances beyond its final allowed value.
 
 Attach `.then_remove()` to a string component's `limit()` to change its rollover behavior. Instead of wrapping to the first value, the component is removed from the version when it advances beyond its final allowed value. A removed component is no longer part of the version.
 
