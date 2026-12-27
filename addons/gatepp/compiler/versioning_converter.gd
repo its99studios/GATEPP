@@ -288,10 +288,11 @@ static func _indent(line: String) -> int:
 
 static func _rewrite_constructors(source: String, known_systems: Dictionary) -> String:
 	var output := source
+	var masked := _mask_non_code(source)
 	var constructor_regex := RegEx.new()
 	constructor_regex.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\\(([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)(?:-([A-Za-z][A-Za-z0-9]*))?\\)")
 	var replacements: Array[Dictionary] = []
-	for match in constructor_regex.search_all(output):
+	for match in constructor_regex.search_all(masked):
 		var name := match.get_string(1)
 		if not known_systems.has(name):
 			continue
@@ -302,7 +303,7 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 		})
 	var shorthand_regex := RegEx.new()
 	shorthand_regex.compile("(?<![A-Za-z0-9_])v([0-9]+(?:\\.[0-9]+)+)(?:-([A-Za-z][A-Za-z0-9]*))?")
-	for match in shorthand_regex.search_all(output):
+	for match in shorthand_regex.search_all(masked):
 		replacements.append({
 			"start": match.get_start(),
 			"end": match.get_end(),
@@ -314,7 +315,7 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 		if not system_names.has(String(system_name)):
 			system_names.append(String(system_name))
 	assignment_regex.compile("(:\\s*)(" + "|".join(system_names) + ")\\s*=\\s*([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)")
-	for match in assignment_regex.search_all(output):
+	for match in assignment_regex.search_all(masked):
 		replacements.append({
 			"start": match.get_start(3),
 			"end": match.get_end(3),
@@ -323,4 +324,41 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
 	for replacement in replacements:
 		output = output.substr(0, int(replacement.start)) + String(replacement.text) + output.substr(int(replacement.end))
+	return output
+
+
+
+static func _mask_non_code(source: String) -> String:
+	var output := ""
+	var quote := ""
+	var escaped := false
+	var in_comment := false
+	for character in source:
+		if in_comment:
+			if character == "\n":
+				in_comment = false
+				output += "\n"
+			else:
+				output += " "
+			continue
+		if not quote.is_empty():
+			if character == "\n":
+				output += "\n"
+			else:
+				output += " "
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "#" :
+			in_comment = true
+			output += " "
+		elif character == '"' or character == "'":
+			quote = character
+			output += " "
+		else:
+			output += character
 	return output
