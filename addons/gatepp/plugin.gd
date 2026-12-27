@@ -344,7 +344,8 @@ func _refresh_generated_diagnostic_targets(result: Dictionary) -> void:
 		var gate_path := Builder.get_output_path(String(source_path), "res://", source_index)
 		if gate_path.is_empty():
 			continue
-		var primary_source := gate_path.trim_suffix(".gate") + ".gatepp"
+		var group := Builder._get_multi_group(String(source_path), "res://", {}, source_index)
+		var primary_source := String(group.get("primary", source_path))
 		if failed.has(primary_source):
 			continue
 		var script_path := gate_path.trim_suffix(".gate") + ".gd"
