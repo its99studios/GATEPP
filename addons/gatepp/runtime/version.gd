@@ -92,12 +92,6 @@ func set_version(value: Variant) -> bool:
 			return false
 		next_values = value._values.duplicate(true)
 		next_suffix = value._suffix
-	elif value is String:
-		var parsed := _parse_version(value)
-		if not bool(parsed.get("success", false)):
-			return false
-		next_values = parsed.values
-		next_suffix = String(parsed.get("suffix", ""))
 	else:
 		return false
 	if next_values == _values and next_suffix == _suffix:
