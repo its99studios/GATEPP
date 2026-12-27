@@ -226,6 +226,10 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 				str(bool(definition.then_remove))
 			]
 		)
+	var suffix_values := PackedStringArray()
+	for suffix in parsed.suffixes:
+		suffix_values.append(JSON.stringify(String(suffix)))
+	var suffix_expression := "[" + ", ".join(suffix_values) + "]"
 	var callbacks: Dictionary = parsed.callbacks
 	var result := "class %s extends \"res://addons/gatepp/runtime/version.gd\":\n" % name
 	result += "\tconst %s = preload(\"res://addons/gatepp/runtime/version_component.gd\")\n" % Component
@@ -237,7 +241,7 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
 	result += "\t\t_initialize_version(_get_schema(), %s, %s, value, %s)\n" % [
 		JSON.stringify(String(parsed.format)),
-		JSON.stringify(parsed.suffixes),
+		suffix_expression,
 		JSON.stringify(name)
 	]
 	result += "\t\tconfigure_callbacks(owner, %s, %s)\n" % [
