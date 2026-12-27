@@ -68,7 +68,7 @@ static func format(description: Dictionary) -> String:
 	if context is PackedStringArray or context is Array:
 		var first_line := maxi(1, line - 1)
 		for index in context.size():
-			var context_line := first_line + index
+			var context_line: int = first_line + index
 			var marker := ">" if context_line == line else " "
 			output += "\n%4d%s | %s" % [context_line, marker, String(context[index])]
 			if context_line == line:
