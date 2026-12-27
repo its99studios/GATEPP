@@ -29,6 +29,7 @@ func _run() -> void:
 	failures += int(not _test_suffix_ordering())
 	failures += int(not _test_optional_and_removed_components())
 	failures += int(not _test_invalid_runtime_versions())
+	failures += int(not _test_rollover_and_no_reset())
 	if failures == 0:
 		print("GATE++ versioning: all tests passed.")
 		quit(0)
@@ -214,6 +215,39 @@ func _test_invalid_runtime_versions() -> bool:
 		and not invalid.bump()
 		and not valid.set_version(invalid)
 		and str(valid) == "1.2.3"
+	)
+
+
+
+func _test_rollover_and_no_reset() -> bool:
+	var rollover_definitions: Array = [
+		VersionComponent.new("M", [0, 1]),
+		VersionComponent.new("m", [0, 1]),
+		VersionComponent.new("p")
+	]
+	var rollover: Variant = Version.new(rollover_definitions, "M.m.p", [], "0.1.0", "RolloverTest")
+	var carried := rollover.bump("m")
+	var first_component: Variant = Version.new(
+		[VersionComponent.new("M", [0, 1])],
+		"M",
+		[],
+		"1",
+		"FirstOverflowTest"
+	)
+	var first_overflow := first_component.bump("M")
+	var reset_definitions: Array = [
+		VersionComponent.new("M"),
+		VersionComponent.new("m"),
+		VersionComponent.new("p"),
+		VersionComponent.new("b2", [], false, true)
+	]
+	var reset_version: Variant = Version.new(reset_definitions, "M.m.p.b2", [], "1.2.3.4", "NoResetTest")
+	var reset := reset_version.bump("M")
+	return _report(
+		"integer rollover carries left, first-component overflow fails, and no_reset preserves values",
+		carried and str(rollover) == "1.0.0"
+		and not first_overflow and str(first_component) == "1"
+		and reset and str(reset_version) == "2.0.0.4"
 	)
 
 
