@@ -12,6 +12,9 @@ var _format := ""
 var _suffixes: Array[String] = []
 var _values: Dictionary = {}
 var _suffix := ""
+var _owner: Object
+var _change_callback := ""
+var _breaking_callback := ""
 
 
 func _init(
@@ -34,6 +37,12 @@ func _init(
 			_suffix = String(parsed.get("suffix", ""))
 
 
+func configure_callbacks(owner: Object, change_method: String = "", breaking_method: String = "") -> void:
+	_owner = owner
+	_change_callback = change_method
+	_breaking_callback = breaking_method
+
+
 func get_component(component: String) -> Variant:
 	return _values.get(component)
 
@@ -53,9 +62,7 @@ func set_component(component: String, value: Variant) -> bool:
 	if _values.get(component) == value:
 		return true
 	_values[component] = value
-	change.emit()
-	if definition.breaking:
-		breaking_change.emit()
+	_emit_change(definition.breaking)
 	return true
 
 
@@ -83,9 +90,7 @@ func set_version(value: Variant) -> bool:
 			breaking_changed = true
 	_values = next_values
 	_suffix = next_suffix
-	change.emit()
-	if breaking_changed:
-		breaking_change.emit()
+	_emit_change(breaking_changed)
 	return true
 
 
@@ -124,6 +129,16 @@ func is_less_than(other: GATEPPVersion) -> bool:
 
 func is_equal_to(other: GATEPPVersion) -> bool:
 	return compare(other) == 0
+
+
+func _emit_change(is_breaking: bool) -> void:
+	change.emit()
+	if _owner != null and not _change_callback.is_empty() and _owner.has_method(_change_callback):
+		_owner.call(_change_callback)
+	if is_breaking:
+		breaking_change.emit()
+		if _owner != null and not _breaking_callback.is_empty() and _owner.has_method(_breaking_callback):
+			_owner.call(_breaking_callback)
 
 
 func _bump_at(index: int) -> bool:
@@ -221,7 +236,7 @@ func _parse_version(text: String) -> Dictionary:
 	for index in range(_components.size()):
 		var definition := _components[index]
 		var value: Variant
-		if not raw.is_empty() and raw[cursor] == ".":
+		if cursor < raw.length() and raw[cursor] == ".":
 			if definition.optional:
 				continue
 			return {"success": false}
@@ -239,7 +254,7 @@ func _parse_version(text: String) -> Dictionary:
 			cursor += matched.length()
 		else:
 			var start := cursor
-			while cursor < raw.length() and raw[cursor].is_valid_int() and raw[cursor] != ".":
+			while cursor < raw.length() and raw[cursor] in ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] and raw[cursor] != ".":
 				cursor += 1
 			if cursor == start:
 				if definition.optional:
