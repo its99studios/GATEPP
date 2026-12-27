@@ -87,7 +87,7 @@ func _test_uid_stability_across_rebuilds() -> bool:
 	# annotations that the current GATE++ compiler would strip.
 	var refresh_result: Dictionary = Builder.build_all("res://", false)
 	if not bool(refresh_result.get("success", false)):
-		print("GATE++ refresh result: ", refresh_result)
+		_print_gatepp_build_failure("UID rebuild GATE++ refresh", refresh_result)
 		return _report("refreshes all GATE++ outputs before the project-wide GATE build", false)
 
 	var first_gate_builder := GateBuilder.new()
@@ -153,7 +153,7 @@ func _test_uid_stability_across_renames() -> bool:
 		or not first_failed.is_empty()
 		or first_gate_failed > 0
 	):
-		print("GATE++ initial build result: ", first_build)
+		_print_gatepp_build_failure("UID rename initial build", first_build)
 		_print_gate_build_failure("UID rename initial build", first_gate_build, first_gate_builder.errors)
 		return _report("builds a source before testing UID preservation across renames", false)
 
@@ -473,6 +473,17 @@ func _test_loader_registration_lifecycle() -> bool:
 		"loads .gatepp scripts in the game runtime without editor plugin state",
 		runtime_claims_without_editor_plugin and runtime_loads_without_editor_plugin
 	)
+
+func _print_gatepp_build_failure(stage: String, result: Dictionary) -> void:
+	print("GATE++ build diagnostics: ", stage)
+	print("  success=", result.get("success", false))
+	for key in ["built", "unchanged", "failed", "removed"]:
+		var paths: PackedStringArray = result.get(key, PackedStringArray())
+		print("  ", String(key).capitalize(), ": ", paths.size())
+		if key == "failed":
+			for path in paths:
+				print("    FAILED: ", path)
+
 
 func _print_gate_build_failure(
 	stage: String,
