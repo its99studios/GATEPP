@@ -55,7 +55,8 @@ static func _convert_component_assignment(line: String, vector_names: Dictionary
 	if operator != "=":
 		var arithmetic := operator.substr(0, 1)
 		value = "%s.get_component(%s) %s (%s)" % [name, index, arithmetic, value]
-	return "%s%s.set_component(%s, %s)%s" % [match.get_string(1), name, index, value, comment]
+	var converted := "%s%s.set_component(%s, %s)%s" % [match.get_string(1), name, index, value, comment]
+	return _convert_component_reads(converted, vector_names)
 
 
 static func _convert_component_reads(line: String, vector_names: Dictionary) -> String:
