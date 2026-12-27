@@ -5,6 +5,55 @@ extends RefCounted
 ## Keep this resource self-contained so the LSP works offline and in packaged projects.
 
 const TOPICS := {
+	"versioning": """### versioning
+
+Declares a custom version system. Component names are case-sensitive; uppercase components mark breaking changes. Every component must appear in the format.
+
+```gdscript
+versioning PhaseVer(P, M, m, p):
+	format = PM.m.p
+	P.limit(a, b, g).then_remove()
+	p.is_bump()
+```
+
+C-block syntax is also supported. Use `limit()` to define allowed integer or string values, `.optional()` to omit a component, `.no_reset()` to preserve it during higher-component bumps, and `.is_bump()` to select the default component.
+""",
+	"limit": """### limit(values...)
+
+Defines the allowed values for a version component. Integer and string values are supported; strings are ordered as listed. The dot character is reserved as a format separator and cannot be a component value.
+""",
+	"optional": """### optional()
+
+Marks a version component as optional. Optional components are omitted when absent and skipped by automatic bumping, but can still be bumped explicitly.
+""",
+	"no_reset": """### no_reset()
+
+Prevents a component from resetting when a component to its left is bumped, including during rollover.
+""",
+	"is_bump": """### is_bump()
+
+Selects the default component advanced by `bump()`. Only one component can be selected per version system.
+""",
+	"then_remove": """### then_remove()
+
+For a string component with a `limit()`, removes that component from the version when it advances beyond its final allowed value instead of wrapping to the first value.
+""",
+	"accept_suffixes": """### accept_suffixes(values...)
+
+Declares accepted suffixes and their comparison order. A suffix can use the `"prefix"X` form to accept that prefix followed by a non-negative integer.
+""",
+	"SemVer": """### SemVer
+
+The built-in semantic version system uses major, minor, and patch components (`M.m.p`). Use `v2.5.1` as shorthand for `SemVer(2.5.1)`.
+""",
+	"IntVer": """### IntVer
+
+The built-in integer version system contains one integer component (`V`).
+""",
+	"DropVer": """### DropVer
+
+The built-in drop version system contains year, drop, and patch components (`y.d.p`).
+""",
 	"transformer": "### transformer\n\nDeclares a runtime mapping object. Choose exactly one processing mode (part, additive, or whole), optionally specify an input type, then provide the name and output type.\n\n```gdscript\ntransformer part String rarity -> int:\n\t\"common\" -> 1\n\t\"rare\": 3\n\telse -> 0\n```\n\nInput type defaults to output type when omitted. Mapping bodies require exactly one else fallback. super.name inherits explicit mappings from another Transformer.\n",
 	"part": "### part\n\nSplits an input into type-specific parts, transforms each part once, then concatenates mapped results in order. String inputs split into whitespace-separated words; numeric inputs split into digits.\n",
 	"additive": "### additive\n\nSplits an input like part, transforms each part once, then adds the mapped results using the output type addition behavior.\n",
