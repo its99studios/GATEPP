@@ -134,7 +134,7 @@ func compare(other: GATEPPVersion) -> int:
 		push_error("GATE++: Cannot compare versions from different versioning systems.")
 		return ERR_INVALID_PARAMETER
 	for definition in _components:
-		var result := definition.compare(_values.get(definition.name), other._values.get(definition.name))
+		var result: int = int(definition.compare(_values.get(definition.name), other._values.get(definition.name)))
 		if result != 0:
 			return result
 	if _suffix.is_empty() and not other._suffix.is_empty():
@@ -177,7 +177,7 @@ func _emit_change(is_breaking: bool) -> void:
 func _bump_at(index: int) -> bool:
 	if index < 0 or index >= _components.size():
 		return false
-	var definition := _components[index]
+	var definition: Variant = _components[index]
 	if not _values.has(definition.name) and definition.optional:
 		_values[definition.name] = _default_value(definition)
 		_reset_lower_components(index)
@@ -191,7 +191,7 @@ func _bump_at(index: int) -> bool:
 		else:
 			return false
 	else:
-		var current_index := definition.limits.find(current)
+		var current_index: int = definition.limits.find(current)
 		if current_index < 0:
 			return false
 		if current_index + 1 < definition.limits.size():
@@ -218,7 +218,7 @@ func _bump_at(index: int) -> bool:
 
 func _reset_lower_components(index: int) -> void:
 	for lower_index in range(index + 1, _components.size()):
-		var lower := _components[lower_index]
+		var lower: Variant = _components[lower_index]
 		if lower.no_reset or (lower.optional and not _values.has(lower.name)) or (lower.then_remove and not _values.has(lower.name)):
 			continue
 		_values[lower.name] = _default_value(lower)
@@ -304,7 +304,7 @@ func _parse_version(text: String) -> Dictionary:
 func _parse_components(index: int, cursor: int, raw: String, values: Dictionary) -> Dictionary:
 	if index >= _components.size():
 		return {"success": cursor == raw.length(), "values": values}
-	var definition := _components[index]
+	var definition: Variant = _components[index]
 	var separator := _separator_after(definition.name)
 	var candidates: Array = []
 	if not definition.limits.is_empty() and definition.limits[0] is String:
@@ -345,14 +345,14 @@ func _parse_components(index: int, cursor: int, raw: String, values: Dictionary)
 func _separator_after(component: String) -> String:
 	var format_cursor := 0
 	for index in range(_components.size()):
-		var name := _components[index].name
+		var name: String = String(_components[index].name)
 		var position := _format.find(name, format_cursor)
 		if position < 0:
 			continue
 		if name == component:
 			if index >= _components.size() - 1:
 				return ""
-			var next_name := _components[index + 1].name
+			var next_name: String = String(_components[index + 1].name)
 			var next_position := _format.find(next_name, position + name.length())
 			if next_position < 0:
 				return ""
@@ -366,7 +366,7 @@ func _to_string() -> String:
 	var format_cursor := 0
 	var previous_present := false
 	for index in range(_components.size()):
-		var definition := _components[index]
+		var definition: Variant = _components[index]
 		var name_position := _format.find(definition.name, format_cursor)
 		if name_position < 0:
 			continue
