@@ -222,7 +222,7 @@ func _bump_at(index: int) -> bool:
 func _reset_lower_components(index: int) -> void:
 	for lower_index in range(index + 1, _components.size()):
 		var lower := _components[lower_index]
-		if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
+		if lower.no_reset or (lower.optional and not _values.has(lower.name)) or (lower.then_remove and not _values.has(lower.name)):
 			continue
 		_values[lower.name] = _default_value(lower)
 
