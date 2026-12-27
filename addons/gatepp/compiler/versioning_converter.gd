@@ -361,17 +361,30 @@ static func _rewrite_component_arguments(source: String, known_components: Dicti
 static func _mask_non_code(source: String) -> String:
 	var output := ""
 	var quote := ""
+	var triple_quote := false
 	var escaped := false
 	var in_comment := false
-	for character in source:
+	var index := 0
+	while index < source.length():
+		var character := source[index]
 		if in_comment:
 			if character == "\n":
 				in_comment = false
 				output += "\n"
 			else:
 				output += " "
+			index += 1
 			continue
 		if not quote.is_empty():
+			if triple_quote and source.substr(index, 3) == quote + quote + quote:
+				output += "   "
+				index += 3
+				quote = ""
+				triple_quote = false
+				escaped = false
+				continue
+			if not triple_quote and character == quote and not escaped:
+				quote = ""
 			if character == "\n":
 				output += "\n"
 			else:
@@ -380,20 +393,24 @@ static func _mask_non_code(source: String) -> String:
 				escaped = false
 			elif character == "\\":
 				escaped = true
-			elif character == quote:
-				quote = ""
+			index += 1
 			continue
-		if character == "#" :
+		if character == "#":
 			in_comment = true
 			output += " "
 		elif character == '"' or character == "'":
+			if source.substr(index, 3) == character + character + character:
+				quote = character
+				triple_quote = true
+				output += "   "
+				index += 3
+				continue
 			quote = character
 			output += " "
 		else:
 			output += character
+		index += 1
 	return output
-
-
 
 static func _strip_comment(line: String) -> String:
 	var quote := ""
