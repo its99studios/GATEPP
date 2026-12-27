@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "25"
+const BUILD_PIPELINE_VERSION := "26"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
@@ -480,6 +480,14 @@ static func build_file(
 	source = converted_source
 	source = InferredVariableConverter.convert(source)
 	source = VectorShorthandConverter.convert(source)
+	var vector_n_validation: Dictionary = VectorNConverter.validate(source)
+	if not bool(vector_n_validation.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(vector_n_validation.get("message", "Invalid VectorN constructor.")), int(vector_n_validation.get("line", 1))]
+			)
+		return ERR_PARSE_ERROR
 	var vector_n_output := VectorNConverter.convert(source)
 	line_origins = _remap_line_origins(source, vector_n_output, line_origins)
 	source = vector_n_output
