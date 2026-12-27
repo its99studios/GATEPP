@@ -14,6 +14,8 @@ func run() -> int:
 	failures += int(not _test_float_math_matches_native_vectors())
 	failures += int(not _test_integer_math_matches_native_vectors())
 	failures += int(not _test_componentwise_operations_match_native_vectors())
+	failures += int(not _test_comparisons_match_native_vectors())
+	failures += int(not _test_integer_remainder_matches_native_vectors())
 	failures += int(not _test_zero_vector_behavior())
 	if failures == 0:
 		print("GATE++ VectorN/VectorNi compatibility: all tests passed.")
@@ -133,6 +135,47 @@ func _test_componentwise_operations_match_native_vectors() -> bool:
 		and _components_match(component_minimum, [native_a.min(native_b).x, native_a.min(native_b).y])
 		and _components_match(component_maximum, [native_a.max(native_b).x, native_a.max(native_b).y])
 		and _components_match(clamped, [native_clamped.x, native_clamped.y])
+	)
+
+
+func _test_comparisons_match_native_vectors() -> bool:
+	var a := VectorNScript.new(3, [1.0, 2.0, 3.0])
+	var equal_copy := VectorNScript.new(3, [1.0, 2.0, 3.0])
+	var b := VectorNScript.new(3, [1.0, 2.0, 4.0])
+	var c := VectorNScript.new(3, [2.0, 0.0, 0.0])
+	var native_a := Vector3(1.0, 2.0, 3.0)
+	var native_equal_copy := Vector3(1.0, 2.0, 3.0)
+	var native_b := Vector3(1.0, 2.0, 4.0)
+	var native_c := Vector3(2.0, 0.0, 0.0)
+	return _report(
+		"VectorN equality and lexicographic comparisons match Vector3",
+		(a == equal_copy) == (native_a == native_equal_copy)
+		and (a < b) == (native_a < native_b)
+		and (a <= b) == (native_a <= native_b)
+		and (c > b) == (native_c > native_b)
+		and (c >= b) == (native_c >= native_b)
+	)
+
+
+func _test_integer_remainder_matches_native_vectors() -> bool:
+	var a := VectorNiScript.new(2, [10, -20])
+	var b := VectorNiScript.new(2, [7, 8])
+	var native_a := Vector2i(10, -20)
+	var native_b := Vector2i(7, 8)
+	var component_remainder: Variant = a % b
+	var scalar_remainder: Variant = a % 7
+	var native_component_remainder := native_a % native_b
+	var native_scalar_remainder := native_a % 7
+	return _report(
+		"VectorNi component and scalar remainder match Vector2i",
+		_components_match(component_remainder, [
+			native_component_remainder.x,
+			native_component_remainder.y
+		])
+		and _components_match(scalar_remainder, [
+			native_scalar_remainder.x,
+			native_scalar_remainder.y
+		])
 	)
 
 
