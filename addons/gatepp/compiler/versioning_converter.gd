@@ -237,7 +237,7 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
 	result += "\t\t_initialize_version(_get_schema(), %s, %s, value, %s)\n" % [
 		JSON.stringify(String(parsed.format)),
-		var_to_str(parsed.suffixes),
+		JSON.stringify(parsed.suffixes),
 		JSON.stringify(name)
 	]
 	result += "\t\tconfigure_callbacks(owner, %s, %s)\n" % [
