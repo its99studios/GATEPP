@@ -35,6 +35,14 @@ const TRANSFORMER_METHODS := [
 	{"label": "set_map", "detail": "Change an explicit mapping"}
 ]
 
+const VERSIONING_METHODS := [
+	{"label": "limit", "detail": "Define allowed integer or string component values"},
+	{"label": "optional", "detail": "Mark this component as optional"},
+	{"label": "no_reset", "detail": "Prevent resets when a higher component changes"},
+	{"label": "is_bump", "detail": "Select the default component for bump()"},
+	{"label": "then_remove", "detail": "Remove a string component after its final allowed value"}
+]
+
 const MODIFIERS := [
 	{"label": "public", "detail": "Public member declaration"},
 	{"label": "private", "detail": "Private member declaration"},
@@ -58,7 +66,7 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
 	elif prefix.ends_with("."):
-		candidates = TRANSFORMER_METHODS
+		candidates = VERSIONING_METHODS if lines[row].strip_edges().begins_with("versioning ") or _inside_versioning(lines, row) else TRANSFORMER_METHODS
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
 	else:
@@ -166,6 +174,16 @@ static func _special_topic_at(line: String, column: int) -> String:
 	if line.contains("###") and column >= line.find("###") and column < line.find("###") + 3:
 		return Documentation.get_topic("###")
 	return ""
+
+
+static func _inside_versioning(lines: PackedStringArray, row: int) -> bool:
+	for index in range(row, -1, -1):
+		var line := String(lines[index]).strip_edges()
+		if line.begins_with("versioning "):
+			return true
+		if line == "}" or (not line.is_empty() and not String(lines[index]).begins_with("\\t") and not String(lines[index]).begins_with(" ")):
+			return false
+	return false
 
 
 static func _is_identifier(character: String) -> bool:
