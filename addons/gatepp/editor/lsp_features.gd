@@ -93,7 +93,7 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 			candidates = VERSIONING_METHODS
 		else:
 			var parts := prefix.trim_suffix(".").split(".")
-			var receiver := String(parts.back()) if not parts.is_empty() else ""
+			var receiver := String(parts[parts.size() - 1]) if not parts.is_empty() else ""
 			candidates = VERSION_RUNTIME_METHODS if _is_version_receiver(text, receiver) else TRANSFORMER_METHODS
 	elif inside_versioning and (current_line.begins_with("\t") or current_line.begins_with(" ")) and (prefix.is_empty() or prefix.ends_with(" ")):
 		candidates = VERSIONING_DECLARATION_ITEMS
