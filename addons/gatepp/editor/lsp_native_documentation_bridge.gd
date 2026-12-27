@@ -269,6 +269,7 @@ func _sync_generated_documents() -> void:
 		if String(previous.get("sha256", "")) == content_hash:
 			continue
 		if not previous.is_empty():
+			_reported_generated_diagnostics.erase(uri)
 			_send({
 				"jsonrpc": "2.0",
 				"method": "textDocument/didClose",
