@@ -6,5 +6,5 @@ extends GATEPPVersion
 
 
 func _init(value: Variant = null, owner: Object = null) -> void:
-	super([GATEPPVersionComponent.new("M"), GATEPPVersionComponent.new("m"), GATEPPVersionComponent.new("p")], "M.m.p", [], value)
+	super([GATEPPVersionComponent.new("M"), GATEPPVersionComponent.new("m"), GATEPPVersionComponent.new("p")], "M.m.p", [], value, "SemVer")
 	configure_callbacks(owner)
