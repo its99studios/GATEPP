@@ -227,7 +227,8 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 			]
 		)
 	var callbacks: Dictionary = parsed.callbacks
-	var result := "class %s extends GATEPPVersion:\n" % name
+	var result := "class %s extends \"res://addons/gatepp/runtime/version.gd\":\n" % name
+	result += "\tconst %s = preload(\"res://addons/gatepp/runtime/version_component.gd\")\n" % Component
 	result += "\tstatic var _SCHEMA: Array = []\n"
 	result += "\tstatic func _get_schema() -> Array:\n"
 	result += "\t\tif _SCHEMA.is_empty():\n"
