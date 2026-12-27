@@ -19,7 +19,7 @@ Returns the current value of a component. The component can be supplied as an id
 """,
 	"set_version": """### set_version(version)
 
-Replaces the current version values with values from another instance of the same version system, or with a valid formatted version string. Invalid input is rejected without changing the current version.
+Replaces the current version values with values from another instance of the same version system. Values from a different version system are rejected.
 """,
 	"change": """### change
 
