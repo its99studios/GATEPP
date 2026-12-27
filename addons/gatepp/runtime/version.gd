@@ -12,6 +12,7 @@ var _format := ""
 var _suffixes: Array[String] = []
 var _values: Dictionary = {}
 var _suffix := ""
+var _system_id := ""
 var _owner: Object
 var _change_callback := ""
 var _breaking_callback := ""
@@ -21,13 +22,16 @@ func _init(
 	components: Array = [],
 	format_string: String = "",
 	accepted_suffixes: Array = [],
-	initial_value: Variant = null
+	initial_value: Variant = null,
+	system_id: String = ""
 ) -> void:
+	_system_id = system_id
 	_format = format_string
 	for definition in components:
 		if definition is GATEPPVersionComponent:
 			_components.append(definition)
-			_values[definition.name] = _default_value(definition)
+			if not definition.optional:
+				_values[definition.name] = _default_value(definition)
 	for suffix in accepted_suffixes:
 		_suffixes.append(String(suffix))
 	if initial_value != null:
@@ -70,7 +74,7 @@ func set_version(value: Variant) -> bool:
 	var next_values: Dictionary = {}
 	var next_suffix := ""
 	if value is GATEPPVersion:
-		if value.get_script() != get_script():
+		if value._system_id != _system_id:
 			return false
 		next_values = value._values.duplicate(true)
 		next_suffix = value._suffix
@@ -104,7 +108,7 @@ func bump(component: String = "") -> bool:
 
 
 func compare(other: GATEPPVersion) -> int:
-	if other == null or other.get_script() != get_script():
+	if other == null or other._system_id != _system_id:
 		return 0
 	for definition in _components:
 		var result := definition.compare(_values.get(definition.name), other._values.get(definition.name))
@@ -172,14 +176,14 @@ func _bump_at(index: int) -> bool:
 			_values[definition.name] = next_value
 		for lower_index in range(index + 1, _components.size()):
 			var lower := _components[lower_index]
-			if lower.no_reset or lower.optional:
+			if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
 				continue
 			_values[lower.name] = _default_value(lower)
 		return _bump_at(index - 1)
 	_values[definition.name] = next_value
 	for lower_index in range(index + 1, _components.size()):
 		var lower := _components[lower_index]
-		if lower.no_reset or lower.optional:
+		if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
 			continue
 		_values[lower.name] = _default_value(lower)
 	change.emit()
@@ -238,6 +242,7 @@ func _parse_version(text: String) -> Dictionary:
 		var value: Variant
 		if cursor < raw.length() and raw[cursor] == ".":
 			if definition.optional:
+				cursor += 1
 				continue
 			return {"success": false}
 		if definition.limits.size() > 0 and definition.limits[0] is String:
