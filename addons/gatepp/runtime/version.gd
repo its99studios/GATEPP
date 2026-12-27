@@ -54,6 +54,15 @@ func is_valid() -> bool:
 	return _valid
 
 
+func _get(property: StringName) -> Variant:
+	var key := String(property)
+	return _values.get(key) if _values.has(key) else null
+
+
+func _set(property: StringName, _value: Variant) -> bool:
+	return _definition(String(property)) != null
+
+
 func get_component(component: String) -> Variant:
 	return _values.get(component)
 
