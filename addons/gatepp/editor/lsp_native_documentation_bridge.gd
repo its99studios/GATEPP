@@ -85,6 +85,7 @@ var _generated_sync_elapsed := 0.0
 var _native_capabilities: Dictionary = {}
 var _native_classes_queued := false
 var _generated_script_paths := PackedStringArray()
+var _last_connection_warning := ""
 var _open_generated_documents: Dictionary = {}
 var _reported_generated_diagnostics: Dictionary = {}
 
@@ -139,16 +140,24 @@ func _process(delta: float) -> void:
 func _connect() -> void:
 	var port := int(ProjectSettings.get_setting("gatepp/lsp/gdscript_port", DEFAULT_PORT))
 	if port < 1 or port > 65535:
-		push_warning("[GATE++] GDScript LSP bridge has an invalid port: %d." % port)
+		_warn_connection_once("[GATE++] GDScript LSP bridge has an invalid port: %d." % port)
 		return
 	_peer = StreamPeerTCP.new()
 	var error := _peer.connect_to_host(HOST, port)
 	if error != OK:
-		push_warning("[GATE++] Could not connect to Godot's GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
+		_warn_connection_once("[GATE++] Could not connect to Godot's GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
 		_peer = null
 		return
+	_last_connection_warning = ""
 	_peer.set_no_delay(true)
 	print("[GATE++] Connecting to Godot's GDScript LSP on %s:%d." % [HOST, port])
+
+
+func _warn_connection_once(message: String) -> void:
+	if message == _last_connection_warning:
+		return
+	_last_connection_warning = message
+	push_warning(message)
 
 
 func _send_initialize() -> void:
