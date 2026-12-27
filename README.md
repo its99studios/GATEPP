@@ -290,6 +290,12 @@ func _on_editor_version_breaking_change():	# Runs when a breaking-change compone
 var settings_version: IntVer = 3	# (V)
 var enemy_version: SemVer = 3.1.0	# (M.m.p)
 var craftmine_version: DropVer = 26.1.2	# (y.d.p)
+
+# Comparing versions
+
+# Suffixes declared last are considered higher versions
+print(PhaseVer(a1.0.0-devtest > a1.0.0-dev1)	# False
+print(PhaseVer(a1.0.1-dev1 < a1.0.1-dev3)	# True
 ```
 
 The `versioning` keyword initializes a custom versioning system that can be used to version components of a project. A versioning system can define its format, value limits, valid suffixes, and change signals, which can be connected to run specific functions.
