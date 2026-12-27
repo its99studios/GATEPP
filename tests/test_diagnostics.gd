@@ -365,6 +365,8 @@ func _test_generated_gdscript_diagnostic() -> bool:
 		and formatted.contains("res://player.gatepp")
 		and formatted.contains("res://shared.gatepp")
 		and formatted.contains("Cannot call on an expression.")
+		and formatted.contains("extends Node")
+		and formatted.contains("value()")
 	)
 
 
