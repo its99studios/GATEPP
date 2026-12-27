@@ -105,7 +105,6 @@ func _process(delta: float) -> void:
 		_retry_elapsed += delta
 		if _retry_elapsed >= RETRY_SECONDS:
 			_retry_elapsed = 0.0
-	_generated_sync_elapsed = 0.0
 			_connect()
 		return
 
@@ -453,6 +452,7 @@ func _disconnect() -> void:
 	_requested_classes.clear()
 	_native_class_parents.clear()
 	_loaded_class_count = 0
+	_generated_sync_elapsed = 0.0
 	_native_capabilities.clear()
 	_native_classes_queued = false
 	_open_generated_documents.clear()
