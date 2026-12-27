@@ -110,6 +110,38 @@ func get_dimension() -> int:
 	return _dimension
 
 
+func to_vector_n() -> VectorN:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = float(_components[index])
+	return VectorN.new(_dimension, values)
+
+
+func to_vector_ni() -> VectorNi:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = int(_components[index])
+	return VectorNi.new(_dimension, values)
+
+
+func add(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return _binary_operation(other, "add")
+
+
+func subtract(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return _binary_operation(other, "sub")
+
+
+func multiply(other: Variant) -> GATEPPVectorBase:
+	return _binary_operation(other, "mul")
+
+
+func divide(other: Variant) -> GATEPPVectorBase:
+	return _binary_operation(other, "div")
+
+
 func get_components() -> Array:
 	return _components.duplicate()
 
