@@ -118,20 +118,20 @@ func get_dimension() -> int:
 	return _dimension
 
 
-func to_vector_n() -> VectorN:
+func to_vector_n() -> GATEPPVectorBase:
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
 		values[index] = float(_components[index])
-	return VectorN.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
 
 
-func to_vector_ni() -> VectorNi:
+func to_vector_ni() -> GATEPPVectorBase:
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
 		values[index] = int(_components[index])
-	return VectorNi.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_ni.gd").new(_dimension, values)
 
 
 func add(other: GATEPPVectorBase) -> GATEPPVectorBase:
@@ -192,23 +192,23 @@ func distance_to(other: GATEPPVectorBase) -> float:
 	return sqrt(float(distance_squared_to(other)))
 
 
-func normalized() -> VectorN:
+func normalized() -> GATEPPVectorBase:
 	var magnitude := length()
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
 		values[index] = 0.0 if is_zero_approx(magnitude) else float(_components[index]) / magnitude
-	return VectorN.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
 
 
-func direction_to(other: GATEPPVectorBase) -> VectorN:
+func direction_to(other: GATEPPVectorBase) -> GATEPPVectorBase:
 	if not _validate_other(other):
-		return VectorN.new()
+		return load("res://addons/gatepp/runtime/vector_n.gd").new()
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
 		values[index] = float(other._components[index] - _components[index])
-	return VectorN.new(_dimension, values).normalized()
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values).normalized()
 
 
 func abs_vector() -> GATEPPVectorBase:
@@ -325,8 +325,8 @@ func _calculate(left: Variant, right: Variant, operation: String) -> Variant:
 
 func _create_result(values: Array, as_float: bool) -> GATEPPVectorBase:
 	if as_float:
-		return VectorN.new(_dimension, values)
-	return VectorNi.new(_dimension, values)
+		return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_ni.gd").new(_dimension, values)
 
 
 func _validate_other(other: GATEPPVectorBase) -> bool:
@@ -361,7 +361,7 @@ func _is_integer_vector() -> bool:
 
 
 func _create_vector(values: Array) -> GATEPPVectorBase:
-	return VectorN.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
 
 
 func _to_string() -> String:
