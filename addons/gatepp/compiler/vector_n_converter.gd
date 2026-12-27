@@ -50,7 +50,8 @@ static func convert(source: String) -> String:
 			cursor += 1
 		var identifier := source.substr(identifier_start, cursor - identifier_start)
 		var previous := source[identifier_start - 1] if identifier_start > 0 else ""
-		if previous == "." or identifier not in ["VectorN", "VectorNi", "vecN", "vecNi", "nf", "ni", "n"]:
+		var prefix := source.substr(0, identifier_start).strip_edges()
+		if previous == "." or identifier not in ["VectorN", "VectorNi", "vecN", "vecNi", "nf", "ni", "n"] or prefix.ends_with("func") or prefix.ends_with("static func"):
 			output += identifier
 			continue
 
