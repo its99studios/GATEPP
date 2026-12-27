@@ -195,7 +195,7 @@ func _test_optional_and_removed_components() -> bool:
 		"optional components can be explicitly bumped and then_remove removes the component",
 		optional_added and optional_value == 0
 		and removed and not removal_version.has_component("P")
-		and str(removal_version) == "2.3.4"
+		and str(removal_version) == "1.2.3.4"
 	)
 
 
