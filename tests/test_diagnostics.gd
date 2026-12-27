@@ -234,11 +234,11 @@ func _test_transformer_diagnostics() -> bool:
 
 func _test_versioning_diagnostics() -> bool:
 	var missing_format := Diagnostics.of_text(
-		"versioning PhaseVer(P, M):\\n\\tP.limit(a, b)",
+		"versioning PhaseVer(P, M):\n\tP.limit(a, b)",
 		"res://version.gatepp"
 	)
 	var invalid_dot := Diagnostics.of_text(
-		"versioning PhaseVer(P):\\n\\tformat = P\\n\\tP.limit(\".\", \"a\")",
+		"versioning PhaseVer(P):\n\tformat = P\n\tP.limit(\".\", \"a\")",
 		"res://version.gatepp"
 	)
 	return _report(
