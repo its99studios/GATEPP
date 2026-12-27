@@ -46,6 +46,7 @@ func _test_indented_declaration() -> bool:
 	return _report(
 		"indented versioning declaration",
 		bool(result.get("success", false))
+		and output.begins_with("@tool\n")
 		and output.contains("class PhaseVer extends \"res://addons/gatepp/runtime/version.gd\":")
 		and output.contains("_GATEPPVersionComponent.new(\"P\", [\"a\", \"b\", \"g\"], false, false, false, true)")
 		and output.contains("configure_callbacks")
@@ -61,6 +62,7 @@ func _test_c_block_declaration() -> bool:
 	return _report(
 		"C-block versioning declaration",
 		bool(result.get("success", false))
+		and output.begins_with("@tool\n")
 		and output.contains("class PhaseVer extends \"res://addons/gatepp/runtime/version.gd\":")
 		and not output.contains("versioning PhaseVer")
 	)
