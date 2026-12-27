@@ -2,7 +2,7 @@
 class_name IntVer
 extends "res://addons/gatepp/runtime/version.gd"
 
-const VersionComponentScript := preload("res://addons/gatepp/runtime/version_component.gd")
+const ComponentScript := preload("res://addons/gatepp/runtime/version_component.gd")
 
 ## Built-in IntVer system, using the shared GATE++ version runtime.
 
@@ -11,7 +11,7 @@ static var _SCHEMA: Array = []
 
 static func _get_schema() -> Array:
 	if _SCHEMA.is_empty():
-		_SCHEMA = [VersionComponentScript.new("V")]
+		_SCHEMA = [ComponentScript.new("V")]
 	return _SCHEMA
 
 
