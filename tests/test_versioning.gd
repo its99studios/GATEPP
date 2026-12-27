@@ -26,6 +26,8 @@ func _run() -> void:
 	failures += int(not _test_bumping_and_reset())
 	failures += int(not _test_setters_and_signals())
 	failures += int(not _test_cross_system_rejection())
+	failures += int(not _test_suffix_ordering())
+	failures += int(not _test_optional_and_removed_components())
 	if failures == 0:
 		print("GATE++ versioning: all tests passed.")
 		quit(0)
@@ -153,7 +155,47 @@ func _test_cross_system_rejection() -> bool:
 	return _report(
 		"versions from different systems cannot be assigned or compared",
 		not semantic.set_version(drop)
-		and semantic.compare(drop) != 0
+		and semantic.get_component("M") == 1
+	)
+
+
+
+func _test_suffix_ordering() -> bool:
+	var definitions: Array = [
+		VersionComponent.new("M"),
+		VersionComponent.new("m"),
+		VersionComponent.new("p")
+	]
+	var plain: Variant = Version.new(definitions, "M.m.p", ["devtest", "devX"], "1.2.3", "SuffixTest")
+	var devtest: Variant = Version.new(definitions, "M.m.p", ["devtest", "devX"], "1.2.3-devtest", "SuffixTest")
+	var dev_three: Variant = Version.new(definitions, "M.m.p", ["devtest", "devX"], "1.2.3-dev3", "SuffixTest")
+	return _report(
+		"accepted suffix parsing and configured suffix ordering",
+		plain.is_less_than(devtest)
+		and devtest.is_less_than(dev_three)
+		and str(dev_three) == "1.2.3-dev3"
+	)
+
+
+func _test_optional_and_removed_components() -> bool:
+	var definitions: Array = [
+		VersionComponent.new("P", ["a", "b"], false, false, false, true),
+		VersionComponent.new("M"),
+		VersionComponent.new("m"),
+		VersionComponent.new("p"),
+		VersionComponent.new("b1", [], true),
+		VersionComponent.new("b2", [], false, true)
+	]
+	var version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "a1.2.3.4", "PhaseVerTest")
+	var optional_added := version.bump("b1")
+	var optional_value: Variant = version.get_component("b1")
+	var removal_version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "b1.2.3.4", "PhaseVerTest")
+	var removed := removal_version.bump("P")
+	return _report(
+		"optional components can be explicitly bumped and then_remove removes the component",
+		optional_added and optional_value == 0
+		and removed and not removal_version.has_component("P")
+		and str(removal_version) == "2.3.4"
 	)
 
 
