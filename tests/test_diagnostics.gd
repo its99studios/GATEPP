@@ -19,6 +19,7 @@ func run() -> int:
 	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
 	failures += int(not _test_transformer_diagnostics())
+	failures += int(not _test_versioning_diagnostics())
 	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
@@ -227,6 +228,27 @@ func _test_transformer_diagnostics() -> bool:
 		and overlap.size() == 1
 		and String(overlap[0].get("code", "")) == "GATEPP_TRANSFORMER"
 		and String(overlap[0].get("message", "")).contains("overlap")
+	)
+
+
+
+func _test_versioning_diagnostics() -> bool:
+	var missing_format := Diagnostics.of_text(
+		"versioning PhaseVer(P, M):\\n\\tP.limit(a, b)",
+		"res://version.gatepp"
+	)
+	var invalid_dot := Diagnostics.of_text(
+		"versioning PhaseVer(P):\\n\\tformat = P\\n\\tP.limit(\".\", \"a\")",
+		"res://version.gatepp"
+	)
+	return _report(
+		"reports invalid versioning declarations",
+		missing_format.size() == 1
+		and String(missing_format[0].get("code", "")) == "GATEPP_VERSIONING"
+		and String(missing_format[0].get("message", "")).contains("format")
+		and invalid_dot.size() == 1
+		and String(invalid_dot[0].get("code", "")) == "GATEPP_VERSIONING"
+		and String(invalid_dot[0].get("message", "")).contains("reserved")
 	)
 
 
