@@ -33,6 +33,7 @@ const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_c
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 const TransformerConverter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
+const VersioningConverter := preload("res://addons/gatepp/compiler/versioning_converter.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
@@ -147,6 +148,13 @@ static func of_text(
 	result = ParameterTypeGroupingConverter.convert(source)
 	if not _succeeded(result):
 		return _one_diagnostic(result, source_path, origins, "parameter-type-grouping")
+	converted = String(result.get("output", source))
+	origins = Builder._remap_line_origins(source, converted, origins)
+	source = converted
+
+	result = VersioningConverter.convert(source)
+	if not _succeeded(result):
+		return _one_diagnostic(result, source_path, origins, "versioning")
 	converted = String(result.get("output", source))
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
