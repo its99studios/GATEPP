@@ -17,5 +17,5 @@ func _is_integer_vector() -> bool:
 	return true
 
 
-func _create_vector(values: Array) -> Variant:
+func _create_vector(values: Array) -> GATEPPVectorBase:
 	return load("res://addons/gatepp/runtime/vector_ni.gd").new(_dimension, values)
