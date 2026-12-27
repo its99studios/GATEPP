@@ -249,14 +249,20 @@ func _sync_generated_documents() -> void:
 	var wanted: Dictionary = {}
 	for generated_path in _generated_script_paths:
 		var validation_path := String(generated_path)
-		if not FileAccess.file_exists(validation_path):
-			var rejected_path := validation_path + ".rejected"
-			if FileAccess.file_exists(rejected_path):
-				validation_path = rejected_path
-			else:
-				continue
+		var rejected_path := validation_path + ".rejected"
+		var has_generated := FileAccess.file_exists(validation_path)
+		var has_rejected := FileAccess.file_exists(rejected_path)
+		if has_rejected and (
+				not has_generated
+				or FileAccess.get_modified_time(rejected_path) >= FileAccess.get_modified_time(validation_path)
+		):
+			validation_path = rejected_path
+		elif not has_generated:
+			continue
 		var source := FileAccess.get_file_as_string(validation_path)
-		var uri := _path_to_uri(validation_path)
+		# Keep the URI on the .gd path so Godot's GDScript LSP recognizes the
+		# document even when its contents came from GATE's .gd.rejected artifact.
+		var uri := _path_to_uri(String(generated_path))
 		wanted[uri] = true
 		var content_hash := source.sha256_text()
 		var previous: Dictionary = _open_generated_documents.get(uri, {})
