@@ -357,4 +357,7 @@ func _create_vector(values: Array) -> GATEPPVectorBase:
 
 
 func _to_string() -> String:
-	return "Vector(%d: %s)" % [_dimension, ", ".join(_components.map(func(value: Variant) -> String: return str(value)))]
+	var values := PackedStringArray()
+	for value in _components:
+		values.append(str(value))
+	return "Vector(%d: %s)" % [_dimension, ", ".join(values)]
