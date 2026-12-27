@@ -47,7 +47,7 @@ func _test_indented_declaration() -> bool:
 		"indented versioning declaration",
 		bool(result.get("success", false))
 		and output.contains("class PhaseVer extends "res://addons/gatepp/runtime/version.gd":")
-		and output.contains("GATEPPVersionComponent.new(\"P\", [\"a\", \"b\", \"g\"], false, false, false, true)")
+		and output.contains("_GATEPPVersionComponent.new(\"P\", [\"a\", \"b\", \"g\"], false, false, false, true)")
 		and output.contains("configure_callbacks")
 	)
 
