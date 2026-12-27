@@ -151,7 +151,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			kind = 5
 			var class_origin := _origin_for(origins, node.line, fallback_path)
 			var class_line := _line_for(class_origin, fallback_path, primary_lines, source_texts).strip_edges()
-			if class_line.begins_with("versioning "):
+			if class_line.begins_with("versioning ") or _has_versioning_declaration(name, source_texts, fallback_path, primary_lines):
 				detail = "Versioning"
 			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
@@ -195,6 +195,24 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			fallback_path, source_texts, end_origin, detail
 		))
 	return result
+
+
+static func _has_versioning_declaration(name: String, source_texts: Dictionary,
+		fallback_path: String, primary_lines: PackedStringArray) -> bool:
+	var candidate_paths := PackedStringArray()
+	for path in source_texts:
+		candidate_paths.append(String(path))
+	if not candidate_paths.has(fallback_path):
+		candidate_paths.append(fallback_path)
+	for path in candidate_paths:
+		var source_text := String(source_texts[path]) if source_texts.has(path) else ""
+		if source_text.is_empty() and path == fallback_path:
+			source_text = "\n".join(primary_lines)
+		for line in source_text.split("\n", true):
+			var declaration := String(line).strip_edges()
+			if declaration.begins_with("versioning " + name + "("):
+				return true
+	return false
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,
