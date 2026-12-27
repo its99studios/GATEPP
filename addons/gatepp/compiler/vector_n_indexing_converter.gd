@@ -20,7 +20,7 @@ static func convert(source: String) -> String:
 
 static func _collect_vector_names(source: String) -> Dictionary:
 	var names: Dictionary = {}
-	var code := GATEPPVectorNShorthandConverter._without_strings_and_comments(source)
+	var code := GATEPPVectorShorthandConverter._without_strings_and_comments(source)
 	var typed := RegEx.new()
 	typed.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*VectorN[i]?\\b")
 	for match in typed.search_all(code):
@@ -33,7 +33,7 @@ static func _collect_vector_names(source: String) -> Dictionary:
 
 
 static func _convert_component_assignment(line: String, vector_names: Dictionary) -> String:
-	var code := GATEPPVectorNShorthandConverter._without_strings_and_comments(line)
+	var code := GATEPPVectorShorthandConverter._without_strings_and_comments(line)
 	var pattern := RegEx.new()
 	pattern.compile("^(\\s*)([A-Za-z_][A-Za-z0-9_]*)\\s*\\[([^\\]]+)\\]\\s*(\\+=|-=|\\*=|/=|=)\\s*(.*?)\\s*(#.*)?$")
 	var match := pattern.search(code)
