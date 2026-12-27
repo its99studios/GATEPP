@@ -21,6 +21,7 @@ const ParameterGroups := preload("res://addons/gatepp/compiler/parameter_type_gr
 const Functions := preload("res://addons/gatepp/compiler/function_converter.gd")
 const Blocks := preload("res://addons/gatepp/compiler/block_converter.gd")
 const Transformers := preload("res://addons/gatepp/compiler/transformer_converter.gd")
+const Versioning := preload("res://addons/gatepp/compiler/versioning_converter.gd")
 const GateIndex := preload("res://addons/gate/editor/index.gd")
 const GateLookup := preload("res://addons/gate/editor/lookup.gd")
 const GateAST := preload("res://addons/gate/compiler/ast.gd")
@@ -88,6 +89,12 @@ static func of_document(source_path: String, source_text: String,
 		origins = Builder._remap_line_origins(source, parameter_output, origins)
 		source = parameter_output
 
+	var versioning_result: Dictionary = Versioning.convert(source)
+	if bool(versioning_result.get("success", false)):
+		var versioning_output := String(versioning_result.get("output", source))
+		origins = Builder._remap_line_origins(source, versioning_output, origins)
+		source = versioning_output
+
 	var transformer_result: Dictionary = Transformers.convert(source)
 	if bool(transformer_result.get("success", false)):
 		var transformer_output := String(transformer_result.get("output", source))
@@ -142,6 +149,10 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		if node is GateAST._ClassDecl:
 			name = node.name
 			kind = 5
+			var class_origin := _origin_for(origins, node.line, fallback_path)
+			var class_line := _line_for(class_origin, fallback_path, primary_lines, source_texts).strip_edges()
+			if class_line.begins_with("versioning "):
+				detail = "Versioning"
 			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
 			name = node.name
