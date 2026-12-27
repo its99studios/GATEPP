@@ -14,6 +14,7 @@ func run() -> int:
 	failures += int(not _test_indexes_gdscript_declarations())
 	failures += int(not _test_indexes_gatepp_function_syntax())
 	failures += int(not _test_indexes_transformer_declarations())
+	failures += int(not _test_indexes_versioning_declarations())
 	failures += int(not _test_resolves_transformer_inheritance())
 	failures += int(not _test_preserves_nested_symbols())
 	failures += int(not _test_reports_symbol_visibility())
@@ -114,6 +115,19 @@ func _test_indexes_transformer_declarations() -> bool:
 		not symbol.is_empty() and String(symbol.get("detail", "")) == "Transformer"
 	)
 
+
+
+
+func _test_indexes_versioning_declarations() -> bool:
+	var source := "versioning PhaseVer(P, M, m, p):\\n\\tformat = PM.m.p\\n\\tP.limit(a, b).then_remove()\\n\\tp.is_bump()"
+	var result := SymbolIndex.of_document("res://tests/versioning_symbols.gatepp", source)
+	if not bool(result.get("success", false)):
+		return _report("indexes versioning declarations", false, String(result.get("error", "")))
+	var symbol := _find(result.get("symbols", []), "PhaseVer", 5)
+	return _report(
+		"indexes versioning declarations as named outline symbols",
+		not symbol.is_empty() and String(symbol.get("detail", "")) == "Versioning"
+	)
 
 
 func _test_resolves_transformer_inheritance() -> bool:
