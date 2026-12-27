@@ -294,6 +294,8 @@ var craftmine_version: DropVer = 26.1.2	# (y.d.p)
 
 The `versioning` keyword initializes a custom versioning system that can be used to version components of a project. A versioning system can define its format, value limits, valid suffixes, and change signals, which can be connected to run specific functions.
 
+NOTE: `v` (but not `v()`) is a shorthand for `SemVer`. e.g. `v2.5.1` -> `SemVer(2.5.1)`
+
 There are 3 built-in versioning systems:
 
 `IntVer` (V): An integer.
