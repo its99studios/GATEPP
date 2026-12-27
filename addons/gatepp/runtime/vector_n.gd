@@ -9,5 +9,5 @@ func _init(dimension: int = 0, values: Array = []) -> void:
 	_initialize_components(dimension, values, false)
 
 
-func _create_vector(values: Array) -> Variant:
+func _create_vector(values: Array) -> GATEPPVectorBase:
 	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
