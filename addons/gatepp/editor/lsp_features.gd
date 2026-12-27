@@ -246,7 +246,9 @@ static func _is_version_receiver(source: String, receiver: String) -> bool:
 			if type_name in ["IntVer", "SemVer", "DropVer"] or type_name in custom_types:
 				return true
 		if declaration.begins_with(":=") or declaration.begins_with("="):
-			for type_name in ["IntVer", "SemVer", "DropVer"] + custom_types:
+			var version_types: Array[String] = ["IntVer", "SemVer", "DropVer"]
+			version_types.append_array(custom_types)
+			for type_name in version_types:
 				if declaration.contains(type_name + ".new("):
 					return true
 	return false
