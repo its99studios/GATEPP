@@ -9,6 +9,7 @@ const GeneratedDiagnostics := preload("res://addons/gatepp/compiler/generated_di
 const HOST := "127.0.0.1"
 const DEFAULT_PORT := 6005
 const RETRY_SECONDS := 3.0
+const GENERATED_SYNC_INTERVAL := 0.5
 
 class _FrameReader extends RefCounted:
 	const MAX_CONTENT_LENGTH := 4 * 1024 * 1024
@@ -80,6 +81,7 @@ var _pending_requests: Dictionary = {}
 var _requested_classes: Dictionary = {}
 var _native_class_parents: Dictionary = {}
 var _loaded_class_count := 0
+var _generated_sync_elapsed := 0.0
 var _native_capabilities: Dictionary = {}
 var _native_classes_queued := false
 var _generated_script_paths := PackedStringArray()
@@ -103,6 +105,7 @@ func _process(delta: float) -> void:
 		_retry_elapsed += delta
 		if _retry_elapsed >= RETRY_SECONDS:
 			_retry_elapsed = 0.0
+	_generated_sync_elapsed = 0.0
 			_connect()
 		return
 
@@ -124,7 +127,10 @@ func _process(delta: float) -> void:
 		and bool(lsp_server.call("is_listening")):
 			_queue_native_classes(_native_capabilities)
 			_native_classes_queued = true
-		_sync_generated_documents()
+		_generated_sync_elapsed += delta
+		if _generated_sync_elapsed >= GENERATED_SYNC_INTERVAL:
+			_generated_sync_elapsed = 0.0
+			_sync_generated_documents()
 	if _reader.fault != "":
 		_disconnect()
 		return
