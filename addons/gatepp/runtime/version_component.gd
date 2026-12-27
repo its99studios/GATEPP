@@ -47,6 +47,10 @@ func validate(value: Variant) -> bool:
 
 
 func compare(left: Variant, right: Variant) -> int:
+	if left == null and right != null:
+		return -1
+	if left != null and right == null:
+		return 1
 	if typeof(left) == TYPE_INT and typeof(right) == TYPE_INT:
 		return int(left) - int(right)
 	if limits.has(left) and limits.has(right):
