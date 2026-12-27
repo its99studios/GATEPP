@@ -1,6 +1,6 @@
 @tool
 class_name DropVer
-extends GATEPPVersion
+extends "res://addons/gatepp/runtime/version.gd"
 
 ## Built-in DropVer system, using the shared GATE++ version runtime.
 
@@ -9,7 +9,7 @@ static var _SCHEMA: Array = []
 
 static func _get_schema() -> Array:
 	if _SCHEMA.is_empty():
-		_SCHEMA = [GATEPPVersionComponent.new("y"), GATEPPVersionComponent.new("d"), GATEPPVersionComponent.new("p")]
+		_SCHEMA = [preload("res://addons/gatepp/runtime/version_component.gd").new("y"), GATEPPVersionComponent.new("d"), GATEPPVersionComponent.new("p")]
 	return _SCHEMA
 
 
