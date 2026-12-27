@@ -139,7 +139,7 @@ func _connect() -> void:
 	_peer = StreamPeerTCP.new()
 	var error := _peer.connect_to_host(HOST, port)
 	if error != OK:
-		push_warning("[GATE++] Could not connect to God's GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
+		push_warning("[GATE++] Could not connect to Godot's GDScript LSP on %s:%d: %s" % [HOST, port, error_string(error)])
 		_peer = null
 		return
 	_peer.set_no_delay(true)
