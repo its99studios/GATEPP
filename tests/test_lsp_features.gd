@@ -82,12 +82,18 @@ func _test_versioning_completion_and_hover() -> bool:
 	for item in items:
 		labels.append(String(item.get("label", "")))
 	var hover: Variant = Features.hover("versioning PhaseVer(P, M, m, p):", {"line": 0, "character": 2}, Positions.UTF16)
+	var builtin_hover: Variant = Features.hover("var version: SemVer", {"line": 0, "character": 15}, Positions.UTF16)
+	var bump_hover: Variant = Features.hover("version.bump()", {"line": 0, "character": 9}, Positions.UTF16)
 	return _report(
-		"offers versioning component methods and declaration hover documentation",
+		"offers versioning component methods and documents declarations, built-ins, and runtime methods",
 		"limit" in labels and "optional" in labels and "no_reset" in labels
 		and "is_bump" in labels and "then_remove" in labels
 		and hover is Dictionary
 		and String(hover.get("contents", {}).get("value", "")).contains("custom version system")
+		and builtin_hover is Dictionary
+		and String(builtin_hover.get("contents", {}).get("value", "")).contains("semantic version system")
+		and bump_hover is Dictionary
+		and String(bump_hover.get("contents", {}).get("value", "")).contains("Advances the configured default component")
 	)
 
 
