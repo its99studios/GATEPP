@@ -64,6 +64,10 @@ func _get(property: StringName) -> Variant:
 				var index := key.to_int()
 				if index >= 0 and index < _dimension:
 					return _components[index]
+				push_error(
+					"GATE++: Vector component index %d is outside dimension %d."
+					% [index, _dimension]
+				)
 	return null
 
 
@@ -83,6 +87,10 @@ func _set(property: StringName, value: Variant) -> bool:
 			if key.is_valid_int():
 				index = key.to_int()
 	if index < 0 or index >= _dimension:
+		push_error(
+			"GATE++: Vector component index %d is outside dimension %d."
+			% [index, _dimension]
+		)
 		return false
 	if not (value is int or value is float):
 		return false
