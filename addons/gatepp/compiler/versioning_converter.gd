@@ -66,6 +66,8 @@ static func _parse_header(line: String) -> Dictionary:
 	var close := declaration.rfind(")")
 	if open <= 0 or close <= open:
 		return {}
+	if not declaration.substr(close + 1).strip_edges().is_empty():
+		return {}
 	var name := declaration.left(open).strip_edges()
 	if not name.is_valid_identifier():
 		return {}
@@ -101,7 +103,10 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 			var close := line.rfind(")")
 			if close < 0:
 				return _error(index, "Invalid accept_suffixes() declaration.")
-			for suffix in _split_arguments(line.substr(16, close - 16)):
+			var suffix_arguments := _split_arguments(line.substr(16, close - 16))
+			if suffix_arguments.is_empty():
+				return _error(index, "accept_suffixes() requires at least one suffix.")
+			for suffix in suffix_arguments:
 				var clean_suffix := String(suffix).strip_edges()
 				if clean_suffix.begins_with('"') and clean_suffix.ends_with('"'):
 					clean_suffix = clean_suffix.substr(1, clean_suffix.length() - 2)
