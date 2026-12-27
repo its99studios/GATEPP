@@ -4,6 +4,7 @@ extends Node
 ## Retrieves native Godot documentation through the editor's own GDScript LSP.
 
 const Protocol := preload("res://addons/gate/editor/lsp_protocol.gd")
+const GeneratedDiagnostics := preload("res://addons/gatepp/compiler/generated_diagnostics.gd")
 
 const HOST := "127.0.0.1"
 const DEFAULT_PORT := 6005
@@ -79,6 +80,9 @@ var _pending_requests: Dictionary = {}
 var _requested_classes: Dictionary = {}
 var _native_class_parents: Dictionary = {}
 var _loaded_class_count := 0
+var _generated_script_paths := PackedStringArray()
+var _open_generated_documents: Dictionary = {}
+var _reported_generated_diagnostics: Dictionary = {}
 
 
 func _ready() -> void:
@@ -116,6 +120,8 @@ func _process(delta: float) -> void:
 		_send_initialize()
 
 	_read()
+	if _initialized:
+		_sync_generated_documents()
 	if _reader.fault != "":
 		_disconnect()
 		return
@@ -178,7 +184,11 @@ func _read() -> void:
 
 func _handle_message(message: Dictionary) -> void:
 	if message.has("method"):
-		if String(message.method) == "gdscript/capabilities":
+		var method := String(message.method)
+		if method == "textDocument/publishDiagnostics":
+			_handle_generated_diagnostics(message.get("params", {}))
+			return
+		if method == "gdscript/capabilities":
 			var params: Variant = message.get("params", {})
 			var class_count: int = -1
 			if params is Dictionary:
@@ -204,6 +214,7 @@ func _handle_message(message: Dictionary) -> void:
 				"method": "initialized",
 				"params": {}
 			})
+			_sync_generated_documents()
 		return
 
 	if not _pending_requests.has(request_id):
@@ -224,6 +235,132 @@ func _handle_message(message: Dictionary) -> void:
 	_send_next_class_request()
 	if _pending_classes.is_empty() and _pending_requests.is_empty() and not _requested_classes.is_empty():
 		print("[GATE++] Cached native Godot documentation for %d classes." % _loaded_class_count)
+
+
+## Sets the generated scripts whose GDScript diagnostics should be collected.
+## Paths are the expected .gd outputs; if GATE rejected a script, its
+## corresponding .gd.rejected file is inspected instead.
+func set_generated_scripts(paths: PackedStringArray) -> void:
+	_generated_script_paths = paths.duplicate()
+	if _initialized:
+		_sync_generated_documents()
+
+
+func _sync_generated_documents() -> void:
+	if not _initialized or _peer == null:
+		return
+	var wanted: Dictionary = {}
+	for generated_path in _generated_script_paths:
+		var validation_path := String(generated_path)
+		if not FileAccess.file_exists(validation_path):
+			var rejected_path := validation_path + ".rejected"
+			if FileAccess.file_exists(rejected_path):
+				validation_path = rejected_path
+			else:
+				continue
+		var source := FileAccess.get_file_as_string(validation_path)
+		var uri := _path_to_uri(validation_path)
+		wanted[uri] = true
+		var content_hash := source.sha256_text()
+		var previous: Dictionary = _open_generated_documents.get(uri, {})
+		if String(previous.get("sha256", "")) == content_hash:
+			continue
+		if not previous.is_empty():
+			_send({
+				"jsonrpc": "2.0",
+				"method": "textDocument/didClose",
+				"params": {"textDocument": {"uri": uri}}
+			})
+		_send({
+			"jsonrpc": "2.0",
+			"method": "textDocument/didOpen",
+			"params": {
+				"textDocument": {
+					"uri": uri,
+					"languageId": "gdscript",
+					"version": int(previous.get("version", 0)) + 1,
+					"text": source
+				}
+			}
+		})
+		_open_generated_documents[uri] = {
+			"path": validation_path,
+			"generated_path": String(generated_path),
+			"sha256": content_hash,
+			"version": int(previous.get("version", 0)) + 1
+		}
+	for uri in _open_generated_documents.keys():
+		if wanted.has(uri):
+			continue
+		_send({
+			"jsonrpc": "2.0",
+			"method": "textDocument/didClose",
+			"params": {"textDocument": {"uri": String(uri)}}
+		})
+		_open_generated_documents.erase(uri)
+		_reported_generated_diagnostics.erase(uri)
+
+
+func _handle_generated_diagnostics(params: Variant) -> void:
+	if not params is Dictionary:
+		return
+	var uri := String(params.get("uri", ""))
+	if not _open_generated_documents.has(uri):
+		return
+	var document: Dictionary = _open_generated_documents[uri]
+	var diagnostics: Variant = params.get("diagnostics", [])
+	if not diagnostics is Array:
+		return
+	var signature := JSON.stringify(diagnostics)
+	if String(_reported_generated_diagnostics.get(uri, "")) == signature:
+		return
+	_reported_generated_diagnostics[uri] = signature
+	if diagnostics.is_empty():
+		return
+	var validation_path := String(document.get("path", ""))
+	var generated_path := String(document.get("generated_path", validation_path))
+	var generated_source := FileAccess.get_file_as_string(validation_path)
+	var gate_path := generated_path.trim_suffix(".gd") + ".gate"
+	var source_map := _read_source_map(gate_path + ".map")
+	for item in diagnostics:
+		if not item is Dictionary:
+			continue
+		var severity := int(item.get("severity", 1))
+		if severity > 2:
+			continue
+		var description := GeneratedDiagnostics.describe(
+			validation_path,
+			item,
+			source_map,
+			generated_source
+		)
+		var message := "[GATE++] " + GeneratedDiagnostics.format(description)
+		if severity == 1:
+			push_error(message)
+		else:
+			push_warning(message)
+
+
+func _read_source_map(map_path: String) -> Dictionary:
+	if not FileAccess.file_exists(map_path):
+		return {}
+	var file := FileAccess.open(map_path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parser := JSON.new()
+	var error := parser.parse(file.get_as_text())
+	file.close()
+	if error != OK or not parser.data is Dictionary:
+		return {}
+	return parser.data
+
+
+func _path_to_uri(path: String) -> String:
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var encoded_path := absolute_path.uri_encode().replace("%2F", "/").replace("%3A", ":")
+	if encoded_path.length() > 1 and encoded_path[1] == ":":
+		encoded_path = "/" + encoded_path
+	return "file://" + encoded_path
 
 
 func _queue_native_classes(params: Variant) -> void:
@@ -296,4 +433,6 @@ func _disconnect() -> void:
 	_requested_classes.clear()
 	_native_class_parents.clear()
 	_loaded_class_count = 0
+	_open_generated_documents.clear()
+	_reported_generated_diagnostics.clear()
 	_retry_elapsed = 0.0
