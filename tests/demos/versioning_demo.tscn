@@ -79,6 +79,10 @@ text = "Edit component"
 layout_mode = 2
 text = "Compare SemVer against 3.0.0"
 
+[node name="CopyVersion" type="Button" parent="Margin/Content"]
+layout_mode = 2
+text = "set_version() ← 3.0.0"
+
 [node name="Status" type="Label" parent="Margin/Content"]
 layout_mode = 2
 autowrap_mode = 3
@@ -96,6 +100,6 @@ size_flags_vertical = 3
 [node name="Footer" type="Label" parent="Margin/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Try all four systems. Default bump, explicit component bumps, set_component(), comparisons, and both change signals are demonstrated."
+text = "Try all four systems. Default and explicit bumps, set_component(), set_version(), comparisons, and both change signals are demonstrated."
 autowrap_mode = 3
 horizontal_alignment = 1
