@@ -15,6 +15,7 @@ GATE++ supports Godot 4.8 and later.
   - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Inferred Variable Declarations](#inferred-variable-declarations)
   - [Transformers](#transformers)
+  - [Custom Versioning Systems](#custom-versioning-systems)
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
@@ -292,6 +293,156 @@ transformer part float int advanced_model {
 ```
 
 Both declaration styles describe the same Transformer structure. In C-block syntax, the input type and output type appear before the Transformer's name.
+### Custom Versioning Systems
+
+Use `versioning` to define a custom version system. Every version system, including the built-in systems, uses the shared `Version` runtime class and the same versioning rules.
+
+A version system declares its ordered components and a mandatory format. Every declared component must appear in the format. Component names are case-sensitive.
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2):
+    format = PM.m.p.b1.b2
+
+    # String component with an explicit sequence of allowed values.
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+
+    b1.optional()
+    b2.no_reset()
+
+    # The patch component is the default for bump().
+    p.is_bump()
+
+    accept_suffixes("devtest", "dev"X)
+
+    change.connect(_on_version_change)
+    breaking_change.connect(_on_breaking_version_change)
+```
+
+#### Components
+
+Components are declared in order inside the `versioning` parameter list. Components can contain nonnegative integers or strings. Negative numeric values are invalid. A component's `limit()` defines its permitted values; string components use the declared order of values.
+
+Capitalized component names identify breaking-change components. Lowercase component names are not breaking-change components.
+
+Every component must be represented in `format`. The format specifies the order and separators used when displaying a version. For example, `PM.m.p.b1.b2` places the value of `P` directly before `M`, then separates the remaining components with dots.
+
+Use `.optional()` to mark a component as optional. Optional components are omitted from the formatted version when absent. They are also skipped by automatic `bump()`, even when they currently have a value.
+
+Use `.no_reset()` to prevent a component from resetting when a component to its left is bumped. This also applies during rollover.
+
+Use `.is_bump()` to select the default component changed by `bump()`.
+
+#### Component limits and rollover
+
+Use `limit()` to declare the allowed values for a component. For string components, the listed order determines their order during comparison and bumping.
+
+When a component is bumped beyond its final allowed value, it normally wraps to the first allowed value and carries the bump into the next component to its left. If the first component itself overflows, the bump fails with an error.
+
+Attach `.then_remove()` to a string component's `limit()` to change its rollover behavior. Instead of wrapping to the first value, the component is removed from the version when it advances beyond its final allowed value. A removed component is no longer part of the version.
+
+When a component to the left is bumped, lower components normally reset according to the version system's rules. A component marked with `.no_reset()` retains its value.
+
+#### Version values and construction
+
+A version system declaration makes its version type available for typed declarations and construction.
+
+```gdscript
+var editor_version: PhaseVer = a1.5.0
+var settings_version: IntVer = 3
+var enemy_version: SemVer = 3.1.0
+var world_version: DropVer = 26.1.2
+```
+
+A bare version literal requires an expected version type. It cannot be used as a function argument because an argument does not provide a version type context.
+
+Use the version type's constructor when the type must be explicit:
+
+```gdscript
+var version := SemVer(2.5.1)
+var another_version := SemVer(3.0.0)
+
+func set_release(version: SemVer) -> void:
+    pass
+
+set_release(SemVer(2.5.1))
+```
+
+The `v` prefix is a shorthand exclusively for `SemVer`. It is equivalent to constructing a `SemVer` value. It is not a general prefix for custom version systems or other built-in systems.
+
+```gdscript
+var release := v2.5.1
+set_release(v3.0.0)
+```
+
+#### Built-in version systems
+
+GATE++ provides three built-in version systems. They are defined using the same versioning mechanism as custom systems and use the shared `Version` runtime behavior.
+
+| Type | Components | Description |
+|---|---|---|
+| `IntVer` | `V` | A single integer version component. |
+| `SemVer` | `M.m.p` | Semantic-version-style major, minor, and patch components. |
+| `DropVer` | `y.d.p` | Year, drop, and patch components, similar to Minecraft's versioning. |
+
+The `v` literal prefix is reserved for `SemVer`.
+
+#### Bumping versions
+
+Use `bump()` to advance a version. By default, it bumps the rightmost non-optional component. A version system can select a different default with `.is_bump()`, and the caller can override the default by passing a component to `bump()`.
+
+```gdscript
+var editor_version: PhaseVer = a1.5.0
+
+editor_version.bump()    # Uses the configured default component.
+editor_version.bump(M)   # Explicitly bumps M.
+```
+
+Bumping a component can reset components to its right, subject to their reset rules. If a component reaches its limit, it rolls over and carries the bump to the component on its left. A rollover beyond the first component is an error.
+
+Optional components are skipped by automatic `bump()`, whether or not they currently have values. They can still be selected explicitly.
+
+#### Changing version components
+
+Version objects are mutable, but their components cannot be assigned directly. Read component values through the version object, but use the version API to change them so the version system's validation and signals are applied.
+
+```gdscript
+var version: SemVer = 2.5.1
+
+# Invalid: direct component assignment is not allowed.
+# version.p = 2
+
+version.set_component(p, 2)
+version.set_version(SemVer(3.0.0))
+```
+
+`set_component(component, value)` changes one component. `set_version(version)` replaces the version's component values. A version can only be compared with, or assigned from, a value belonging to the same version system.
+
+Both setters emit `change` when a component value actually changes. They also emit `breaking_change` when the change affects a component marked as a breaking-change component.
+
+#### Comparison
+
+Versions can only be compared with versions from the same version system. Comparing different version systems is invalid.
+
+Components are compared in their declared order, from left to right. The first component that differs determines the comparison result. Integer components compare numerically; string components compare according to the order declared in their `limit()`.
+
+Accepted suffixes participate in version comparison. A version with an accepted suffix is considered higher than the same version without a suffix. When two different accepted suffixes are compared, their order in `accept_suffixes()` determines their precedence.
+
+#### Suffixes and change signals
+
+Use `accept_suffixes()` to declare the suffixes accepted by a version system. A suffix may include an integer placeholder, as in `"dev"X`.
+
+Connect to `change` to respond to version changes, and `breaking_change` to respond to changes involving breaking-change components.
+
+```gdscript
+func _on_version_change() -> void:
+    print("Version changed.")
+
+func _on_breaking_version_change() -> void:
+    display_changelog()
+```
+
+Version systems cannot inherit from other version systems. Each custom `versioning` declaration defines its own component schema and configuration.
+
 ### Grouped Variable Declarations
 
 Declare multiple variables of the same type in one group.
