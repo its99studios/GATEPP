@@ -34,6 +34,7 @@ GATE++ supports Godot 4.8 and later.
   - [Multi-Value Dictionaries](#multi-value-dictionaries)
   - [BigInt](#bigint)
   - [Vector Shorthands](#vector-shorthands)
+  - [Arbitrary-Dimension Vectors](#arbitrary-dimension-vectors)
   - [UID Literals](#uid-literals)
   - [Incomplete Functions](#incomplete-functions)
 - [Door Headers](#door-headers)
@@ -913,6 +914,94 @@ v(1, 2, 3, 4)    # Vector4i
 - `f()` constructs a floating-point vector.
 - `i()` constructs an integer vector.
 - `v()` infers the vector's component type from the arguments.
+
+
+### Arbitrary-Dimension Vectors
+
+Use `VectorN` and `VectorNi` for floating-point and integer vectors with a variable number of dimensions. Unlike Godot's native vector types, their dimension is specified when each instance is constructed. All dimensions share the same GATE++ type: a three-dimensional `VectorN` and a five-dimensional `VectorN` are both `VectorN`.
+
+The dimension must be a positive integer, and the number of supplied components must match it.
+
+```gdscript
+var position: VectorN = VectorN(5: 1.0, 2.0, 3.0, 4.0, 5.0)
+var grid_position: VectorNi = VectorNi(3: 1, 2, 3)
+```
+
+The maximum permitted dimension is controlled by the project setting `gatepp/vectors/max_dimensions`. Its default value is `128`.
+
+#### Constructors and shorthand functions
+
+Use the constructors or shorthand functions to create arbitrary-dimension vectors:
+
+| Syntax | Result |
+|---|---|
+| `VectorN(dimension: components...)` | Floating-point `VectorN` |
+| `VectorNi(dimension: components...)` | Integer `VectorNi` |
+| `vecN(components...)` | Floating-point `VectorN` |
+| `vecNi(components...)` | Integer `VectorNi` |
+| `nf(components...)` | Floating-point `VectorN` |
+| `ni(components...)` | Integer `VectorNi` |
+| `n(components...)` | Infers `VectorN` or `VectorNi` from the components |
+
+The `n()` shorthand creates a `VectorN` if at least one component is floating-point; otherwise, it creates a `VectorNi`.
+
+```gdscript
+var a := vecN(1.0, 2.0, 3.0, 4.0, 5.0)
+var b := nf(1.0, 2.0, 3.0)
+var c := vecNi(1, 2, 3, 4, 5)
+var d := ni(1, 2, 3)
+var e := n(1, 2, 3)       # VectorNi
+var f := n(1, 2.0, 3)     # VectorN
+```
+
+The existing `v()`, `f()`, and `i()` shorthands remain for Godot's native two-, three-, and four-dimensional vector types. They do not construct `VectorN` or `VectorNi`.
+
+#### Components and dimensions
+
+The `dimension` property returns the number of components and is read-only. The vector's dimension cannot be changed after construction, but its components are mutable.
+
+The first four components can be accessed by name. Additional components are accessed by zero-based indexing:
+
+```gdscript
+var position := VectorN(6: 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+
+print(position.dimension) # 6
+print(position.x)         # 1.0
+print(position.y)         # 2.0
+print(position.z)         # 3.0
+print(position.w)         # 4.0
+print(position[4])        # 5.0
+
+position.x = 10.0
+position[5] = 60.0
+```
+
+Indices are zero-based. Negative and out-of-range indices are invalid.
+
+#### Arithmetic and mathematical operations
+
+`VectorN` follows the behavior of Godot's floating-point vector types (`Vector2`, `Vector3`, and `Vector4`). `VectorNi` follows the behavior of the corresponding integer vector types (`Vector2i`, `Vector3i`, and `Vector4i`). This includes their arithmetic operators, scalar operations, mathematical methods, comparison behavior, and integer arithmetic semantics.
+
+#### Conversions
+
+Conversions between `VectorN` and `VectorNi` are explicit. Construct the destination type from the source vector:
+
+```gdscript
+var floating := VectorN(3: 1.5, 2.5, 3.5)
+var integer := VectorNi(floating)
+
+var converted_back := VectorN(integer)
+```
+
+Conversion follows the corresponding Godot native vector conversion behavior. No implicit conversion is performed.
+
+#### Dimension compatibility
+
+Operations between vectors require matching dimensions. When the compiler can determine that two vector dimensions differ, GATE++ reports a compilation error. If a dimension cannot be determined until runtime, the operation is checked at runtime and fails when the dimensions do not match. Vectors are never silently resized, padded, or truncated to make an operation valid.
+
+#### Equality with native vectors
+
+`VectorN` and `VectorNi` are distinct types from Godot's native vector types. Strict equality (`===`) between either arbitrary-dimension vector type and any native `Vector2`, `Vector2i`, `Vector3`, `Vector3i`, `Vector4`, or `Vector4i` value always returns `false`, even when their components and dimensions match.
 
 ### UID Literals
 
