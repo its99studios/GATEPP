@@ -62,7 +62,7 @@ func _test_c_block_declaration() -> bool:
 
 
 func _test_component_options() -> bool:
-	var source := "versioning BuildVer(M, m, p, b1, b2):\n\tformat = M.m.p.b1.b2\n\tb1.optional()\n\tb2.no_reset()\n\tp.is_bump()\n\taccept_suffixes(\"devtest\", \"beta\")\n\tchange.connect(_on_change)\n\tbreaking_change.connect(_on_breaking)"
+	var source := "versioning BuildVer(M, m, p, b1, b2):\n\tformat = M.m.p.b1.b2\n\tb1.optional()\n\tb2.no_reset()\n\tp.is_bump()\n\taccept_suffixes(\"devtest\", \"dev\"X)\n\tchange.connect(_on_change)\n\tbreaking_change.connect(_on_breaking)"
 	var result := Converter.convert(source)
 	var output := String(result.get("output", ""))
 	return _report(
@@ -71,7 +71,7 @@ func _test_component_options() -> bool:
 		and output.contains("\"b1\", [], true, false, false, false)")
 		and output.contains("\"b2\", [], false, true, false, false)")
 		and output.contains("\"p\", [], false, false, true, false)")
-		and output.contains("[\"devtest\", \"beta\"]")
+		and output.contains("[\"devtest\", \"devX\"]")
 		and output.contains("\"_on_change\"")
 		and output.contains("\"_on_breaking\"")
 	)
