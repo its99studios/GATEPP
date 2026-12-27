@@ -35,9 +35,7 @@ func validate(value: Variant) -> bool:
 		if value < 0:
 			return false
 	elif value is String:
-		if value == ".":
-			return false
-		if not limits.is_empty() and not limits.has(value):
+		if value == "." or limits.is_empty() or not limits.has(value):
 			return false
 	else:
 		return false
