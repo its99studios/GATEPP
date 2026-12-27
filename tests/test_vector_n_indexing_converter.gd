@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Converter := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
+const ShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 
 const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
@@ -22,7 +23,7 @@ func run() -> int:
 func _test_reads() -> bool:
 	var source := "var position := nf(1.0, 2.0, 3.0, 4.0, 5.0)\nvar first = position[0]\nvar fifth = position[index + 1]"
 	var expected := "var position := VectorN.new(5, [1.0, 2.0, 3.0, 4.0, 5.0])\nvar first = position.get_component(0)\nvar fifth = position.get_component(index + 1)"
-	return _report("converts indexed reads on inferred VectorN variables", Converter.convert(source) == expected)
+	return _report("converts indexed reads on inferred VectorN variables", Converter.convert(ShorthandConverter.convert(source)) == expected)
 
 
 func _test_assignments() -> bool:
