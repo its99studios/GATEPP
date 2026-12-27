@@ -270,7 +270,7 @@ static func _indent(line: String) -> int:
 static func _rewrite_constructors(source: String, known_systems: Dictionary) -> String:
 	var output := source
 	var constructor_regex := RegEx.new()
-	constructor_regex.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\\(([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)+)(?:-([A-Za-z][A-Za-z0-9]*))?\\)")
+	constructor_regex.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\\(([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)(?:-([A-Za-z][A-Za-z0-9]*))?\\)")
 	var replacements: Array[Dictionary] = []
 	for match in constructor_regex.search_all(output):
 		var name := match.get_string(1)
@@ -282,19 +282,19 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 			"text": "%s.new(%s, self)" % [name, JSON.stringify(match.get_string(2) + ("-" + match.get_string(3) if not match.get_string(3).is_empty() else ""))]
 		})
 	var shorthand_regex := RegEx.new()
-	shorthand_regex.compile("(?<![A-Za-z0-9_])v([0-9]+(?:\\.[0-9]+)+)")
+	shorthand_regex.compile("(?<![A-Za-z0-9_])v([0-9]+(?:\\.[0-9]+)+)(?:-([A-Za-z][A-Za-z0-9]*))?")
 	for match in shorthand_regex.search_all(output):
 		replacements.append({
 			"start": match.get_start(),
 			"end": match.get_end(),
-			"text": "SemVer.new(%s, self)" % JSON.stringify(match.get_string(1))
+			"text": "SemVer.new(%s, self)" % JSON.stringify(match.get_string(1) + ("-" + match.get_string(2) if not match.get_string(2).is_empty() else ""))
 		})
 	var assignment_regex := RegEx.new()
 	var system_names := PackedStringArray(["IntVer", "SemVer", "DropVer"])
 	for system_name in known_systems:
 		if not system_names.has(String(system_name)):
 			system_names.append(String(system_name))
-	assignment_regex.compile("(:\\s*)(" + "|".join(system_names) + ")\\s*=\\s*([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)+)")
+	assignment_regex.compile("(:\\s*)(" + "|".join(system_names) + ")\\s*=\\s*([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)")
 	for match in assignment_regex.search_all(output):
 		replacements.append({
 			"start": match.get_start(3),
