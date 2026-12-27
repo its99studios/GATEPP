@@ -121,7 +121,13 @@ func compare(other: GATEPPVersion) -> int:
 		return 1
 	if _suffix.is_empty():
 		return 0
-	return _suffixes.find(_suffix) - _suffixes.find(other._suffix)
+	var left_rank := _suffix_rank(_suffix)
+	var right_rank := _suffix_rank(other._suffix)
+	if left_rank != right_rank:
+		return left_rank - right_rank
+	var left_number := _suffix_number(_suffix)
+	var right_number := _suffix_number(other._suffix)
+	return left_number - right_number
 
 
 func is_greater_than(other: GATEPPVersion) -> bool:
@@ -223,12 +229,39 @@ func _default_value(definition: GATEPPVersionComponent) -> Variant:
 	return 0
 
 
+func _suffix_rank(value: String) -> int:
+	for index in range(_suffixes.size()):
+		var accepted := _suffixes[index]
+		if accepted == value:
+			return index
+		if accepted.ends_with("X") and value.begins_with(accepted.trim_suffix("X")):
+			var number_text := value.trim_prefix(accepted.trim_suffix("X"))
+			if number_text.is_valid_int():
+				return index
+	return -1
+
+
+func _suffix_number(value: String) -> int:
+	for accepted in _suffixes:
+		if accepted.ends_with("X") and value.begins_with(accepted.trim_suffix("X")):
+			return value.trim_prefix(accepted.trim_suffix("X")).to_int()
+	return 0
+
+
 func _parse_version(text: String) -> Dictionary:
 	var raw := text.strip_edges()
 	var suffix := ""
 	for accepted in _suffixes:
 		var marker := "-" + accepted
-		if raw.ends_with(marker):
+		if accepted.ends_with("X"):
+			var prefix := "-" + accepted.trim_suffix("X")
+			if raw.begins_with(prefix):
+				var number_text := raw.substr(prefix.length())
+				if number_text.is_valid_int() and number_text.to_int() >= 0:
+					suffix = accepted.trim_suffix("X") + number_text
+					raw = raw.substr(0, prefix.length() - 1)
+					break
+		elif raw.ends_with(marker):
 			suffix = accepted
 			raw = raw.trim_suffix(marker)
 			break
