@@ -12,6 +12,7 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
 	failures += int(not _test_transformer_completion_and_hover())
+	failures += int(not _test_versioning_completion_and_hover())
 	failures += int(not _test_explicit_mode_completion())
 	failures += int(not _test_parameter_grouping_and_function_constant_hover())
 	failures += int(not _test_explicit_completion_and_hover())
@@ -70,6 +71,22 @@ func _test_transformer_completion_and_hover() -> bool:
 		and String(mode_hover.get("contents", {}).get("value", "")).contains("Splits an input")
 		and method_hover is Dictionary
 		and String(method_hover.get("contents", {}).get("value", "")).contains("Applies explicit mappings")
+	)
+
+
+
+func _test_versioning_completion_and_hover() -> bool:
+	var items := Features.completion("versioning PhaseVer(P).", {"line": 0, "character": 23}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var hover: Variant = Features.hover("versioning PhaseVer(P, M, m, p):", {"line": 0, "character": 2}, Positions.UTF16)
+	return _report(
+		"offers versioning component methods and declaration hover documentation",
+		"limit" in labels and "optional" in labels and "no_reset" in labels
+		and "is_bump" in labels and "then_remove" in labels
+		and hover is Dictionary
+		and String(hover.get("contents", {}).get("value", "")).contains("custom version system")
 	)
 
 
