@@ -38,7 +38,7 @@ func _init(
 	for suffix in accepted_suffixes:
 		_suffixes.append(String(suffix))
 	if initial_value != null:
-		var parsed := _parse_version(String(initial_value))
+		var parsed := _parse_version(str(initial_value))
 		if bool(parsed.get("success", false)):
 			_values = parsed.values
 			_suffix = String(parsed.get("suffix", ""))
