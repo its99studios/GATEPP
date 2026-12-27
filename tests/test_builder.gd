@@ -128,7 +128,7 @@ func _test_single_file_build() -> bool:
 func _test_versioning_build() -> bool:
 	_write(
 		"versioning.gatepp",
-		"versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b, g).then_remove()\n\tp.is_bump()\nvar editor_version: PhaseVer = a1.5.0\nvar settings_version: SemVer = 3.0.0\nvar enemy_version = SemVer(3.1.0)\nvar shorthand = v2.5.1\\neditor_version.bump(M)\\neditor_version.set_component(p, 2)"
+		"versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b, g).then_remove()\n\tp.is_bump()\nvar editor_version: PhaseVer = a1.5.0\nvar settings_version: SemVer = 3.0.0\nvar enemy_version = SemVer(3.1.0)\nvar shorthand = v2.5.1\neditor_version.bump(M)\neditor_version.set_component(p, 2)"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("versioning.gatepp"), TEST_ROOT, false)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/versioning.gate"))
