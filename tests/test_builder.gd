@@ -22,6 +22,7 @@ func _run() -> void:
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
+	failures += int(not _test_versioning_build())
 	failures += int(not _test_door_header_build())
 	failures += int(not _test_source_map_plain_lines())
 	failures += int(not _test_source_map_autoinit_helpers())
@@ -121,6 +122,25 @@ func _test_single_file_build() -> bool:
 
 	return _report("single-file conversion and writing", passed)
 
+
+
+
+func _test_versioning_build() -> bool:
+	_write(
+		"versioning.gatepp",
+		"versioning PhaseVer(P, M, m, p):\\n\\tformat = PM.m.p\\n\\tP.limit(a, b, g).then_remove()\\n\\tp.is_bump()\\nvar editor_version: PhaseVer = a1.5.0\\nvar settings_version: SemVer = 3.0.0\\nvar enemy_version = SemVer(3.1.0)\\nvar shorthand = v2.5.1"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("versioning.gatepp"), TEST_ROOT, false)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/versioning.gate"))
+	return _report(
+		"custom and built-in version systems are integrated into the build pipeline",
+		error == OK
+		and output.contains("class PhaseVer extends GATEPPVersion:")
+		and output.contains("PhaseVer.new(\"a1.5.0\", self)")
+		and output.contains("SemVer.new(\"3.0.0\", self)")
+		and output.contains("SemVer.new(\"3.1.0\", self)")
+		and output.contains("SemVer.new(\"2.5.1\", self)")
+	)
 
 
 func _test_return_type_first_build() -> bool:
