@@ -343,7 +343,7 @@ static func _rewrite_component_arguments(source: String, known_components: Dicti
 	var output := source
 	var masked := _mask_non_code(source)
 	var expression := RegEx.new()
-	expression.compile("(\\\\.(?:bump|get_component|set_component|has_component)\\\\s*\\\\(\\\\s*)([A-Za-z_][A-Za-z0-9_]*)(\\\\s*(?:,|\\\\)))")
+	expression.compile("(\\.(?:bump|get_component|set_component|has_component)\\s*\\(\\s*)([A-Za-z_][A-Za-z0-9_]*)(\\s*(?:,|\\)))")
 	var replacements: Array[Dictionary] = []
 	for match in expression.search_all(masked):
 		var component := match.get_string(2)
