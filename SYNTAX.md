@@ -320,7 +320,7 @@ versioning PhaseVer(P, M, m, p, b1, b2):
 
 #### Components
 
-Components are declared in order inside the `versioning` parameter list. Components can contain nonnegative integers or strings. Negative numeric values are invalid. A component's `limit()` defines its permitted values; string components use the declared order of values.
+Components are declared in order inside the `versioning` parameter list. Components can contain nonnegative integers or strings. Negative numeric values are invalid. The `limit()` method accepts integer and string values and defines the permitted values for a component. String component values cannot be `"."`, because periods are reserved as version-format separators. String components use the order declared in `limit()`.
 
 Capitalized component names identify breaking-change components. Lowercase component names are not breaking-change components.
 
@@ -334,7 +334,7 @@ Use `.is_bump()` to select the default component changed by `bump()`.
 
 #### Component limits and rollover
 
-Use `limit()` to declare the allowed values for a component. For string components, the listed order determines their order during comparison and bumping.
+Use `limit()` to declare the allowed values for a component. It accepts integer and string values. The string value `"."` is invalid for a component because periods are reserved as version-format separators. For string components, the listed order determines their order during comparison and bumping.
 
 When a component is bumped beyond its final allowed value, it normally wraps to the first allowed value and carries the bump into the next component to its left. If the first component itself overflows, the bump fails with an error.
 
