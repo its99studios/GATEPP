@@ -77,6 +77,8 @@ func _test_component_options() -> bool:
 		and output.contains("\"b2\", [], false, true, false, false)")
 		and output.contains("\"p\", [], false, false, true, false)")
 		and output.contains("[\"devtest\", \"devX\"]")
+		and output.contains('_initialize_version(_get_schema(), "M.m.p", ["devtest", "devX"], value, "BuildVer")')
+		and not output.contains("Array[String](")
 		and output.contains("\"_on_change\"")
 		and output.contains("\"_on_breaking\"")
 	)
