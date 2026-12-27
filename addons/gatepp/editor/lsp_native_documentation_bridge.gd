@@ -94,12 +94,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
-		_disconnect()
-		return
-	if lsp_server == null or not is_instance_valid(lsp_server) or not bool(lsp_server.call("is_listening")):
-		_disconnect()
-		return
+	if lsp_server != null and not is_instance_valid(lsp_server):
+		lsp_server = null
 
 	if _peer == null:
 		_retry_elapsed += delta
@@ -196,7 +192,8 @@ func _handle_message(message: Dictionary) -> void:
 				if native_classes is Array:
 					class_count = native_classes.size()
 			print("[GATE++] Received Godot native documentation capabilities (%d classes)." % class_count)
-			_queue_native_classes(params)
+			if lsp_server != null and is_instance_valid(lsp_server) and bool(lsp_server.call("is_listening")):
+				_queue_native_classes(params)
 		return
 
 	if not message.has("id"):
