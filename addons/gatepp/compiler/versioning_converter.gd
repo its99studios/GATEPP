@@ -328,12 +328,12 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary, kno
 	for system_name in known_systems:
 		if not system_names.has(String(system_name)):
 			system_names.append(String(system_name))
-	assignment_regex.compile("(:\\s*)(" + "|".join(system_names) + ")\\s*=\\s*([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)")
+	assignment_regex.compile("(:\\s*)(" + "|".join(system_names) + ")\\s*=\\s*([A-Za-z]+[0-9]+(?:\\.[0-9]+)*|[0-9]+(?:\\.[0-9]+)*)(?:-([A-Za-z][A-Za-z0-9]*))?")
 	for match in assignment_regex.search_all(masked):
 		replacements.append({
 			"start": match.get_start(3),
 			"end": match.get_end(3),
-			"text": "%s.new(%s%s)" % [match.get_string(2), JSON.stringify(match.get_string(3)), ", self" if bool(known_systems.get(match.get_string(2), false)) else ""]
+			"text": "%s.new(%s%s)" % [match.get_string(2), JSON.stringify(match.get_string(3) + ("-" + match.get_string(4) if not match.get_string(4).is_empty() else "")), ", self" if bool(known_systems.get(match.get_string(2), false)) else ""]
 		})
 	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
 	for replacement in replacements:
