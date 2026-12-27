@@ -161,6 +161,8 @@ func _test_cross_system_rejection() -> bool:
 	return _report(
 		"versions from different systems cannot be assigned or compared",
 		not semantic.set_version(drop)
+		and not semantic.is_less_than(drop)
+		and not semantic.is_equal_to(drop)
 		and semantic.get_component("M") == 1
 	)
 
