@@ -1,0 +1,328 @@
+@tool
+class_name GATEPPVectorBase
+extends RefCounted
+
+## Shared runtime foundation for arbitrary-dimensional GATE++ vectors.
+## Concrete subclasses define component coercion and result construction.
+
+var _components: Array = []
+var _dimension := 0
+
+
+func _initialize_components(dimension: int, values: Array, integer_components: bool) -> bool:
+	var maximum := int(ProjectSettings.get_setting(
+		"gatepp/vectors/max_dimensions",
+		128
+	))
+	if dimension < 1 or dimension > maximum:
+		push_error(
+			"GATE++: Vector dimension must be between 1 and %d; received %d."
+			% [maximum, dimension]
+		)
+		return false
+	if values.size() != dimension:
+		push_error(
+			"GATE++: Vector dimension is %d, but %d components were supplied."
+			% [dimension, values.size()]
+		)
+		return false
+	_components.clear()
+	_components.resize(dimension)
+	for index in range(dimension):
+		var value: Variant = values[index]
+		if integer_components:
+			if not (value is int or value is float):
+				push_error("GATE++: VectorNi components must be numeric.")
+				_components.clear()
+				return false
+			_components[index] = int(value)
+		else:
+			if not (value is int or value is float):
+				push_error("GATE++: VectorN components must be numeric.")
+				_components.clear()
+				return false
+			_components[index] = float(value)
+	_dimension = dimension
+	return true
+
+
+func _get(property: StringName) -> Variant:
+	var key := String(property)
+	match key:
+		"x":
+			return _components[0] if _dimension >= 1 else null
+		"y":
+			return _components[1] if _dimension >= 2 else null
+		"z":
+			return _components[2] if _dimension >= 3 else null
+		"w":
+			return _components[3] if _dimension >= 4 else null
+		"dimension":
+			return _dimension
+		_:
+			if key.is_valid_int():
+				var index := key.to_int()
+				if index >= 0 and index < _dimension:
+					return _components[index]
+	return null
+
+
+func _set(property: StringName, value: Variant) -> bool:
+	var key := String(property)
+	var index := -1
+	match key:
+		"x":
+			index = 0
+		"y":
+			index = 1
+		"z":
+			index = 2
+		"w":
+			index = 3
+		_:
+			if key.is_valid_int():
+				index = key.to_int()
+	if index < 0 or index >= _dimension:
+		return false
+	if not (value is int or value is float):
+		return false
+	_components[index] = _coerce_component(value)
+	return true
+
+
+func get_component(index: int) -> Variant:
+	if not _validate_index(index):
+		return null
+	return _components[index]
+
+
+func set_component(index: int, value: Variant) -> bool:
+	if not _validate_index(index):
+		return false
+	if not (value is int or value is float):
+		push_error("GATE++: Vector components must be numeric.")
+		return false
+	_components[index] = _coerce_component(value)
+	return true
+
+
+func get_dimension() -> int:
+	return _dimension
+
+
+func get_components() -> Array:
+	return _components.duplicate()
+
+
+func duplicate_vector() -> GATEPPVectorBase:
+	return _create_vector(_components.duplicate())
+
+
+func dot(other: GATEPPVectorBase) -> Variant:
+	if not _validate_other(other):
+		return 0
+	var result: Variant = 0.0 if not _is_integer_vector() or not other._is_integer_vector() else 0
+	for index in range(_dimension):
+		result += _components[index] * other._components[index]
+	return result
+
+
+func length_squared() -> Variant:
+	var result: Variant = 0.0 if not _is_integer_vector() else 0
+	for value in _components:
+		result += value * value
+	return result
+
+
+func length() -> float:
+	return sqrt(float(length_squared()))
+
+
+func distance_squared_to(other: GATEPPVectorBase) -> Variant:
+	if not _validate_other(other):
+		return 0
+	var result: Variant = 0.0 if not _is_integer_vector() or not other._is_integer_vector() else 0
+	for index in range(_dimension):
+		var difference: Variant = _components[index] - other._components[index]
+		result += difference * difference
+	return result
+
+
+func distance_to(other: GATEPPVectorBase) -> float:
+	return sqrt(float(distance_squared_to(other)))
+
+
+func normalized() -> VectorN:
+	var magnitude := length()
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = 0.0 if is_zero_approx(magnitude) else float(_components[index]) / magnitude
+	return VectorN.new(_dimension, values)
+
+
+func direction_to(other: GATEPPVectorBase) -> VectorN:
+	if not _validate_other(other):
+		return VectorN.new()
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = float(other._components[index] - _components[index])
+	return VectorN.new(_dimension, values).normalized()
+
+
+func abs_vector() -> GATEPPVectorBase:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = abs(_components[index])
+	return _create_vector(values)
+
+
+func is_equal_approx(other: GATEPPVectorBase) -> bool:
+	if other == null or _dimension != other._dimension:
+		return false
+	for index in range(_dimension):
+		if not is_equal_approx(float(_components[index]), float(other._components[index])):
+			return false
+	return true
+
+
+func min_vector(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return _componentwise(other, "min")
+
+
+func max_vector(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return _componentwise(other, "max")
+
+
+func clamp_vector(minimum: GATEPPVectorBase, maximum: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(minimum) or not _validate_other(maximum):
+		return _create_vector(_components.duplicate())
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = clamp(_components[index], minimum._components[index], maximum._components[index])
+	return _create_vector(values)
+
+
+func _componentwise(other: GATEPPVectorBase, operation: String) -> GATEPPVectorBase:
+	if not _validate_other(other):
+		return _create_vector(_components.duplicate())
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		if operation == "min":
+			values[index] = min(_components[index], other._components[index])
+		else:
+			values[index] = max(_components[index], other._components[index])
+	return _create_vector(values)
+
+
+func _add(other: Variant) -> Variant:
+	return _binary_operation(other, "add")
+
+
+func _sub(other: Variant) -> Variant:
+	return _binary_operation(other, "sub")
+
+
+func _mul(other: Variant) -> Variant:
+	return _binary_operation(other, "mul")
+
+
+func _div(other: Variant) -> Variant:
+	return _binary_operation(other, "div")
+
+
+func _neg() -> Variant:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = -_components[index]
+	return _create_vector(values)
+
+
+func _binary_operation(other: Variant, operation: String) -> Variant:
+	var other_vector := other as GATEPPVectorBase
+	if other_vector != null:
+		if not _validate_other(other_vector):
+			return null
+		var result_is_float := not _is_integer_vector() or not other_vector._is_integer_vector()
+		var values: Array = []
+		values.resize(_dimension)
+		for index in range(_dimension):
+			values[index] = _calculate(_components[index], other_vector._components[index], operation)
+		return _create_result(values, result_is_float)
+	if not (other is int or other is float):
+		return null
+	var scalar_is_float := other is float
+	var scalar_result_is_float := not _is_integer_vector() or scalar_is_float or operation == "div" and scalar_is_float
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = _calculate(_components[index], other, operation)
+	return _create_result(values, scalar_result_is_float)
+
+
+func _calculate(left: Variant, right: Variant, operation: String) -> Variant:
+	match operation:
+		"add":
+			return left + right
+		"sub":
+			return left - right
+		"mul":
+			return left * right
+		"div":
+			if right == 0:
+				push_error("GATE++: Cannot divide a vector by zero.")
+				return 0.0 if not _is_integer_vector() else 0
+			if _is_integer_vector() and right is int:
+				return int(left) / int(right)
+			return float(left) / float(right)
+	return 0
+
+
+func _create_result(values: Array, as_float: bool) -> GATEPPVectorBase:
+	if as_float:
+		return VectorN.new(_dimension, values)
+	return VectorNi.new(_dimension, values)
+
+
+func _validate_other(other: GATEPPVectorBase) -> bool:
+	if other == null:
+		push_error("GATE++: Vector operation requires another VectorN or VectorNi.")
+		return false
+	if _dimension != other._dimension:
+		push_error(
+			"GATE++: Vector dimension mismatch (%d and %d)."
+			% [_dimension, other._dimension]
+		)
+		return false
+	return true
+
+
+func _validate_index(index: int) -> bool:
+	if index < 0 or index >= _dimension:
+		push_error(
+			"GATE++: Vector component index %d is outside dimension %d."
+			% [index, _dimension]
+		)
+		return false
+	return true
+
+
+func _coerce_component(value: Variant) -> Variant:
+	return value
+
+
+func _is_integer_vector() -> bool:
+	return false
+
+
+func _create_vector(values: Array) -> GATEPPVectorBase:
+	return VectorN.new(_dimension, values)
+
+
+func _to_string() -> String:
+	return "Vector(%d: %s)" % [_dimension, ", ".join(_components.map(func(value: Variant) -> String: return str(value)))]
