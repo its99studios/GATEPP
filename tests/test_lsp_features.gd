@@ -13,6 +13,7 @@ func run() -> int:
 	failures += int(not _test_annotation_completion())
 	failures += int(not _test_transformer_completion_and_hover())
 	failures += int(not _test_versioning_completion_and_hover())
+	failures += int(not _test_version_runtime_completion())
 	failures += int(not _test_explicit_mode_completion())
 	failures += int(not _test_parameter_grouping_and_function_constant_hover())
 	failures += int(not _test_explicit_completion_and_hover())
@@ -88,6 +89,28 @@ func _test_versioning_completion_and_hover() -> bool:
 		and hover is Dictionary
 		and String(hover.get("contents", {}).get("value", "")).contains("custom version system")
 	)
+
+
+func _test_version_runtime_completion() -> bool:
+	var typed_source := "var release: SemVer = SemVer(1.2.3)\\nrelease."
+	var runtime_items := Features.completion(typed_source, {"line": 1, "character": 8}, Positions.UTF16)
+	var runtime_labels: Array[String] = []
+	for item in runtime_items:
+		runtime_labels.append(String(item.get("label", "")))
+	var declaration_source := "versioning ReleaseVer(M, m, p):\\n\\t"
+	var declaration_items := Features.completion(declaration_source, {"line": 1, "character": 1}, Positions.UTF16)
+	var declaration_labels: Array[String] = []
+	for item in declaration_items:
+		declaration_labels.append(String(item.get("label", "")))
+	return _report(
+		"offers runtime version APIs for typed version values and declaration-body completions",
+		"bump" in runtime_labels and "set_component" in runtime_labels
+		and "set_version" in runtime_labels and "compare" in runtime_labels
+		and "is_equal_to" in runtime_labels
+		and "format" in declaration_labels and "accept_suffixes" in declaration_labels
+		and "change" in declaration_labels and "breaking_change" in declaration_labels
+	)
+
 
 
 func _test_explicit_mode_completion() -> bool:
