@@ -34,6 +34,13 @@ static func validate(source: String) -> Dictionary:
 				"line": line,
 				"message": "Vector dimension must be a positive integer."
 			}
+		var maximum := int(ProjectSettings.get_setting("gatepp/vectors/max_dimensions", 128))
+		if dimension > maximum:
+			return {
+				"success": false,
+				"line": line,
+				"message": "Vector dimension %d exceeds the configured maximum of %d." % [dimension, maximum]
+			}
 		if dimension != values.size():
 			return {
 				"success": false,
