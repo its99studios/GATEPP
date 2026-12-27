@@ -84,10 +84,10 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 	var callbacks := {"change": "", "breaking_change": ""}
 	var seen_format := false
 	for index in range(body.size()):
-		var line := String(body[index]).strip_edges()
+		var line := _strip_comment(String(body[index])).strip_edges()
 		if line.is_empty() or line.begins_with("#"):
 			continue
-		if line.begins_with("format"):
+		if line.begins_with("format ") or line.begins_with("format="):
 			var equal := line.find("=")
 			if equal < 0 or seen_format:
 				return _error(index, "A versioning system must declare exactly one format.")
@@ -142,12 +142,21 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 						return _error(index, "Version limits cannot contain duplicates.")
 					values.append(value)
 				definition.limits = values
-				definition.then_remove = line.substr(close + 1).strip_edges().begins_with(".then_remove()")
+				var tail := line.substr(close + 1).strip_edges()
+				if not tail.is_empty() and tail != ".then_remove()":
+					return _error(index, "Only then_remove() may follow limit().")
+				definition.then_remove = tail == ".then_remove()"
 			"optional":
+				if not arguments.is_empty() or not line.substr(close + 1).strip_edges().is_empty():
+					return _error(index, "optional() does not accept arguments.")
 				definition.optional = true
 			"no_reset":
+				if not arguments.is_empty() or not line.substr(close + 1).strip_edges().is_empty():
+					return _error(index, "no_reset() does not accept arguments.")
 				definition.no_reset = true
 			"is_bump":
+				if not arguments.is_empty() or not line.substr(close + 1).strip_edges().is_empty():
+					return _error(index, "is_bump() does not accept arguments.")
 				definition.is_bump = true
 			_:
 				return _error(index, "Unknown version component option '%s'." % method)
@@ -362,3 +371,24 @@ static func _mask_non_code(source: String) -> String:
 		else:
 			output += character
 	return output
+
+
+
+static func _strip_comment(line: String) -> String:
+	var quote := ""
+	var escaped := false
+	for index in range(line.length()):
+		var character := line[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == '"' or character == "'":
+			quote = character
+		elif character == "#":
+			return line.left(index)
+	return line
