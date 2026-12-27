@@ -5,6 +5,30 @@ extends RefCounted
 ## Keep this resource self-contained so the LSP works offline and in packaged projects.
 
 const TOPICS := {
+	"bump": """### bump(component?)
+
+Advances the configured default component, or the explicitly named component. Lower components reset according to their `no_reset()` rules; reaching a component limit rolls over to the component on its left.
+""",
+	"set_component": """### set_component(component, value)
+
+Changes one version component after validating its type and configured limits. Use the component identifier (for example, `p`) or its string name. Direct property assignment is not supported.
+""",
+	"get_component": """### get_component(component)
+
+Returns the current value of a component. The component can be supplied as an identifier or a string name.
+""",
+	"set_version": """### set_version(version)
+
+Replaces the current version values with values from another instance of the same version system, or with a valid formatted version string. Invalid input is rejected without changing the current version.
+""",
+	"change": """### change
+
+Signal emitted when a version value changes.
+""",
+	"breaking_change": """### breaking_change
+
+Signal emitted when a version change modifies a component marked as breaking (an uppercase component name).
+""",
 	"versioning": """### versioning
 
 Declares a custom version system. Component names are case-sensitive; uppercase components mark breaking changes. Every component must appear in the format.
