@@ -8,7 +8,7 @@ const Component := "GATEPPVersionComponent"
 static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output := PackedStringArray()
-	var known_systems: Dictionary = {"IntVer": true, "SemVer": true, "DropVer": true}
+	var known_systems: Dictionary = {"IntVer": false, "SemVer": false, "DropVer": false}
 	var index := 0
 	while index < lines.size():
 		var header := _parse_header(String(lines[index]))
@@ -47,7 +47,7 @@ static func convert(source: String) -> Dictionary:
 			return _failure(String(parsed.get("message", "Invalid versioning declaration.")), declaration_line + int(parsed.get("line", 1)))
 		var generated := _generate_class(String(header.name), header.components, parsed)
 		output.append(generated)
-		known_systems[String(header.name)] = true
+		known_systems[String(header.name)] = not String(parsed.callbacks.change).is_empty() or not String(parsed.callbacks.breaking_change).is_empty()
 		if bool(header.c_block):
 			index += 1
 	return {"success": true, "output": _rewrite_constructors("\n".join(output), known_systems)}
@@ -286,7 +286,7 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 		replacements.append({
 			"start": match.get_start(),
 			"end": match.get_end(),
-			"text": "%s.new(%s, self)" % [name, JSON.stringify(match.get_string(2) + ("-" + match.get_string(3) if not match.get_string(3).is_empty() else ""))]
+			"text": "%s.new(%s%s)" % [name, JSON.stringify(match.get_string(2) + ("-" + match.get_string(3) if not match.get_string(3).is_empty() else "")), ", self" if bool(known_systems.get(name, false)) else ""]
 		})
 	var shorthand_regex := RegEx.new()
 	shorthand_regex.compile("(?<![A-Za-z0-9_])v([0-9]+(?:\\.[0-9]+)+)(?:-([A-Za-z][A-Za-z0-9]*))?")
@@ -294,7 +294,7 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 		replacements.append({
 			"start": match.get_start(),
 			"end": match.get_end(),
-			"text": "SemVer.new(%s, self)" % JSON.stringify(match.get_string(1) + ("-" + match.get_string(2) if not match.get_string(2).is_empty() else ""))
+			"text": "SemVer.new(%s)" % JSON.stringify(match.get_string(1) + ("-" + match.get_string(2) if not match.get_string(2).is_empty() else ""))
 		})
 	var assignment_regex := RegEx.new()
 	var system_names := PackedStringArray(["IntVer", "SemVer", "DropVer"])
@@ -306,7 +306,7 @@ static func _rewrite_constructors(source: String, known_systems: Dictionary) -> 
 		replacements.append({
 			"start": match.get_start(3),
 			"end": match.get_end(3),
-			"text": "%s.new(%s, self)" % [match.get_string(2), JSON.stringify(match.get_string(3))]
+			"text": "%s.new(%s%s)" % [match.get_string(2), JSON.stringify(match.get_string(3)), ", self" if bool(known_systems.get(match.get_string(2), false)) else ""]
 		})
 	replacements.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.start) > int(right.start))
 	for replacement in replacements:
