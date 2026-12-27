@@ -10,4 +10,4 @@ func _init(dimension: int = 0, values: Array = []) -> void:
 
 
 func _create_vector(values: Array) -> Variant:
-	return VectorN.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
