@@ -101,9 +101,9 @@ func _test_constructor_rewriting() -> bool:
 		"typed literals, explicit constructors, and v shorthand",
 		bool(result.get("success", false))
 		and output.contains("PhaseVer.new(\"a1.2.3\", self)")
-		and output.contains("SemVer.new(\"2.5.1\", self)")
-		and output.contains("SemVer.new(\"3.0.0\", self)")
-		and output.contains("SemVer.new(\"4.0.0\", self)")
+		and output.contains("SemVer.new(\"2.5.1\")")
+		and output.contains("SemVer.new(\"3.0.0\")")
+		and output.contains("SemVer.new(\"4.0.0\")")
 	)
 
 
