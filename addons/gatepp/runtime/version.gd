@@ -121,7 +121,15 @@ func bump(component: String = "") -> bool:
 		index = _default_bump_index()
 	if index < 0:
 		return false
-	return _bump_at(index)
+	var previous_values := _values.duplicate(true)
+	if not _bump_at(index):
+		return false
+	var breaking_changed := false
+	for definition in _components:
+		if definition.breaking and previous_values.get(definition.name) != _values.get(definition.name):
+			breaking_changed = true
+	_emit_change(breaking_changed)
+	return true
 
 
 func compare(other: GATEPPVersion) -> int:
@@ -176,7 +184,6 @@ func _bump_at(index: int) -> bool:
 	if not _values.has(definition.name) and definition.optional:
 		_values[definition.name] = _default_value(definition)
 		_reset_lower_components(index)
-		_emit_change(definition.breaking)
 		return true
 	var current: Variant = _values.get(definition.name)
 	var next_value: Variant
@@ -202,7 +209,6 @@ func _bump_at(index: int) -> bool:
 				next_value = definition.limits[0]
 	if overflow:
 		if index == 0:
-			_emit_change(definition.breaking)
 			return true
 		if not definition.then_remove:
 			_values[definition.name] = next_value
@@ -210,7 +216,6 @@ func _bump_at(index: int) -> bool:
 		return _bump_at(index - 1)
 	_values[definition.name] = next_value
 	_reset_lower_components(index)
-	_emit_change(definition.breaking)
 	return true
 
 
