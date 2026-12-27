@@ -2,7 +2,7 @@
 class_name GATEPPVersioningConverter
 extends RefCounted
 
-const Component := "GATEPPVersionComponent"
+const Component := "_GATEPPVersionComponent"
 
 
 static func convert(source: String) -> Dictionary:
@@ -216,7 +216,8 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	var component_expressions := PackedStringArray()
 	for definition in parsed.schema:
 		component_expressions.append(
-			"GATEPPVersionComponent.new(%s, %s, %s, %s, %s, %s)" % [
+			"%s.new(%s, %s, %s, %s, %s, %s)" % [
+				Component,
 				JSON.stringify(String(definition.name)),
 				var_to_str(definition.limits),
 				str(bool(definition.optional)),
