@@ -43,6 +43,27 @@ const VERSIONING_METHODS := [
 	{"label": "then_remove", "detail": "Remove a string component after its final allowed value"}
 ]
 
+const VERSIONING_DECLARATION_ITEMS := [
+	{"label": "format", "detail": "Define the component order and separators"},
+	{"label": "accept_suffixes", "detail": "Declare accepted version suffixes and their order"},
+	{"label": "change", "detail": "Signal emitted when version values change"},
+	{"label": "breaking_change", "detail": "Signal emitted when a breaking component changes"}
+]
+
+const VERSION_RUNTIME_METHODS := [
+	{"label": "bump", "detail": "Advance the default or named version component"},
+	{"label": "set_component", "detail": "Validate and update one component"},
+	{"label": "set_version", "detail": "Copy values from another instance of the same version system"},
+	{"label": "get_component", "detail": "Read one component value"},
+	{"label": "has_component", "detail": "Check whether an optional component is present"},
+	{"label": "get_suffix", "detail": "Read the accepted version suffix"},
+	{"label": "is_valid", "detail": "Check whether the version value parsed successfully"},
+	{"label": "compare", "detail": "Compare two instances of the same version system"},
+	{"label": "is_greater_than", "detail": "Check whether this version is greater than another"},
+	{"label": "is_less_than", "detail": "Check whether this version is less than another"},
+	{"label": "is_equal_to", "detail": "Check whether two versions are equal"}
+]
+
 const MODIFIERS := [
 	{"label": "public", "detail": "Public member declaration"},
 	{"label": "private", "detail": "Private member declaration"},
@@ -59,6 +80,8 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		return []
 	var prefix := lines[row].substr(0, mini(int(at.col) - 1, lines[row].length())).strip_edges()
 	var candidates: Array = []
+	var current_line := String(lines[row])
+	var inside_versioning := _inside_versioning(lines, row)
 	if prefix.begins_with("@explicit(") and not prefix.ends_with(")"):
 		candidates = EXPLICIT_MODES
 	elif prefix.begins_with("@"):
@@ -66,7 +89,14 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
 	elif prefix.ends_with("."):
-		candidates = VERSIONING_METHODS if lines[row].strip_edges().begins_with("versioning ") or _inside_versioning(lines, row) else TRANSFORMER_METHODS
+		if current_line.strip_edges().begins_with("versioning ") or inside_versioning:
+			candidates = VERSIONING_METHODS
+		else:
+			var parts := prefix.trim_suffix(".").split(".")
+			var receiver := String(parts.back()) if not parts.is_empty() else ""
+			candidates = VERSION_RUNTIME_METHODS if _is_version_receiver(text, receiver) else TRANSFORMER_METHODS
+	elif inside_versioning and (current_line.begins_with("\\t") or current_line.begins_with(" ")) and (prefix.is_empty() or prefix.ends_with(" ")):
+		candidates = VERSIONING_DECLARATION_ITEMS
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
 	else:
@@ -188,3 +218,35 @@ static func _inside_versioning(lines: PackedStringArray, row: int) -> bool:
 
 static func _is_identifier(character: String) -> bool:
 	return character == "_" or character.is_valid_identifier() or character.is_valid_int()
+
+
+
+static func _is_version_receiver(source: String, receiver: String) -> bool:
+	if receiver.is_empty():
+		return false
+	if receiver in ["IntVer", "SemVer", "DropVer"]:
+		return true
+	var custom_types: Array[String] = []
+	for source_line in source.split("\\n", true):
+		var line := String(source_line).strip_edges()
+		if line.begins_with("versioning "):
+			var declaration := line.trim_prefix("versioning ")
+			var open := declaration.find("(")
+			if open > 0:
+				custom_types.append(declaration.left(open).strip_edges())
+	if receiver in custom_types:
+		return true
+	for source_line in source.split("\\n", true):
+		var line := String(source_line).strip_edges()
+		if not line.begins_with("var " + receiver):
+			continue
+		var declaration := line.trim_prefix("var " + receiver).strip_edges()
+		if declaration.begins_with(":"):
+			var type_name := declaration.trim_prefix(":").split("=")[0].strip_edges()
+			if type_name in ["IntVer", "SemVer", "DropVer"] or type_name in custom_types:
+				return true
+		if declaration.begins_with(":=") or declaration.begins_with("="):
+			for type_name in ["IntVer", "SemVer", "DropVer"] + custom_types:
+				if declaration.contains(type_name + ".new("):
+					return true
+	return false
