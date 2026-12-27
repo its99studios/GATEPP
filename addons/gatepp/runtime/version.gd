@@ -165,13 +165,13 @@ func _bump_at(index: int) -> bool:
 			next_value = definition.limits[current_index + 1]
 		else:
 			overflow = true
+			if index == 0:
+				return false
 			if definition.then_remove:
 				_values.erase(definition.name)
 			else:
 				next_value = definition.limits[0]
 	if overflow:
-		if index == 0:
-			return false
 		if not definition.then_remove:
 			_values[definition.name] = next_value
 		for lower_index in range(index + 1, _components.size()):
@@ -186,9 +186,7 @@ func _bump_at(index: int) -> bool:
 		if lower.no_reset or lower.optional or (lower.then_remove and not _values.has(lower.name)):
 			continue
 		_values[lower.name] = _default_value(lower)
-	change.emit()
-	if definition.breaking:
-		breaking_change.emit()
+	_emit_change(definition.breaking)
 	return true
 
 
