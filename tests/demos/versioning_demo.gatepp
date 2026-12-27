@@ -1,0 +1,117 @@
+extends Control
+
+versioning ReleaseVer(M, m, p, channel):
+	format = M.m.p-channel
+	channel.limit("alpha", "beta", "rc", "stable")
+	p.is_bump()
+	accept_suffixes("dev"X)
+
+@onready var _system_select: OptionButton = $Margin/Content/SystemSelect
+@onready var _version_label: Label = $Margin/Content/VersionPanel/Version
+@onready var _status_label: Label = $Margin/Content/Status
+@onready var _signal_label: Label = $Margin/Content/Signals
+@onready var _bump_button: Button = $Margin/Content/Actions/Bump
+@onready var _major_button: Button = $Margin/Content/Actions/Major
+@onready var _edit_button: Button = $Margin/Content/Actions/Edit
+@onready var _compare_button: Button = $Margin/Content/Compare
+
+var _versions: Array[Variant] = []
+var _active_version: Variant
+var _change_count := 0
+var _breaking_count := 0
+
+
+func _ready() -> void:
+	_versions = [
+		IntVer.new(3),
+		SemVer.new("2.5.1"),
+		DropVer.new("26.1.2"),
+		ReleaseVer.new("1.2.3-alpha")
+	]
+	_system_select.add_item("IntVer")
+	_system_select.add_item("SemVer")
+	_system_select.add_item("DropVer")
+	_system_select.add_item("Custom ReleaseVer")
+	_system_select.item_selected.connect(_on_system_selected)
+	_bump_button.pressed.connect(_on_bump_pressed)
+	_major_button.pressed.connect(_on_major_pressed)
+	_edit_button.pressed.connect(_on_edit_pressed)
+	_compare_button.pressed.connect(_on_compare_pressed)
+	_system_select.select(1)
+	_on_system_selected(1)
+
+
+func _on_system_selected(index: int) -> void:
+	if _active_version != null:
+		if _active_version.change.is_connected(_on_version_changed):
+			_active_version.change.disconnect(_on_version_changed)
+		if _active_version.breaking_change.is_connected(_on_breaking_changed):
+			_active_version.breaking_change.disconnect(_on_breaking_changed)
+	_active_version = _versions[index]
+	_active_version.change.connect(_on_version_changed)
+	_active_version.breaking_change.connect(_on_breaking_changed)
+	_change_count = 0
+	_breaking_count = 0
+	_major_button.disabled = index == 0
+	_edit_button.disabled = index == 0
+	_compare_button.disabled = index != 1
+	_status_label.text = "Selected %s." % _system_select.get_item_text(index)
+	_refresh()
+
+
+func _on_bump_pressed() -> void:
+	var changed: bool = _active_version.bump()
+	_status_label.text = "Default bump succeeded." if changed else "Default bump was rejected."
+	_refresh()
+
+
+func _on_major_pressed() -> void:
+	var component := "M"
+	match _system_select.selected:
+		2:
+			component = "y"
+		3:
+			component = "M"
+	var changed: bool = _active_version.bump(component)
+	_status_label.text = "Bumped component '%s'." % component if changed else "That bump was rejected."
+	_refresh()
+
+
+func _on_edit_pressed() -> void:
+	var changed := false
+	match _system_select.selected:
+		1:
+			changed = _active_version.set_component("p", 9)
+		3:
+			changed = _active_version.set_component("channel", "beta")
+	_status_label.text = "Component updated through set_component()." if changed else "Component update was rejected."
+	_refresh()
+
+
+func _on_compare_pressed() -> void:
+	var current: Variant = _versions[1]
+	var next: Variant = SemVer.new("3.0.0")
+	var comparison: int = current.compare(next)
+	var result := "equal to"
+	if comparison < 0:
+		result = "older than"
+	elif comparison > 0:
+		result = "newer than"
+	_status_label.text = "%s is %s 3.0.0." % [str(current), result]
+
+
+func _on_version_changed() -> void:
+	_change_count += 1
+	_refresh()
+
+
+func _on_breaking_changed() -> void:
+	_breaking_count += 1
+	_refresh()
+
+
+func _refresh() -> void:
+	if _active_version == null:
+		return
+	_version_label.text = str(_active_version)
+	_signal_label.text = "change: %d    breaking_change: %d" % [_change_count, _breaking_count]
