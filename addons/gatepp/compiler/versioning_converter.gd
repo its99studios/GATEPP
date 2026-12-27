@@ -191,10 +191,11 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	var callbacks: Dictionary = parsed.callbacks
 	var result := "class %s extends GATEPPVersion:\n" % name
 	result += "\tfunc _init(value: Variant = null, owner: Object = null) -> void:\n"
-	result += "\t\tsuper([%s], %s, %s, value)\n" % [
+	result += "\t\tsuper([%s], %s, %s, value, %s)\n" % [
 		", ".join(component_expressions),
 		JSON.stringify(String(parsed.format)),
-		var_to_str(parsed.suffixes)
+		var_to_str(parsed.suffixes),
+		JSON.stringify(name)
 	]
 	result += "\t\tconfigure_callbacks(owner, %s, %s)\n" % [
 		JSON.stringify(String(callbacks.change)),
