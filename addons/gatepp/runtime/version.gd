@@ -341,18 +341,21 @@ func _parse_components(index: int, cursor: int, raw: String, values: Dictionary)
 
 
 func _separator_after(component: String) -> String:
+	var format_cursor := 0
 	for index in range(_components.size()):
 		var name := _components[index].name
-		if name != component:
+		var position := _format.find(name, format_cursor)
+		if position < 0:
 			continue
-		if index >= _components.size() - 1:
-			return ""
-		var next_name := _components[index + 1].name
-		var current_position := _format.find(name)
-		var next_position := _format.find(next_name, current_position + name.length())
-		if next_position < 0:
-			return ""
-		return _format.substr(current_position + name.length(), next_position - current_position - name.length())
+		if name == component:
+			if index >= _components.size() - 1:
+				return ""
+			var next_name := _components[index + 1].name
+			var next_position := _format.find(next_name, position + name.length())
+			if next_position < 0:
+				return ""
+			return _format.substr(position + name.length(), next_position - position - name.length())
+		format_cursor = position + name.length()
 	return ""
 
 
