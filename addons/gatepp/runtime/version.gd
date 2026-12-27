@@ -177,13 +177,16 @@ func _bump_at(index: int) -> bool:
 			next_value = definition.limits[current_index + 1]
 		else:
 			overflow = true
-			if index == 0:
+			if index == 0 and not definition.then_remove:
 				return false
 			if definition.then_remove:
 				_values.erase(definition.name)
 			else:
 				next_value = definition.limits[0]
 	if overflow:
+		if index == 0:
+			_emit_change(definition.breaking)
+			return true
 		if not definition.then_remove:
 			_values[definition.name] = next_value
 		_reset_lower_components(index)
