@@ -36,7 +36,7 @@ func _test_assignments() -> bool:
 func _test_compound_assignments() -> bool:
 	var source := "var values: VectorN = nf(1.0, 2.0)\nvar other: VectorN\nvalues[1] += other[0]"
 	var expected := "var values: VectorN = VectorN.new(2, [1.0, 2.0])\nvar other: VectorN\nvalues.set_component(1, values.get_component(1) + (other.get_component(0)))"
-	return _report("converts compound indexed assignments", Converter.convert(source) == expected)
+	return _report("converts compound indexed assignments", _convert_pipeline(source) == expected)
 
 
 func _test_ignores_unrelated_indexing() -> bool:
