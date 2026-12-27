@@ -14,6 +14,7 @@ versioning ReleaseVer(M, m, p, channel):
 @onready var _major_button: Button = $Margin/Content/Actions/Major
 @onready var _edit_button: Button = $Margin/Content/Actions/Edit
 @onready var _compare_button: Button = $Margin/Content/Compare
+@onready var _copy_button: Button = $Margin/Content/CopyVersion
 
 var _versions: Array[Variant] = []
 var _active_version: Variant
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_major_button.pressed.connect(_on_major_pressed)
 	_edit_button.pressed.connect(_on_edit_pressed)
 	_compare_button.pressed.connect(_on_compare_pressed)
+	_copy_button.pressed.connect(_on_copy_version_pressed)
 	_system_select.select(1)
 	_on_system_selected(1)
 
@@ -53,8 +55,9 @@ func _on_system_selected(index: int) -> void:
 	_change_count = 0
 	_breaking_count = 0
 	_major_button.disabled = index == 0
-	_edit_button.disabled = index == 0
+	_edit_button.disabled = index not in [1, 3]
 	_compare_button.disabled = index != 1
+	_copy_button.disabled = index != 1
 	_status_label.text = "Selected %s." % _system_select.get_item_text(index)
 	_refresh()
 
@@ -98,6 +101,12 @@ func _on_compare_pressed() -> void:
 	elif comparison > 0:
 		result = "newer than"
 	_status_label.text = "%s is %s 3.0.0." % [str(current), result]
+
+
+func _on_copy_version_pressed() -> void:
+	var copied: bool = _active_version.set_version(SemVer.new("3.0.0"))
+	_status_label.text = "set_version() copied 3.0.0." if copied else "set_version() rejected the source version."
+	_refresh()
 
 
 func _on_version_changed() -> void:
