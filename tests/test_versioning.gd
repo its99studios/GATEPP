@@ -146,7 +146,7 @@ func _test_bumping_and_reset() -> bool:
 		"1.2.3.4",
 		"ConfiguredBumpTest"
 	)
-	var configured_bump := configured.bump()
+	var configured_bump: bool = configured.bump()
 	return _report(
 		"default and explicit bumping with lower-component reset",
 		patch_bumped and patch_result == "2.5.2"
@@ -161,10 +161,10 @@ func _test_setters_and_signals() -> bool:
 	var version: Variant = SemVerScript.new("2.5.1")
 	version.change.connect(_on_change)
 	version.breaking_change.connect(_on_breaking_change)
-	var valid := version.set_component("m", 6)
-	var invalid := version.set_component("m", -1)
-	var breaking := version.set_component("M", 3)
-	var unchanged := version.set_component("M", 3)
+	var valid: bool = version.set_component("m", 6)
+	var invalid: bool = version.set_component("m", -1)
+	var breaking: bool = version.set_component("M", 3)
+	var unchanged: bool = version.set_component("M", 3)
 	return _report(
 		"validated setters and change signals",
 		valid and not invalid and breaking and unchanged
@@ -179,7 +179,7 @@ func _test_configured_callbacks() -> bool:
 	_breaking_changes = 0
 	var version: Variant = SemVerScript.new("1.0.0")
 	version.configure_callbacks(self, "_on_change", "_on_breaking_change")
-	var changed := version.set_component("M", 2)
+	var changed: bool = version.set_component("M", 2)
 	return _report(
 		"configured version change callbacks",
 		changed and _changes == 1 and _breaking_changes == 1
@@ -226,11 +226,11 @@ func _test_optional_and_removed_components() -> bool:
 		VersionComponent.new("b2", [], false, true)
 	]
 	var version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "a1.2.3.4", "PhaseVerTest")
-	var optional_added := version.bump("b1")
+	var optional_added: bool = version.bump("b1")
 	var optional_value: Variant = version.get_component("b1")
-	var automatic_bump := version.bump()
+	var automatic_bump: bool = version.bump()
 	var removal_version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "b1.2.3.4", "PhaseVerTest")
-	var removed := removal_version.bump("P")
+	var removed: bool = removal_version.bump("P")
 	return _report(
 		"optional components can be explicitly bumped and then_remove removes the component",
 		optional_added and optional_value == 0
@@ -262,7 +262,7 @@ func _test_rollover_and_no_reset() -> bool:
 		VersionComponent.new("b2", [], false, true)
 	]
 	var rollover: Variant = Version.new(rollover_definitions, "M.m.p.b2", [], "0.1.0.4", "RolloverTest")
-	var carried := rollover.bump("m")
+	var carried: bool = rollover.bump("m")
 	var first_component: Variant = Version.new(
 		[VersionComponent.new("M", [0, 1])],
 		"M",
@@ -270,7 +270,7 @@ func _test_rollover_and_no_reset() -> bool:
 		"1",
 		"FirstOverflowTest"
 	)
-	var first_overflow := first_component.bump("M")
+	var first_overflow: bool = first_component.bump("M")
 	var cascading: Variant = Version.new(
 		[
 			VersionComponent.new("M", [0, 1]),
@@ -282,7 +282,7 @@ func _test_rollover_and_no_reset() -> bool:
 		"1.1.1",
 		"CascadingOverflowTest"
 	)
-	var cascading_overflow := cascading.bump("p")
+	var cascading_overflow: bool = cascading.bump("p")
 	var reset_definitions: Array = [
 		VersionComponent.new("M"),
 		VersionComponent.new("m"),
@@ -290,7 +290,7 @@ func _test_rollover_and_no_reset() -> bool:
 		VersionComponent.new("b2", [], false, true)
 	]
 	var reset_version: Variant = Version.new(reset_definitions, "M.m.p.b2", [], "1.2.3.4", "NoResetTest")
-	var reset := reset_version.bump("M")
+	var reset: bool = reset_version.bump("M")
 	return _report(
 		"integer rollover carries left, first-component overflow fails, and no_reset preserves values",
 		carried and str(rollover) == "1.0.0.4"
