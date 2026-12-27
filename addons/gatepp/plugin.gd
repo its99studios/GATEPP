@@ -169,6 +169,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(gdscript_port_setting, false)
 
+	const max_vector_dimensions_setting := "gatepp/vectors/max_dimensions"
+	const default_max_vector_dimensions := 128
+	if not ProjectSettings.has_setting(max_vector_dimensions_setting):
+		ProjectSettings.set_setting(max_vector_dimensions_setting, default_max_vector_dimensions)
+	ProjectSettings.set_initial_value(max_vector_dimensions_setting, default_max_vector_dimensions)
+	ProjectSettings.add_property_info({
+		"name": max_vector_dimensions_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(max_vector_dimensions_setting, true)
+
 	const max_tick_cycles_setting := "gatepp/features/max_tick_cycles"
 	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 	if not ProjectSettings.has_setting(max_tick_cycles_setting):
