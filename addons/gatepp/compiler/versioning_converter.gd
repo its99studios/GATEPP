@@ -239,6 +239,7 @@ static func _generate_class(name: String, components: Array[String], parsed: Dic
 	]
 	return result
 
+
 static func _split_arguments(value: String) -> Array[String]:
 	var result: Array[String] = []
 	var current := ""
