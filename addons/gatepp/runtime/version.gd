@@ -109,7 +109,8 @@ func bump(component: String = "") -> bool:
 
 func compare(other: GATEPPVersion) -> int:
 	if other == null or other._system_id != _system_id:
-		return 0
+		push_error("GATE++: Cannot compare versions from different versioning systems.")
+		return ERR_INVALID_PARAMETER
 	for definition in _components:
 		var result := definition.compare(_values.get(definition.name), other._values.get(definition.name))
 		if result != 0:
