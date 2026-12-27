@@ -134,10 +134,24 @@ func _test_bumping_and_reset() -> bool:
 	var patch_bumped: bool = version.bump()
 	var patch_result := str(version)
 	var major_bumped: bool = version.bump("M")
+	var configured: Variant = Version.new(
+		[
+			VersionComponent.new("M"),
+			VersionComponent.new("m"),
+			VersionComponent.new("p", [], false, false, true),
+			VersionComponent.new("b1")
+		],
+		"M.m.p.b1",
+		[],
+		"1.2.3.4",
+		"ConfiguredBumpTest"
+	)
+	var configured_bump := configured.bump()
 	return _report(
 		"default and explicit bumping with lower-component reset",
 		patch_bumped and patch_result == "2.5.2"
 		and major_bumped and str(version) == "3.0.0"
+		and configured_bump and str(configured) == "1.2.4.0"
 	)
 
 
