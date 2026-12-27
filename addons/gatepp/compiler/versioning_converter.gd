@@ -9,6 +9,7 @@ static func convert(source: String) -> Dictionary:
 	var lines := source.split("\n", true)
 	var output := PackedStringArray()
 	var known_systems: Dictionary = {"IntVer": false, "SemVer": false, "DropVer": false}
+	var requires_tool := false
 	var known_components: Dictionary = {"V": true, "M": true, "m": true, "p": true, "y": true, "d": true}
 	var index := 0
 	while index < lines.size():
@@ -48,12 +49,16 @@ static func convert(source: String) -> Dictionary:
 			return _failure(String(parsed.get("message", "Invalid versioning declaration.")), declaration_line + int(parsed.get("line", 1)))
 		var generated := _generate_class(String(header.name), header.components, parsed)
 		output.append(generated)
+		requires_tool = true
 		known_systems[String(header.name)] = not String(parsed.callbacks.change).is_empty() or not String(parsed.callbacks.breaking_change).is_empty()
 		for component in header.components:
 			known_components[String(component)] = true
 		if bool(header.c_block):
 			index += 1
-	return {"success": true, "output": _rewrite_constructors("\n".join(output), known_systems, known_components)}
+	var converted_source := "\n".join(output)
+	if requires_tool and not converted_source.split("\n", true).has("@tool"):
+		converted_source = "@tool\n" + converted_source
+	return {"success": true, "output": _rewrite_constructors(converted_source, known_systems, known_components)}
 
 
 static func _parse_header(line: String) -> Dictionary:
