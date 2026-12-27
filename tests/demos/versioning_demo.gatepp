@@ -24,10 +24,10 @@ var _breaking_count := 0
 
 func _ready() -> void:
 	_versions = [
-		IntVer.new(3),
-		SemVer.new("2.5.1"),
-		DropVer.new("26.1.2"),
-		ReleaseVer.new("1.2.3-alpha-dev4")
+		IntVer(3),
+		SemVer(2.5.1),
+		DropVer(26.1.2),
+		ReleaseVer(1.2.3-alpha)
 	]
 	_system_select.add_item("IntVer")
 	_system_select.add_item("SemVer")
