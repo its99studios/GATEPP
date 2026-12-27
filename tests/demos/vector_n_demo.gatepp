@@ -1,0 +1,115 @@
+extends Control
+
+const VectorNScript := preload("res://addons/gatepp/runtime/vector_n.gd")
+const VectorNiScript := preload("res://addons/gatepp/runtime/vector_ni.gd")
+
+@onready var _type_select: OptionButton = $Margin/Content/TypeSelect
+@onready var _components_input: LineEdit = $Margin/Content/ComponentsInput
+@onready var _index_input: SpinBox = $Margin/Content/ComponentRow/Index
+@onready var _value_input: LineEdit = $Margin/Content/ComponentRow/Value
+@onready var _vector_label: Label = $Margin/Content/VectorPanel/Vector
+@onready var _dimension_label: Label = $Margin/Content/Info/Dimension
+@onready var _status_label: Label = $Margin/Content/Status
+@onready var _result_label: Label = $Margin/Content/Result
+
+var _vector: Variant
+
+
+func _ready() -> void:
+	_type_select.add_item("VectorN (float)")
+	_type_select.add_item("VectorNi (integer)")
+	_type_select.item_selected.connect(_on_type_selected)
+	$Margin/Content/BuildButton.pressed.connect(_on_build_pressed)
+	$Margin/Content/ComponentRow/SetButton.pressed.connect(_on_set_component_pressed)
+	$Margin/Content/Actions/Normalize.pressed.connect(_on_normalize_pressed)
+	$Margin/Content/Actions/Double.pressed.connect(_on_double_pressed)
+	$Margin/Content/Actions/Absolute.pressed.connect(_on_absolute_pressed)
+	$Margin/Content/Actions/Duplicate.pressed.connect(_on_duplicate_pressed)
+	_type_select.select(0)
+	_on_build_pressed()
+
+
+func _on_type_selected(_index: int) -> void:
+	_on_build_pressed()
+
+
+func _on_build_pressed() -> void:
+	var tokens := _components_input.text.split(",", false)
+	if tokens.is_empty():
+		_set_status("Enter at least one component.")
+		return
+	var values: Array = []
+	for token in tokens:
+		var trimmed := token.strip_edges()
+		if trimmed.is_empty() or not trimmed.is_valid_float():
+			_set_status("Every component must be a valid number.")
+			return
+		if _type_select.selected == 0:
+			values.append(float(trimmed))
+		else:
+			values.append(int(float(trimmed)))
+	if _type_select.selected == 0:
+		_vector = VectorNScript.new(values.size(), values)
+	else:
+		_vector = VectorNiScript.new(values.size(), values)
+	_result_label.text = "No operation yet."
+	_refresh()
+
+
+func _on_set_component_pressed() -> void:
+	if _vector == null:
+		return
+	var index := int(_index_input.value)
+	var raw_value := _value_input.text.strip_edges()
+	if not raw_value.is_valid_float():
+		_set_status("Enter a numeric component value.")
+		return
+	var changed: bool = _vector.set_component(index, float(raw_value))
+	_set_status("Updated component %d." % index if changed else "Component update was rejected.")
+	_refresh()
+
+
+func _on_normalize_pressed() -> void:
+	if _vector == null:
+		return
+	_vector = _vector.normalized()
+	_result_label.text = "Normalized vector (always VectorN): %s" % str(_vector)
+	_refresh()
+
+
+func _on_double_pressed() -> void:
+	if _vector == null:
+		return
+	_vector = _vector.multiply(2)
+	_result_label.text = "Vector multiplied by 2: %s" % str(_vector)
+	_refresh()
+
+
+func _on_absolute_pressed() -> void:
+	if _vector == null:
+		return
+	_vector = _vector.abs_vector()
+	_result_label.text = "Absolute components: %s" % str(_vector)
+	_refresh()
+
+
+func _on_duplicate_pressed() -> void:
+	if _vector == null:
+		return
+	_vector = _vector.duplicate_vector()
+	_result_label.text = "Created an independent duplicate."
+	_refresh()
+
+
+func _refresh() -> void:
+	if _vector == null:
+		return
+	_vector_label.text = str(_vector)
+	_dimension_label.text = "Dimension: %d    Type: %s" % [
+		_vector.dimension,
+		"VectorN" if is_instance_of(_vector, VectorNScript) else "VectorNi"
+	]
+
+
+func _set_status(message: String) -> void:
+	_status_label.text = message
