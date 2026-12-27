@@ -18,4 +18,4 @@ func _is_integer_vector() -> bool:
 
 
 func _create_vector(values: Array) -> Variant:
-	return VectorNi.new(_dimension, values)
+	return load("res://addons/gatepp/runtime/vector_ni.gd").new(_dimension, values)
