@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+const GeneratedDiagnostics := preload("res://addons/gatepp/compiler/generated_diagnostics.gd")
 
 
 const GATEPP_TEST_MODE := "parallel"
@@ -25,6 +26,7 @@ func run() -> int:
 	failures += int(not _test_generated_line_is_ignored())
 	failures += int(not _test_gate_compiler_diagnostic())
 	failures += int(not _test_gate_compiler_source_mapping())
+	failures += int(not _test_generated_gdscript_diagnostic())
 
 	if failures == 0:
 		print("GATE++ diagnostics: all tests passed.")
@@ -329,6 +331,41 @@ func _test_gate_compiler_source_mapping() -> bool:
 				and int(item.line) == 12
 			)
 	return _report("maps GATE compiler errors back to original .gatepp contributors", false)
+
+
+func _test_generated_gdscript_diagnostic() -> bool:
+	var description := GeneratedDiagnostics.describe(
+		"res://gatepp_build/player.gd.rejected",
+		{
+			"range": {
+				"start": {"line": 2, "character": 4},
+				"end": {"line": 2, "character": 8}
+			},
+			"severity": 1,
+			"code": "PARSER_ERROR",
+			"message": "Cannot call on an expression."
+		},
+		{
+			"source": "res://player.gatepp",
+			"sources": [
+				{"path": "res://player.gatepp"},
+				{"path": "res://shared.gatepp"}
+			]
+		},
+		"extends Node\n\nvar value := 1\nvalue()"
+	)
+	var formatted := GeneratedDiagnostics.format(description)
+	return _report(
+		"reports generated GDScript errors with generated coordinates and contributing source files",
+		int(description.get("line", 0)) == 3
+		and int(description.get("column", 0)) == 5
+		and String(description.get("excerpt", "")) == "var value := 1"
+		and description.get("source_paths", PackedStringArray()).size() == 2
+		and formatted.contains("player.gd.rejected:3:5")
+		and formatted.contains("res://player.gatepp")
+		and formatted.contains("res://shared.gatepp")
+		and formatted.contains("Cannot call on an expression.")
+	)
 
 
 func _report(description: String, passed: bool) -> bool:
