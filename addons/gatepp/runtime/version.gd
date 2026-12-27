@@ -26,7 +26,7 @@ func _init(
 	initial_value: Variant = null,
 	system_id: String = ""
 ) -> void:
-	_system_id = system_id
+	_system_id = system_id + "|" + (get_script().resource_path if get_script() != null else "")
 	_format = format_string
 	for definition in components:
 		if definition is GATEPPVersionComponent:
@@ -133,7 +133,7 @@ func bump(component: String = "") -> bool:
 
 
 func compare(other: GATEPPVersion) -> int:
-	if other == null or other._system_id != _system_id:
+	if not _valid or other == null or not other._valid or other._system_id != _system_id:
 		push_error("GATE++: Cannot compare versions from different versioning systems.")
 		return ERR_INVALID_PARAMETER
 	for definition in _components:
@@ -156,15 +156,15 @@ func compare(other: GATEPPVersion) -> int:
 
 
 func is_greater_than(other: GATEPPVersion) -> bool:
-	return compare(other) > 0
+	return other != null and other._valid and _valid and other._system_id == _system_id and compare(other) > 0
 
 
 func is_less_than(other: GATEPPVersion) -> bool:
-	return compare(other) < 0
+	return other != null and other._valid and _valid and other._system_id == _system_id and compare(other) < 0
 
 
 func is_equal_to(other: GATEPPVersion) -> bool:
-	return compare(other) == 0
+	return other != null and other._valid and _valid and other._system_id == _system_id and compare(other) == 0
 
 
 func _emit_change(is_breaking: bool) -> void:
@@ -348,7 +348,6 @@ func _parse_components(index: int, cursor: int, raw: String, values: Dictionary)
 func _separator_after(component: String) -> String:
 	for index in range(_components.size()):
 		var name := _components[index].name
-		var position := _format.find(name)
 		if name != component:
 			continue
 		if index >= _components.size() - 1:
