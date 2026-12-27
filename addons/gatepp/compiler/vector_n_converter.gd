@@ -5,6 +5,44 @@ extends RefCounted
 const ShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 
 
+static func validate(source: String) -> Dictionary:
+	var masked := ShorthandConverter._without_strings_and_comments(source)
+	var pattern := RegEx.new()
+	pattern.compile("\\b(VectorN|VectorNi)\\s*\\(")
+	for match in pattern.search_all(masked):
+		var opening := match.get_end() - 1
+		while opening < source.length() and source[opening] in [" ", "\\t", "\\r", "\\n"]:
+			opening += 1
+		var closing := _find_matching_parenthesis(source, opening)
+		if closing < 0:
+			continue
+		var body := source.substr(opening + 1, closing - opening - 1)
+		var colon := _find_top_level_colon(body)
+		if colon < 0:
+			continue
+		var dimension_text := body.substr(0, colon).strip_edges()
+		if not dimension_text.is_valid_int():
+			continue
+		var dimension := dimension_text.to_int()
+		var values := _split_top_level(body.substr(colon + 1))
+		if values.size() == 1 and values[0].is_empty():
+			values.clear()
+		var line := source.substr(0, match.get_start()).count("\\n") + 1
+		if dimension < 1:
+			return {
+				"success": false,
+				"line": line,
+				"message": "Vector dimension must be a positive integer."
+			}
+		if dimension != values.size():
+			return {
+				"success": false,
+				"line": line,
+				"message": "Vector dimension is %d, but %d components were supplied." % [dimension, values.size()]
+			}
+	return {"success": true}
+
+
 static func convert(source: String) -> String:
 	var declared_types := ShorthandConverter._collect_declared_types(source)
 	var output := ""
