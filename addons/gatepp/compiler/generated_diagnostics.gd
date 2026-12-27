@@ -23,7 +23,7 @@ static func describe(
 	var excerpt := String(lines[line - 1]).trim_suffix("\r") if line <= lines.size() else ""
 	var context := PackedStringArray()
 	if not lines.is_empty():
-		for line_index in range(maxi(0, line - 2), mini(lines.size() - 1, line)):
+		for line_index in range(maxi(0, line - 2), mini(lines.size(), line + 1)):
 			context.append(String(lines[line_index]).trim_suffix("\r"))
 	var source_paths := PackedStringArray()
 	var sources: Variant = source_map.get("sources", [])
