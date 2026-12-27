@@ -1,0 +1,101 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/demos/versioning_demo.gatepp" id="1_script"]
+
+[node name="VersioningDemo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 36
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "GATE++ Versioning"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Interactive version systems showcase"
+horizontal_alignment = 1
+
+[node name="SystemLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Version system"
+
+[node name="SystemSelect" type="OptionButton" parent="Margin/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VersionPanel" type="PanelContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="Version" type="Label" parent="Margin/Content/VersionPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "—"
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Bump" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Default bump"
+
+[node name="Major" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Bump major/year"
+
+[node name="Edit" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Edit component"
+
+[node name="Compare" type="Button" parent="Margin/Content"]
+layout_mode = 2
+text = "Compare SemVer against 3.0.0"
+
+[node name="Status" type="Label" parent="Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Ready."
+
+[node name="Signals" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "change: 0    breaking_change: 0"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Footer" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Try all four systems. Default bump, explicit component bumps, set_component(), comparisons, and both change signals are demonstrated."
+autowrap_mode = 3
+horizontal_alignment = 1
