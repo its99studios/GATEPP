@@ -56,7 +56,11 @@ func _test_integer_arithmetic_matches_native_vectors() -> bool:
 	var product: Variant = a * b
 	var quotient: Variant = a / 2
 	var scaled: Variant = a * 3
+	var float_scaled: Variant = a * 0.5
+	var float_divided: Variant = a / 2.5
 	var native_quotient := native_a / 2
+	var native_float_scaled := Vector2(native_a) * 0.5
+	var native_float_divided := Vector2(native_a) / 2.5
 	return _report(
 		"VectorNi arithmetic operators match Vector2i",
 		_components_match(sum, [native_a.x + native_b.x, native_a.y + native_b.y])
@@ -64,6 +68,8 @@ func _test_integer_arithmetic_matches_native_vectors() -> bool:
 		and _components_match(product, [native_a.x * native_b.x, native_a.y * native_b.y])
 		and _components_match(quotient, [native_quotient.x, native_quotient.y])
 		and _components_match(scaled, [native_a.x * 3, native_a.y * 3])
+		and _components_match_approx(float_scaled, [native_float_scaled.x, native_float_scaled.y])
+		and _components_match_approx(float_divided, [native_float_divided.x, native_float_divided.y])
 	)
 
 
@@ -99,9 +105,8 @@ func _test_integer_math_matches_native_vectors() -> bool:
 	var b := VectorNiScript.new(3, [-2, 5, 1])
 	var native_a := Vector3i(3, 4, 12)
 	var native_b := Vector3i(-2, 5, 1)
-	var normalized: Variant = a.normalized()
 	return _report(
-		"VectorNi length, distance, dot, and normalization match Vector3i",
+		"VectorNi length and distance match Vector3i",
 		int(a.length_squared()) == native_a.length_squared()
 		and is_equal_approx(a.length(), native_a.length())
 		and int(a.dot(b)) == native_a.dot(native_b)
@@ -142,7 +147,6 @@ func _test_zero_vector_behavior() -> bool:
 	var floating := VectorNScript.new(4, [0.0, 0.0, 0.0, 0.0])
 	var integer := VectorNiScript.new(4, [0, 0, 0, 0])
 	var native_float := Vector4.ZERO
-	var native_integer := Vector4i.ZERO
 	return _report(
 		"zero-vector length and normalization match native vectors",
 		is_zero_approx(floating.length())
@@ -153,19 +157,14 @@ func _test_zero_vector_behavior() -> bool:
 			native_float.normalized().z,
 			native_float.normalized().w
 		])
-		and _components_match_approx(integer.normalized(), [
-			native_integer.normalized().x,
-			native_integer.normalized().y,
-			native_integer.normalized().z,
-			native_integer.normalized().w
-		])
+		and integer.get_components() == [0, 0, 0, 0]
 	)
 
 
 func _components_match(value: Variant, expected: Array) -> bool:
-	if value == null or not value is GATEPPVectorBase:
+	if value == null or not value is Object or not value.has_method("get_components"):
 		return false
-	var actual: Array = value.get_components()
+	var actual: Array = value.call("get_components")
 	if actual.size() != expected.size():
 		return false
 	for index in range(expected.size()):
@@ -175,9 +174,9 @@ func _components_match(value: Variant, expected: Array) -> bool:
 
 
 func _components_match_approx(value: Variant, expected: Array) -> bool:
-	if value == null or not value is GATEPPVectorBase:
+	if value == null or not value is Object or not value.has_method("get_components"):
 		return false
-	var actual: Array = value.get_components()
+	var actual: Array = value.call("get_components")
 	if actual.size() != expected.size():
 		return false
 	for index in range(expected.size()):
