@@ -1,0 +1,295 @@
+@tool
+class_name GATEPPVersion
+extends RefCounted
+
+## Shared mutable runtime for custom and built-in GATE++ version systems.
+
+signal change
+signal breaking_change
+
+var _components: Array[GATEPPVersionComponent] = []
+var _format := ""
+var _suffixes: Array[String] = []
+var _values: Dictionary = {}
+var _suffix := ""
+
+
+func _init(
+	components: Array = [],
+	format_string: String = "",
+	accepted_suffixes: Array = [],
+	initial_value: Variant = null
+) -> void:
+	_format = format_string
+	for definition in components:
+		if definition is GATEPPVersionComponent:
+			_components.append(definition)
+			_values[definition.name] = _default_value(definition)
+	for suffix in accepted_suffixes:
+		_suffixes.append(String(suffix))
+	if initial_value != null:
+		var parsed := _parse_version(String(initial_value))
+		if bool(parsed.get("success", false)):
+			_values = parsed.values
+			_suffix = String(parsed.get("suffix", ""))
+
+
+func get_component(component: String) -> Variant:
+	return _values.get(component)
+
+
+func has_component(component: String) -> bool:
+	return _values.has(component)
+
+
+func get_suffix() -> String:
+	return _suffix
+
+
+func set_component(component: String, value: Variant) -> bool:
+	var definition := _definition(component)
+	if definition == null or not definition.validate(value):
+		return false
+	if _values.get(component) == value:
+		return true
+	_values[component] = value
+	change.emit()
+	if definition.breaking:
+		breaking_change.emit()
+	return true
+
+
+func set_version(value: Variant) -> bool:
+	var next_values: Dictionary = {}
+	var next_suffix := ""
+	if value is GATEPPVersion:
+		if value.get_script() != get_script():
+			return false
+		next_values = value._values.duplicate(true)
+		next_suffix = value._suffix
+	elif value is String:
+		var parsed := _parse_version(value)
+		if not bool(parsed.get("success", false)):
+			return false
+		next_values = parsed.values
+		next_suffix = String(parsed.get("suffix", ""))
+	else:
+		return false
+	if next_values == _values and next_suffix == _suffix:
+		return true
+	var breaking_changed := false
+	for definition in _components:
+		if definition.breaking and next_values.get(definition.name) != _values.get(definition.name):
+			breaking_changed = true
+	_values = next_values
+	_suffix = next_suffix
+	change.emit()
+	if breaking_changed:
+		breaking_change.emit()
+	return true
+
+
+func bump(component: String = "") -> bool:
+	var index := _component_index(component)
+	if index < 0:
+		index = _default_bump_index()
+	if index < 0:
+		return false
+	return _bump_at(index)
+
+
+func compare(other: GATEPPVersion) -> int:
+	if other == null or other.get_script() != get_script():
+		return 0
+	for definition in _components:
+		var result := definition.compare(_values.get(definition.name), other._values.get(definition.name))
+		if result != 0:
+			return result
+	if _suffix.is_empty() and not other._suffix.is_empty():
+		return -1
+	if not _suffix.is_empty() and other._suffix.is_empty():
+		return 1
+	if _suffix.is_empty():
+		return 0
+	return _suffixes.find(_suffix) - _suffixes.find(other._suffix)
+
+
+func is_greater_than(other: GATEPPVersion) -> bool:
+	return compare(other) > 0
+
+
+func is_less_than(other: GATEPPVersion) -> bool:
+	return compare(other) < 0
+
+
+func is_equal_to(other: GATEPPVersion) -> bool:
+	return compare(other) == 0
+
+
+func _bump_at(index: int) -> bool:
+	if index < 0 or index >= _components.size():
+		return false
+	var definition := _components[index]
+	var current: Variant = _values.get(definition.name)
+	var next_value: Variant
+	var overflow := false
+	if definition.limits.is_empty():
+		if current is int:
+			next_value = int(current) + 1
+		else:
+			return false
+	else:
+		var current_index := definition.limits.find(current)
+		if current_index < 0:
+			return false
+		if current_index + 1 < definition.limits.size():
+			next_value = definition.limits[current_index + 1]
+		else:
+			overflow = true
+			if definition.then_remove:
+				_values.erase(definition.name)
+			else:
+				next_value = definition.limits[0]
+	if overflow:
+		if index == 0:
+			return false
+		if not definition.then_remove:
+			_values[definition.name] = next_value
+		for lower_index in range(index + 1, _components.size()):
+			var lower := _components[lower_index]
+			if lower.no_reset or lower.optional:
+				continue
+			_values[lower.name] = _default_value(lower)
+		return _bump_at(index - 1)
+	_values[definition.name] = next_value
+	for lower_index in range(index + 1, _components.size()):
+		var lower := _components[lower_index]
+		if lower.no_reset or lower.optional:
+			continue
+		_values[lower.name] = _default_value(lower)
+	change.emit()
+	if definition.breaking:
+		breaking_change.emit()
+	return true
+
+
+func _default_bump_index() -> int:
+	for index in range(_components.size() - 1, -1, -1):
+		if _components[index].is_bump:
+			return index
+	for index in range(_components.size() - 1, -1, -1):
+		if not _components[index].optional and _values.has(_components[index].name):
+			return index
+	return -1
+
+
+func _component_index(component: String) -> int:
+	if component.is_empty():
+		return -1
+	for index in range(_components.size()):
+		if _components[index].name == component:
+			return index
+	return -1
+
+
+func _definition(component: String) -> GATEPPVersionComponent:
+	for definition in _components:
+		if definition.name == component:
+			return definition
+	return null
+
+
+func _default_value(definition: GATEPPVersionComponent) -> Variant:
+	if not definition.limits.is_empty():
+		return definition.limits[0]
+	return 0
+
+
+func _parse_version(text: String) -> Dictionary:
+	var raw := text.strip_edges()
+	var suffix := ""
+	for accepted in _suffixes:
+		var marker := "-" + accepted
+		if raw.ends_with(marker):
+			suffix = accepted
+			raw = raw.trim_suffix(marker)
+			break
+	if raw.is_empty() or raw.begins_with("-"):
+		return {"success": false}
+	var parsed_values: Dictionary = {}
+	var cursor := 0
+	for index in range(_components.size()):
+		var definition := _components[index]
+		var value: Variant
+		if not raw.is_empty() and raw[cursor] == ".":
+			if definition.optional:
+				continue
+			return {"success": false}
+		if definition.limits.size() > 0 and definition.limits[0] is String:
+			var matched := ""
+			for candidate in definition.limits:
+				var candidate_text := String(candidate)
+				if raw.substr(cursor, candidate_text.length()) == candidate_text and candidate_text.length() > matched.length():
+					matched = candidate_text
+			if matched.is_empty():
+				if definition.optional:
+					continue
+				return {"success": false}
+			value = matched
+			cursor += matched.length()
+		else:
+			var start := cursor
+			while cursor < raw.length() and raw[cursor].is_valid_int() and raw[cursor] != ".":
+				cursor += 1
+			if cursor == start:
+				if definition.optional:
+					continue
+				return {"success": false}
+			value = raw.substr(start, cursor - start).to_int()
+		if not definition.validate(value):
+			return {"success": false}
+		parsed_values[definition.name] = value
+		if index < _components.size() - 1:
+			var next_separator := _separator_after(definition.name)
+			if not next_separator.is_empty() and raw.substr(cursor, next_separator.length()) == next_separator:
+				cursor += next_separator.length()
+	return {"success": cursor == raw.length(), "values": parsed_values, "suffix": suffix}
+
+
+func _separator_after(component: String) -> String:
+	var names := PackedStringArray()
+	for definition in _components:
+		names.append(definition.name)
+	var format_cursor := 0
+	for index in range(names.size()):
+		var name := names[index]
+		if _format.substr(format_cursor, name.length()) != name:
+			continue
+		format_cursor += name.length()
+		if name == component and index < names.size() - 1:
+			var next_name := names[index + 1]
+			var next_position := _format.find(next_name, format_cursor)
+			return _format.substr(format_cursor, next_position - format_cursor) if next_position >= 0 else ""
+	return ""
+
+
+func _to_string() -> String:
+	var result := ""
+	var format_cursor := 0
+	var previous_present := false
+	for index in range(_components.size()):
+		var definition := _components[index]
+		var name_position := _format.find(definition.name, format_cursor)
+		if name_position < 0:
+			continue
+		var separator := _format.substr(format_cursor, name_position - format_cursor)
+		var present := _values.has(definition.name)
+		if present:
+			if previous_present:
+				result += separator
+			result += str(_values[definition.name])
+			previous_present = true
+		format_cursor = name_position + definition.name.length()
+	if not _suffix.is_empty():
+		result += "-" + _suffix
+	return result
