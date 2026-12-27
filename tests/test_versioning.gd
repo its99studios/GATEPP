@@ -214,11 +214,13 @@ func _test_optional_and_removed_components() -> bool:
 	var version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "a1.2.3.4", "PhaseVerTest")
 	var optional_added := version.bump("b1")
 	var optional_value: Variant = version.get_component("b1")
+	var automatic_bump := version.bump()
 	var removal_version: Variant = Version.new(definitions, "PM.m.p.b1.b2", [], "b1.2.3.4", "PhaseVerTest")
 	var removed := removal_version.bump("P")
 	return _report(
 		"optional components can be explicitly bumped and then_remove removes the component",
 		optional_added and optional_value == 0
+		and automatic_bump and str(version) == "a1.2.3.0.5"
 		and removed and not removal_version.has_component("P")
 		and str(removal_version) == "1.2.3.4"
 	)
