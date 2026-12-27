@@ -134,6 +134,8 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 		var definition: Dictionary = definitions.get(component, {"limits": [], "optional": false, "no_reset": false, "is_bump": false, "then_remove": false})
 		match method:
 			"limit":
+				if not definition.limits.is_empty():
+					return _error(index, "A component can only declare limit() once.")
 				if arguments.is_empty():
 					return _error(index, "limit() requires at least one allowed value.")
 				var values: Array = []
