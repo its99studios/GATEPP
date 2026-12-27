@@ -1,0 +1,172 @@
+extends SceneTree
+
+const Converter := preload("res://addons/gatepp/compiler/versioning_converter.gd")
+const VersionComponent := preload("res://addons/gatepp/runtime/version_component.gd")
+const Version := preload("res://addons/gatepp/runtime/version.gd")
+const IntVerScript := preload("res://addons/gatepp/runtime/int_ver.gd")
+const SemVerScript := preload("res://addons/gatepp/runtime/sem_ver.gd")
+const DropVerScript := preload("res://addons/gatepp/runtime/drop_ver.gd")
+
+var _changes := 0
+var _breaking_changes := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var failures := 0
+	failures += int(not _test_indented_declaration())
+	failures += int(not _test_c_block_declaration())
+	failures += int(not _test_component_options())
+	failures += int(not _test_invalid_declarations())
+	failures += int(not _test_constructor_rewriting())
+	failures += int(not _test_builtin_construction_and_formatting())
+	failures += int(not _test_bumping_and_reset())
+	failures += int(not _test_setters_and_signals())
+	failures += int(not _test_cross_system_rejection())
+	if failures == 0:
+		print("GATE++ versioning: all tests passed.")
+		quit(0)
+	else:
+		push_error("GATE++ versioning: %d test(s) failed." % failures)
+		quit(1)
+
+
+func _test_indented_declaration() -> bool:
+	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b, g).then_remove()\n\tp.is_bump()"
+	var result := Converter.convert(source)
+	var output := String(result.get("output", ""))
+	return _report(
+		"indented versioning declaration",
+		bool(result.get("success", false))
+		and output.contains("class PhaseVer extends GATEPPVersion:")
+		and output.contains("GATEPPVersionComponent.new(\"P\", [\"a\", \"b\", \"g\"], false, false, false, true)")
+		and output.contains("configure_callbacks")
+	)
+
+
+func _test_c_block_declaration() -> bool:
+	var source := "versioning PhaseVer(P, M, m, p) {\nformat = PM.m.p\np.is_bump()\n}"
+	var result := Converter.convert(source)
+	var output := String(result.get("output", ""))
+	return _report(
+		"C-block versioning declaration",
+		bool(result.get("success", false))
+		and output.contains("class PhaseVer extends GATEPPVersion:")
+		and not output.contains("versioning PhaseVer")
+	)
+
+
+func _test_component_options() -> bool:
+	var source := "versioning BuildVer(M, m, p, b1, b2):\n\tformat = M.m.p.b1.b2\n\tb1.optional()\n\tb2.no_reset()\n\tp.is_bump()\n\taccept_suffixes(\"devtest\", \"beta\")\n\tchange.connect(_on_change)\n\tbreaking_change.connect(_on_breaking)"
+	var result := Converter.convert(source)
+	var output := String(result.get("output", ""))
+	return _report(
+		"optional, no_reset, default bump, suffixes, and callbacks",
+		bool(result.get("success", false))
+		and output.contains("false, true, false, false")
+		and output.contains("true, false, false, false")
+		and output.contains("[\"devtest\", \"beta\"]")
+		and output.contains("\"_on_change\"")
+		and output.contains("\"_on_breaking\"")
+	)
+
+
+func _test_invalid_declarations() -> bool:
+	var missing_format := Converter.convert("versioning Broken(M, m):\n\tm.limit(0, 1)")
+	var unknown_component := Converter.convert("versioning Broken(M):\n\tformat = M\n\tx.limit(0, 1)")
+	var duplicate_component := Converter.convert("versioning Broken(M, M):\n\tformat = M")
+	var dot_limit := Converter.convert("versioning Broken(P):\n\tformat = P\n\tP.limit(\".\", \"x\")")
+	var duplicate_system := Converter.convert("versioning SemVer(M):\n\tformat = M")
+	return _report(
+		"invalid declarations and reserved dot values are rejected",
+		not bool(missing_format.get("success", false))
+		and not bool(unknown_component.get("success", false))
+		and not bool(duplicate_component.get("success", false))
+		and not bool(dot_limit.get("success", false))
+		and not bool(duplicate_system.get("success", false))
+	)
+
+
+func _test_constructor_rewriting() -> bool:
+	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b)\nvar custom: PhaseVer = a1.2.3\nvar semver: SemVer = 2.5.1\nvar explicit = SemVer(3.0.0)\nvar shorthand = v4.0.0"
+	var result := Converter.convert(source)
+	var output := String(result.get("output", ""))
+	return _report(
+		"typed literals, explicit constructors, and v shorthand",
+		bool(result.get("success", false))
+		and output.contains("PhaseVer.new(\"a1.2.3\", self)")
+		and output.contains("SemVer.new(\"2.5.1\", self)")
+		and output.contains("SemVer.new(\"3.0.0\", self)")
+		and output.contains("SemVer.new(\"4.0.0\", self)")
+	)
+
+
+func _test_builtin_construction_and_formatting() -> bool:
+	var integer_version: Variant = IntVerScript.new(3)
+	var semantic_version: Variant = SemVerScript.new("2.5.1")
+	var drop_version: Variant = DropVerScript.new("26.1.2")
+	return _report(
+		"built-in version construction and formatting",
+		str(integer_version) == "3"
+		and str(semantic_version) == "2.5.1"
+		and str(drop_version) == "26.1.2"
+	)
+
+
+func _test_bumping_and_reset() -> bool:
+	var version: Variant = SemVerScript.new("2.5.1")
+	var patch_bumped: bool = version.bump()
+	var patch_result := str(version)
+	var major_bumped: bool = version.bump("M")
+	return _report(
+		"default and explicit bumping with lower-component reset",
+		patch_bumped and patch_result == "2.5.2"
+		and major_bumped and str(version) == "3.0.0"
+	)
+
+
+func _test_setters_and_signals() -> bool:
+	_changes = 0
+	_breaking_changes = 0
+	var version: Variant = SemVerScript.new("2.5.1")
+	version.change.connect(_on_change)
+	version.breaking_change.connect(_on_breaking_change)
+	var valid := version.set_component("m", 6)
+	var invalid := version.set_component("m", -1)
+	var breaking := version.set_component("M", 3)
+	var unchanged := version.set_component("M", 3)
+	return _report(
+		"validated setters and change signals",
+		valid and not invalid and breaking and unchanged
+		and _changes == 2 and _breaking_changes == 1
+		and str(version) == "3.6.1"
+	)
+
+
+func _test_cross_system_rejection() -> bool:
+	var semantic: Variant = SemVerScript.new("1.2.3")
+	var drop: Variant = DropVerScript.new("1.2.3")
+	return _report(
+		"versions from different systems cannot be assigned or compared",
+		not semantic.set_version(drop)
+		and semantic.compare(drop) == 0
+	)
+
+
+func _on_change() -> void:
+	_changes += 1
+
+
+func _on_breaking_change() -> void:
+	_breaking_changes += 1
+
+
+func _report(label: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", label)
+	else:
+		push_error("FAIL: ", label)
+	return passed
