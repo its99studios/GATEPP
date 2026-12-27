@@ -284,7 +284,9 @@ func _neg() -> Variant:
 
 
 func _binary_operation(other: Variant, operation: String) -> Variant:
-	var other_vector := other as GATEPPVectorBase
+	var other_vector: Variant = null
+	if other is GATEPPVectorBase:
+		other_vector = other
 	if other_vector != null:
 		if not _validate_other(other_vector):
 			return null
