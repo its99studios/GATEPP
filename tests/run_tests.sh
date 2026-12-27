@@ -29,6 +29,7 @@ SUITES=(
 	"test_string_name_converter.gd"
 	"test_power_operator_converter.gd"
 	"test_transformer_converter.gd"
+	"test_versioning.gd"
 	"test_function_converter.gd"
 	"test_incomplete_function_converter.gd"
 	"test_parameter_type_grouping.gd"
