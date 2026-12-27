@@ -297,7 +297,34 @@ Both declaration styles describe the same Transformer structure. In C-block synt
 
 Use `versioning` to define a custom version system. Every version system, including the built-in systems, uses the shared `Version` runtime class and the same versioning rules.
 
-A version system declares its ordered components and a mandatory format. Every declared component must appear in the format. Component names are case-sensitive.
+A version system declares its ordered components and a mandatory format. Every declared component must appear in the format. Component names are case-sensitive. Versioning declarations support both traditional indentation-based syntax and C-block syntax.
+
+Traditional indentation-based syntax:
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2):
+    format = PM.m.p.b1.b2
+
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+    b1.optional()
+    b2.no_reset()
+    p.is_bump()
+```
+
+C-block syntax:
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2) {
+    format = PM.m.p.b1.b2
+
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+    b1.optional()
+    b2.no_reset()
+    p.is_bump()
+}
+```
+
+Both forms define the same version system.
 
 ```gdscript
 versioning PhaseVer(P, M, m, p, b1, b2):
