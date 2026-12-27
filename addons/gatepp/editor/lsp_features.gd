@@ -95,7 +95,7 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 			var parts := prefix.trim_suffix(".").split(".")
 			var receiver := String(parts.back()) if not parts.is_empty() else ""
 			candidates = VERSION_RUNTIME_METHODS if _is_version_receiver(text, receiver) else TRANSFORMER_METHODS
-	elif inside_versioning and (current_line.begins_with("\\t") or current_line.begins_with(" ")) and (prefix.is_empty() or prefix.ends_with(" ")):
+	elif inside_versioning and (current_line.begins_with("\t") or current_line.begins_with(" ")) and (prefix.is_empty() or prefix.ends_with(" ")):
 		candidates = VERSIONING_DECLARATION_ITEMS
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
@@ -211,7 +211,7 @@ static func _inside_versioning(lines: PackedStringArray, row: int) -> bool:
 		var line := String(lines[index]).strip_edges()
 		if line.begins_with("versioning "):
 			return true
-		if line == "}" or (not line.is_empty() and not String(lines[index]).begins_with("\\t") and not String(lines[index]).begins_with(" ")):
+		if line == "}" or (not line.is_empty() and not String(lines[index]).begins_with("\t") and not String(lines[index]).begins_with(" ")):
 			return false
 	return false
 
@@ -227,7 +227,7 @@ static func _is_version_receiver(source: String, receiver: String) -> bool:
 	if receiver in ["IntVer", "SemVer", "DropVer"]:
 		return true
 	var custom_types: Array[String] = []
-	for source_line in source.split("\\n", true):
+	for source_line in source.split("\n", true):
 		var line := String(source_line).strip_edges()
 		if line.begins_with("versioning "):
 			var declaration := line.trim_prefix("versioning ")
@@ -236,7 +236,7 @@ static func _is_version_receiver(source: String, receiver: String) -> bool:
 				custom_types.append(declaration.left(open).strip_edges())
 	if receiver in custom_types:
 		return true
-	for source_line in source.split("\\n", true):
+	for source_line in source.split("\n", true):
 		var line := String(source_line).strip_edges()
 		if not line.begins_with("var " + receiver):
 			continue
