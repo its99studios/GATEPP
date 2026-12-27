@@ -2,6 +2,8 @@ extends RefCounted
 
 const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
+const VectorNScript := preload("res://addons/gatepp/runtime/vector_n.gd")
+const VectorNiScript := preload("res://addons/gatepp/runtime/vector_ni.gd")
 
 
 func run() -> int:
@@ -19,8 +21,8 @@ func run() -> int:
 
 
 func _test_construction_and_components() -> bool:
-	var floating := VectorN.new(5, [1.0, 2.0, 3.0, 4.0, 5.0])
-	var integer := VectorNi.new(3, [1, 2, 3])
+	var floating := VectorNScript.new(5, [1.0, 2.0, 3.0, 4.0, 5.0])
+	var integer := VectorNiScript.new(3, [1, 2, 3])
 	return _report(
 		"constructs arbitrary dimensions and exposes dimension/components",
 		floating.dimension == 5
@@ -35,8 +37,8 @@ func _test_construction_and_components() -> bool:
 
 
 func _test_component_mutation() -> bool:
-	var floating := VectorN.new(5, [1, 2, 3, 4, 5])
-	var integer := VectorNi.new(5, [1, 2, 3, 4, 5])
+	var floating := VectorNScript.new(5, [1, 2, 3, 4, 5])
+	var integer := VectorNiScript.new(5, [1, 2, 3, 4, 5])
 	floating[4] = 9.5
 	floating.x = 7.25
 	integer[4] = 9.8
@@ -51,23 +53,23 @@ func _test_component_mutation() -> bool:
 
 
 func _test_conversions() -> bool:
-	var floating := VectorN.new(3, [1.8, -2.2, 3.0])
+	var floating := VectorNScript.new(3, [1.8, -2.2, 3.0])
 	var integer := floating.to_vector_ni()
 	var round_trip := integer.to_vector_n()
 	return _report(
 		"explicitly converts between VectorN and VectorNi",
-		integer is VectorNi
+		is_instance_of(integer, VectorNiScript)
 		and integer.get_components() == [1, -2, 3]
-		and round_trip is VectorN
+		and is_instance_of(round_trip, VectorNScript)
 		and round_trip.get_components() == [1.0, -2.0, 3.0]
 	)
 
 
 func _test_arithmetic() -> bool:
-	var float_a := VectorN.new(3, [1.5, 2.5, 3.5])
-	var float_b := VectorN.new(3, [2.0, 3.0, 4.0])
-	var int_a := VectorNi.new(3, [5, 7, 9])
-	var int_b := VectorNi.new(3, [2, 3, 4])
+	var float_a := VectorNScript.new(3, [1.5, 2.5, 3.5])
+	var float_b := VectorNScript.new(3, [2.0, 3.0, 4.0])
+	var int_a := VectorNiScript.new(3, [5, 7, 9])
+	var int_b := VectorNiScript.new(3, [2, 3, 4])
 	var float_sum := float_a.add(float_b)
 	var integer_sum := int_a.add(int_b)
 	var mixed_sum := int_a.add(float_b)
@@ -75,23 +77,23 @@ func _test_arithmetic() -> bool:
 	var float_quotient := float_a.divide(2)
 	return _report(
 		"performs typed arithmetic and promotes mixed/float operations",
-		float_sum is VectorN
+		is_instance_of(float_sum, VectorNScript)
 		and float_sum.get_components() == [3.5, 5.5, 7.5]
-		and integer_sum is VectorNi
+		and is_instance_of(integer_sum, VectorNiScript)
 		and integer_sum.get_components() == [7, 10, 13]
-		and mixed_sum is VectorN
+		and is_instance_of(mixed_sum, VectorNScript)
 		and mixed_sum.get_components() == [7.0, 10.0, 13.0]
-		and integer_quotient is VectorNi
+		and is_instance_of(integer_quotient, VectorNiScript)
 		and integer_quotient.get_components() == [2, 3, 4]
-		and float_quotient is VectorN
+		and is_instance_of(float_quotient, VectorNScript)
 		and float_quotient.get_components() == [0.75, 1.25, 1.75]
 	)
 
 
 func _test_math() -> bool:
-	var a := VectorN.new(3, [3.0, 4.0, 0.0])
-	var b := VectorN.new(3, [0.0, 0.0, 12.0])
-	var integer := VectorNi.new(3, [3, 4, 0])
+	var a := VectorNScript.new(3, [3.0, 4.0, 0.0])
+	var b := VectorNScript.new(3, [0.0, 0.0, 12.0])
+	var integer := VectorNiScript.new(3, [3, 4, 0])
 	var normalized := a.normalized()
 	return _report(
 		"calculates dot products, lengths, distances, and normalization",
@@ -100,7 +102,7 @@ func _test_math() -> bool:
 		and is_equal_approx(a.length(), 5.0)
 		and is_equal_approx(a.distance_to(b), 13.0)
 		and integer.dot(integer) == 25
-		and normalized is VectorN
+		and is_instance_of(normalized, VectorNScript)
 		and is_equal_approx(normalized.x, 0.6)
 		and is_equal_approx(normalized.y, 0.8)
 	)
