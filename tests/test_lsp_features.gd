@@ -92,12 +92,12 @@ func _test_versioning_completion_and_hover() -> bool:
 
 
 func _test_version_runtime_completion() -> bool:
-	var typed_source := "var release: SemVer = SemVer(1.2.3)\\nrelease."
+	var typed_source := "var release: SemVer = SemVer(1.2.3)\nrelease."
 	var runtime_items := Features.completion(typed_source, {"line": 1, "character": 8}, Positions.UTF16)
 	var runtime_labels: Array[String] = []
 	for item in runtime_items:
 		runtime_labels.append(String(item.get("label", "")))
-	var declaration_source := "versioning ReleaseVer(M, m, p):\\n\\t"
+	var declaration_source := "versioning ReleaseVer(M, m, p):\n\t"
 	var declaration_items := Features.completion(declaration_source, {"line": 1, "character": 1}, Positions.UTF16)
 	var declaration_labels: Array[String] = []
 	for item in declaration_items:
