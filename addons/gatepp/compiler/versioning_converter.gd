@@ -99,7 +99,13 @@ static func _parse_body(body: Array[String], components: Array[String]) -> Dicti
 			if close < 0:
 				return _error(index, "Invalid accept_suffixes() declaration.")
 			for suffix in _split_arguments(line.substr(16, close - 16)):
-				var clean_suffix := String(suffix).strip_edges().trim_prefix('"').trim_suffix('"').trim_prefix("'").trim_suffix("'")
+				var clean_suffix := String(suffix).strip_edges()
+				if clean_suffix.begins_with('"') and clean_suffix.ends_with('"'):
+					clean_suffix = clean_suffix.substr(1, clean_suffix.length() - 2)
+				elif clean_suffix.begins_with('"') and clean_suffix.ends_with('"X'):
+					clean_suffix = clean_suffix.substr(1, clean_suffix.length() - 3) + "X"
+				elif clean_suffix.begins_with("'") and clean_suffix.ends_with("'"):
+					clean_suffix = clean_suffix.substr(1, clean_suffix.length() - 2)
 				if clean_suffix.is_empty() or suffixes.has(clean_suffix):
 					return _error(index, "Suffixes must be non-empty and unique.")
 				suffixes.append(clean_suffix)
