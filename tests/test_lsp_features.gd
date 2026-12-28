@@ -61,7 +61,7 @@ func _test_alias_completion_and_hover() -> bool:
 	for item in items:
 		labels.append(String(item.get("label", "")))
 	var hover: Variant = Features.hover(source, {"line": 2, "character": 16}, Positions.UTF16)
-	return _report(
+	var local_passed := _report(
 		"offers visible private aliases and documents their original targets",
 		"CurrencyUID" in labels
 		and hover is Dictionary
@@ -76,7 +76,7 @@ func _test_alias_completion_and_hover() -> bool:
 	var header_labels: Array[String] = []
 	for item in header_items:
 		header_labels.append(String(item.get("label", "")))
-	return _report(
+	return local_passed and _report(
 		"offers aliases imported from Door Headers after inclusion",
 		"CurrencyUID" in header_labels
 	)
