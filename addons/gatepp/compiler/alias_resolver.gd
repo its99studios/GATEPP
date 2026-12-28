@@ -15,6 +15,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	var pattern := RegEx.new()
 	pattern.compile(ALIAS_PATTERN)
 	var output_lines := lines.duplicate()
+	var class_declarations := _collect_class_declarations(lines)
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
@@ -27,6 +28,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		var left := left_with_indent.strip_edges()
 		var alias_name := String(match.get_string(2))
 		var suffix := String(match.get_string(3))
+		if class_declarations.has(alias_name):
+			return _failure("Alias '%s' conflicts with a declaration in this class." % alias_name, line_index + 1)
 		var declaration_name := _declaration_name(left)
 		var is_declaration := not declaration_name.is_empty()
 		var target := declaration_name if is_declaration else left
@@ -107,6 +110,23 @@ static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictiona
 		return {"success": true, "target": nested.get("target", target), "chain": nested.get("chain", next_chain), "chained": true}
 	visiting.erase(name)
 	return {"success": true, "target": target, "chain": next_chain, "chained": false}
+
+
+static func _collect_class_declarations(lines: PackedStringArray) -> Dictionary:
+	var declarations: Dictionary = {}
+	for line in lines:
+		if line.is_empty() or line.begins_with(" ") or line.begins_with("\\t") or line.strip_edges().begins_with("#"):
+			continue
+		var name := _declaration_name(line.strip_edges())
+		if name.is_empty():
+			var class_name_pattern := RegEx.new()
+			class_name_pattern.compile("^class_name\\\\s+([A-Za-z_][A-Za-z0-9_]*)")
+			var class_name_match := class_name_pattern.search(line)
+			if class_name_match != null:
+				name = class_name_match.get_string(1)
+		if not name.is_empty():
+			declarations[name] = true
+	return declarations
 
 
 static func _declaration_name(left: String) -> String:
