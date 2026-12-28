@@ -47,14 +47,18 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 		flags.warn = flags.warn or options.has("warn")
 		lines[index] = ""
 
-	for index in range(lines.size()):
+	var index := 0
+	while index < lines.size():
 		var origin := _origin_for_line(index, line_origins)
 		var key := String(origin.get("source", "__single__"))
 		var local_flags: Dictionary = origin_flags.get(key, {})
-		if not bool(local_flags.get("log", false)):
+		if not bool(local_flags.get("log", false)) or call_pattern.search(lines[index]) == null:
+			index += 1
 			continue
-		if call_pattern.search(lines[index]) != null:
-			lines[index] = ""
+		var end_line := _call_end_line(lines, index)
+		for remove_index in range(index, end_line + 1):
+			lines[remove_index] = ""
+		index = end_line + 1
 
 	return {
 		"success": true,
@@ -62,6 +66,37 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 		"flags": flags,
 		"source_flags": origin_flags
 	}
+
+
+static func _call_end_line(lines: PackedStringArray, start_line: int) -> int:
+	var depth := 0
+	var opened := false
+	for line_index in range(start_line, lines.size()):
+		var quote := ""
+		var escaped := false
+		var line: String = lines[line_index]
+		for character_index in line.length():
+			var character: String = line[character_index]
+			if not quote.is_empty():
+				if escaped:
+					escaped = false
+				elif character == "\\":
+					escaped = true
+				elif character == quote:
+					quote = ""
+				continue
+			if character == "#" :
+				break
+			if character == "\"" or character == "'":
+				quote = character
+			elif character == "(":
+				depth += 1
+				opened = true
+			elif character == ")":
+				depth -= 1
+		if opened and depth <= 0:
+			return line_index
+	return start_line
 
 
 static func _origin_for_line(index: int, origins: Array) -> Dictionary:
