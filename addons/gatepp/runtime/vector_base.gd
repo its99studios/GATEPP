@@ -491,7 +491,7 @@ func _map_components(operation: Callable) -> GATEPPVectorBase:
 func _snap_component(value: Variant, step: float) -> Variant:
 	if _is_integer_vector():
 		return int(round(float(value) / step) * step)
-	return snappedf(float(value), step)
+	return Vector4(float(value), 0.0, 0.0, 0.0).snappedf(step).x
 
 
 func _add(other: Variant) -> Variant:
