@@ -67,6 +67,19 @@ func _test_alias_completion_and_hover() -> bool:
 		and hover is Dictionary
 		and String(hover.get("contents", {}).get("value", "")).contains("uid://675747")
 	)
+	var header_source := "include \"aliases.door\"\\nvar id = Cur"
+	var header_overlays := {"user://aliases.door": "uid://123456 aka CurrencyUID"}
+	var header_items := Features.completion(
+		header_source, {"line": 1, "character": 12}, Positions.UTF16,
+		"user://alias_consumer.gatepp", header_overlays
+	)
+	var header_labels: Array[String] = []
+	for item in header_items:
+		header_labels.append(String(item.get("label", "")))
+	return _report(
+		"offers aliases imported from Door Headers after inclusion",
+		"CurrencyUID" in header_labels
+	)
 
 
 func _test_transformer_completion_and_hover() -> bool:
