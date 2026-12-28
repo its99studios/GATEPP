@@ -212,7 +212,7 @@ func _test_static_2d_and_3d_constructors() -> bool:
 	)
 	if script.reload() != OK:
 		return _report("VectorN static constructors compile", false)
-	var instance: RefCounted = script.new()
+	var instance: Variant = script.new()
 	var results: Array = instance.call("run")
 	var native_angle := Vector2.from_angle(0.7)
 	var native_decoded := Vector3.octahedron_decode(Vector2(0.25, -0.5))
@@ -492,7 +492,7 @@ func _test_axis_indices_match_native_vectors() -> bool:
 	]
 	for sample in samples:
 		var actual: Variant = sample[0]
-		var native: Vector4 = sample[1]
+		var native: Variant = sample[1]
 		if int(_call(actual, "max_axis_index")) != native.max_axis_index():
 			return _report("axis index tie-breaking matches native Vector4", false)
 		if int(_call(actual, "min_axis_index")) != native.min_axis_index():
