@@ -40,6 +40,7 @@ const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_c
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
+const IgnoreAnnotationConverter := preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -389,6 +390,15 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
+
+	var ignore_result: Dictionary = IgnoreAnnotationConverter.convert(source, line_origins)
+	if not bool(ignore_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(ignore_result.get("message", "Invalid @ignore annotation.")), int(ignore_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	var ignore_output := String(ignore_result.get("output", source))
+	line_origins = _remap_line_origins(source, ignore_output, line_origins)
+	source = ignore_output
 
 	var alias_origins: Array = line_origins.duplicate()
 	var alias_result: Dictionary = AliasResolver.resolve(source, line_origins)
