@@ -68,14 +68,23 @@ func _test_float_modulo_and_snapping() -> bool:
 	var vector := VectorNScript.new(4, [5.5, -5.5, 7.0, -7.0])
 	var step := VectorNScript.new(4, [2.0, 2.0, 3.0, 3.0])
 	var mod_vector := VectorNScript.new(4, [3.0, 4.0, 5.0, 6.0])
-	return _report(
-		"VectorN posmod, posmodv, snapped, and snappedf match Vector4",
+	var posmod_passed := _report(
+		"VectorN posmod matches Vector4",
 		_components_match(_call(vector, "posmod", [4.0]), [1.5, 2.5, 3.0, 1.0])
-		and _components_match(_call(vector, "posmodv", [mod_vector]), [2.5, 2.5, 2.0, 5.0])
-		and _components_match(_call(vector, "snapped", [step]), [6.0, -6.0, 6.0, -6.0])
-		and _components_match(_call(vector, "snappedf", [2.0]), [6.0, -6.0, 8.0, -8.0])
 	)
-
+	var posmodv_passed := _report(
+		"VectorN posmodv matches Vector4",
+		_components_match(_call(vector, "posmodv", [mod_vector]), [2.5, 2.5, 2.0, 5.0])
+	)
+	var snapped_passed := _report(
+		"VectorN snapped matches Vector4",
+		_components_match(_call(vector, "snapped", [step]), [6.0, -6.0, 6.0, -6.0])
+	)
+	var snappedf_passed := _report(
+		"VectorN snappedf matches Vector4",
+		_components_match(_call(vector, "snappedf", [2.0]), [6.0, -6.0, 8.0, -8.0])
+	)
+	return posmod_passed and posmodv_passed and snapped_passed and snappedf_passed
 
 func _test_float_interpolation_and_predicates() -> bool:
 	var vector := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
