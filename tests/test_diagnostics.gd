@@ -39,11 +39,11 @@ func run() -> int:
 
 func _test_ignore_warning_diagnostics() -> bool:
 	var visible := Diagnostics.of_text(
-		"uid://675747 aka CurrencyUID\\nCurrencyUID aka MoneyUID",
+		"uid://675747 aka CurrencyUID\nCurrencyUID aka MoneyUID",
 		"res://aliases.gatepp"
 	)
 	var ignored := Diagnostics.of_text(
-		"@ignore(warn)\\nuid://675747 aka CurrencyUID\\nCurrencyUID aka MoneyUID",
+		"@ignore(warn)\nuid://675747 aka CurrencyUID\nCurrencyUID aka MoneyUID",
 		"res://aliases.gatepp"
 	)
 	return _report(
