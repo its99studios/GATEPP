@@ -199,7 +199,7 @@ static func of_text(
 			"line": int(warning_origin.get("line", warning_line)),
 			"column": 1,
 			"severity": SEVERITY_WARNING,
-			"code": "GATEPP_ALIAS_CHAIN",
+			"code": "GATEPP_ALIAS_WARNING",
 			"message": String(warning.get("message", "Alias chain detected."))
 		})
 	return diagnostics
