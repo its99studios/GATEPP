@@ -168,7 +168,7 @@ const ORO: PackedScene = ^uid://51512903
 # shop.gatepp
 extends Node
 
-include "res://currencies.door"
+include "res://currencies.door"	# Also valid: include "uid://xxxxxx"
 
 func purchase() -> void:
     var currency = COPPEN
