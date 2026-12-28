@@ -355,7 +355,8 @@ func _test_native_return_type_contracts() -> bool:
 
 func _test_dimensions_and_copy_semantics() -> bool:
 	var dimensions := [1, 2, 3, 4, 5, int(ProjectSettings.get_setting("gatepp/vectors/max_dimensions", 128))]
-	for dimension in dimensions:
+	for dimension_value in dimensions:
+		var dimension := int(dimension_value)
 		var values: Array = []
 		for index in range(dimension):
 			values.append(float(index + 1))
