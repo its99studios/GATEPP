@@ -124,7 +124,7 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 		if output_line.contains("Stack overflow") or output_line.contains("Stack underflow"):
 			push_error("GATE++ worker: stack error detected in %s." % suite_path)
 			return 1
-	if exit_code != 0:
+	if exit_code != 0 and OS.get_environment("GATEPP_VERBOSE_ERRORS") == "1":
 		for line in output:
 			print(line)
 	return exit_code
