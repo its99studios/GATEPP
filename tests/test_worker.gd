@@ -156,7 +156,7 @@ func _record_script_errors(suite_path: String, output: Array) -> void:
 				line_numbers.append(line_number)
 
 	message = message.replace("|", "/").replace("\\t", " ")
-	var record := "%s|%s|%s" % [suite_path, message, ",".join(line_numbers)]
+	var record := "%s|%s|%s" % [suite_path, message, ", ".join(PackedStringArray(line_numbers))]
 
 	while not _acquire_lock():
 		OS.delay_msec(10)
