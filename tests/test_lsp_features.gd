@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_export_annotation_completion_and_hover())
 	failures += int(not _test_alias_completion_and_hover())
 	failures += int(not _test_transformer_completion_and_hover())
 	failures += int(not _test_versioning_completion_and_hover())
@@ -52,6 +53,33 @@ func _test_annotation_completion() -> bool:
 	)
 
 
+
+
+func _test_export_annotation_completion_and_hover() -> bool:
+	var items := Features.completion("@", {"line": 0, "character": 1}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var expected := [
+		"@export", "@export_range", "@export_enum", "@export_flags",
+		"@export_flags_2d_physics", "@export_flags_2d_render", "@export_flags_2d_navigation",
+		"@export_flags_3d_physics", "@export_flags_3d_render", "@export_flags_3d_navigation",
+		"@export_file", "@export_dir", "@export_global_file", "@export_global_dir",
+		"@export_multiline", "@export_placeholder", "@export_node_path",
+		"@export_exp_easing", "@export_color_no_alpha", "@export_custom", "@export_storage",
+		"@export_group", "@export_subgroup", "@export_category"
+	]
+	var completions_ok := _contains_all(labels, expected)
+	var hovers_ok := true
+	for annotation in expected:
+		var hover: Variant = Features.hover(annotation + " value: int", {"line": 0, "character": 2}, Positions.UTF16)
+		if not (hover is Dictionary) or String(hover.get("contents", {}).get("value", "")).is_empty():
+			hovers_ok = false
+			break
+	return _report(
+		"completes and documents variable-level export and Inspector organization annotations",
+		completions_ok and hovers_ok
+	)
 
 
 func _test_alias_completion_and_hover() -> bool:
