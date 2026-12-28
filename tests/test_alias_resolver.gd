@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_alias_chaining())
 	failures += int(not _test_circular_aliases())
 	failures += int(not _test_rejects_expressions())
+	failures += int(not _test_rejects_class_collisions())
 	failures += int(not _test_door_header_priority())
 	if failures == 0:
 		print("GATE++ private aliases: all tests passed.")
@@ -61,6 +62,12 @@ func _test_circular_aliases() -> bool:
 func _test_rejects_expressions() -> bool:
 	var result := Resolver.resolve("(10 + 20) aka MyValue")
 	return _report("rejects expression targets", not bool(result.get("success", false)))
+
+
+
+func _test_rejects_class_collisions() -> bool:
+	var result := Resolver.resolve("var CurrencyUID: int\\nuid://675747 aka CurrencyUID")
+	return _report("rejects aliases that collide with class declarations", not bool(result.get("success", false)) and String(result.get("message", "")).contains("conflicts"))
 
 
 func _test_door_header_priority() -> bool:
