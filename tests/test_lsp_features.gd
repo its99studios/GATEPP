@@ -173,7 +173,7 @@ func _test_vector_native_api_completion() -> bool:
 		"abs", "angle", "angle_to_point", "aspect", "bezier_derivative", "bezier_interpolate", "bounce", "ceil", "clamp", "clampf", "cross", "cubic_interpolate",
 		"cubic_interpolate_in_time", "direction_to", "distance_squared_to",
 		"distance_to", "dot", "floor", "from_angle", "inverse", "is_equal_approx",
-		"is_finite", "is_normalized", "is_zero_approx", "length",
+		"is_finite", "is_normalized", "is_zero", "is_zero_approx", "length",
 		"length_squared", "lerp", "limit_length", "max", "max_axis_index",
 		"maxf", "min", "min_axis_index", "minf", "move_toward",
 		"normalized", "octahedron_decode", "octahedron_encode", "orthogonal", "outer", "posmod", "posmodv", "project", "reflect", "rotated",
