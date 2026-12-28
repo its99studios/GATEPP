@@ -10,6 +10,7 @@ const GATEPP_REUSE_ENGINE := true
 
 func run() -> int:
 	var failures := 0
+	failures += int(not _test_ignore_warning_diagnostics())
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
 	failures += int(not _test_inferred_variable_explicit_diagnostic())
@@ -34,6 +35,22 @@ func run() -> int:
 	else:
 		push_error("GATE++ diagnostics: %d test(s) failed." % failures)
 		return 1
+
+
+func _test_ignore_warning_diagnostics() -> bool:
+	var visible := Diagnostics.of_text(
+		"uid://675747 aka CurrencyUID\\nCurrencyUID aka MoneyUID",
+		"res://aliases.gatepp"
+	)
+	var ignored := Diagnostics.of_text(
+		"@ignore(warn)\\nuid://675747 aka CurrencyUID\\nCurrencyUID aka MoneyUID",
+		"res://aliases.gatepp"
+	)
+	return _report(
+		"@ignore(warn) suppresses warning diagnostics without changing errors",
+		not visible.is_empty()
+		and ignored.is_empty()
+	)
 
 
 func _test_explicit_diagnostic() -> bool:
