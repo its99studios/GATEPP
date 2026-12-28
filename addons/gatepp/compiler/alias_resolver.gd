@@ -1,0 +1,172 @@
+@tool
+class_name GATEPPAliasResolver
+extends RefCounted
+
+
+const ALIAS_PATTERN := "^[ \\t]*(.+?)\\s+aka\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:#.*)?$"
+const IDENTIFIER_START := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+const IDENTIFIER_PART := IDENTIFIER_START + "0123456789"
+
+
+static func resolve(source: String, line_origins: Array = []) -> Dictionary:
+	var aliases: Dictionary = {}
+	var alias_sources: Dictionary = {}
+	var declarations: Array[String] = []
+	var lines := source.split("\n", true)
+	var pattern := RegEx.new()
+	pattern.compile(ALIAS_PATTERN)
+	var output_lines := lines.duplicate()
+
+	for line_index in range(lines.size()):
+		var line: String = lines[line_index]
+		if line.strip_edges().is_empty() or line.strip_edges().begins_with("#"):
+			continue
+		var match := pattern.search(line)
+		if match == null:
+			continue
+		var left := String(match.get_string(1)).strip_edges()
+		var alias_name := String(match.get_string(2))
+		var declaration_name := _declaration_name(left)
+		var target := declaration_name if not declaration_name.is_empty() else left
+		if target.is_empty():
+			return _failure("An alias must target a direct value or reference.", line_index + 1)
+		var origin: Dictionary = line_origins[line_index] if line_index < line_origins.size() and line_origins[line_index] is Dictionary else {}
+		var is_header := String(origin.get("source", "")).ends_with(".door")
+		if aliases.has(alias_name):
+			var previous_header := bool(alias_sources[alias_name].get("is_header", false))
+			if not is_header and previous_header:
+				aliases[alias_name] = target
+				alias_sources[alias_name] = {"is_header": false, "line": line_index + 1}
+			elif is_header and previous_header:
+				push_warning("GATE++: Door Header alias '%s' is shadowed by an earlier header." % alias_name)
+			elif not is_header and not previous_header:
+				return _failure("Duplicate class alias '%s'." % alias_name, line_index + 1)
+			else:
+				push_warning("GATE++: Class alias '%s' takes priority over a Door Header alias." % alias_name)
+				continue
+		else:
+			aliases[alias_name] = target
+			alias_sources[alias_name] = {"is_header": is_header, "line": line_index + 1}
+		output_lines[line_index] = ""
+
+	var resolved: Dictionary = {}
+	var visiting: Dictionary = {}
+	var warnings: Array[String] = []
+	for alias_name in aliases:
+		var result := _resolve_alias(String(alias_name), aliases, resolved, visiting, [])
+		if not bool(result.get("success", false)):
+			return _failure(String(result.get("message", "Circular alias reference.")), int(alias_sources[alias_name].get("line", 1)))
+		resolved[alias_name] = result.get("target", "")
+		if bool(result.get("chained", false)):
+			warnings.append("GATE++: Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))])
+
+	var stripped := "\n".join(output_lines)
+	var replaced := _replace_alias_references(stripped, resolved)
+	return {
+		"success": true,
+		"output": replaced,
+		"warnings": warnings,
+		"aliases": aliases,
+		"resolved_aliases": resolved
+	}
+
+
+static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictionary, visiting: Dictionary, chain: Array) -> Dictionary:
+	if resolved.has(name):
+		return {"success": true, "target": resolved[name], "chain": chain, "chained": chain.size() > 1}
+	if visiting.has(name):
+		var cycle: Array = chain.duplicate()
+		cycle.append(name)
+		return {"success": false, "message": "Circular alias chain: %s." % " -> ".join(cycle)}
+	if not aliases.has(name):
+		return {"success": true, "target": name, "chain": chain, "chained": false}
+	visiting[name] = true
+	var target := String(aliases[name]).strip_edges()
+	var next_chain: Array = chain.duplicate()
+	next_chain.append(name)
+	if _is_identifier(target) and aliases.has(target):
+		var nested := _resolve_alias(target, aliases, resolved, visiting, next_chain)
+		visiting.erase(name)
+		if not bool(nested.get("success", false)):
+			return nested
+		return {"success": true, "target": nested.get("target", target), "chain": nested.get("chain", next_chain), "chained": true}
+	visiting.erase(name)
+	return {"success": true, "target": target, "chain": next_chain, "chained": false}
+
+
+static func _declaration_name(left: String) -> String:
+	var declaration_patterns := [
+		"^(?:pub\\s+|priv\\s+)?(?:var|const|signal)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+		"^(?:pub\\s+|priv\\s+)?(?:static\\s+)?func\\s+(?:[A-Za-z_][A-Za-z0-9_<>\\[\\]]*\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
+		"^(?:pub\\s+|priv\\s+)?tick\\s+([A-Za-z_][A-Za-z0-9_]*)",
+		"^versioning\\s+([A-Za-z_][A-Za-z0-9_]*)",
+		"^transformer\\s+(?:part|additive|whole)\\s+.+?\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:->|:)",
+		"^(?:class|struct|interface|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)"
+	]
+	for expression in declaration_patterns:
+		var regex := RegEx.new()
+		regex.compile(expression)
+		var found := regex.search(left)
+		if found != null:
+			return found.get_string(1)
+	return ""
+
+
+static func _replace_alias_references(source: String, aliases: Dictionary) -> String:
+	var output := ""
+	var cursor := 0
+	var quote := ""
+	var escaped := false
+	var in_comment := false
+	while cursor < source.length():
+		var character := source[cursor]
+		if in_comment:
+			output += character
+			if character == "\n":
+				in_comment = false
+			cursor += 1
+			continue
+		if not quote.is_empty():
+			output += character
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			cursor += 1
+			continue
+		if character == "#":
+			in_comment = true
+			output += character
+			cursor += 1
+			continue
+		if character == "\"" or character == "'":
+			quote = character
+			output += character
+			cursor += 1
+			continue
+		if character in IDENTIFIER_START:
+			var end := cursor + 1
+			while end < source.length() and source[end] in IDENTIFIER_PART:
+				end += 1
+			var identifier := source.substr(cursor, end - cursor)
+			output += String(aliases.get(identifier, identifier))
+			cursor = end
+			continue
+		output += character
+		cursor += 1
+	return output
+
+
+static func _is_identifier(value: String) -> bool:
+	if value.is_empty() or not value[0] in IDENTIFIER_START:
+		return false
+	for index in range(1, value.length()):
+		if not value[index] in IDENTIFIER_PART:
+			return false
+	return true
+
+
+static func _failure(message: String, line: int) -> Dictionary:
+	return {"success": false, "output": "", "message": message, "line": line}
