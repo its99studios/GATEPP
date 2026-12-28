@@ -39,6 +39,7 @@ const VersioningConverter := preload("res://addons/gatepp/compiler/versioning_co
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
+const IgnoreAnnotationConverter := preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
 
 
 static func of_text(
@@ -51,6 +52,17 @@ static func of_text(
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
+
+	var ignore_result: Dictionary = IgnoreAnnotationConverter.convert(source, origins)
+	if not _succeeded(ignore_result):
+		return _one_diagnostic(ignore_result, source_path, origins, "ignore")
+	var ignore_output := String(ignore_result.get("output", source))
+	var ignored_warning_sources: Dictionary = {}
+	for ignored_source in ignore_result.get("source_flags", {}):
+		if bool(ignore_result.source_flags[ignored_source].get("warn", false)):
+			ignored_warning_sources[String(ignored_source)] = true
+	origins = Builder._remap_line_origins(source, ignore_output, origins)
+	source = ignore_output
 
 	var alias_origins: Array = origins.duplicate()
 	var alias_result: Dictionary = AliasResolver.resolve(source, origins)
@@ -202,6 +214,14 @@ static func of_text(
 			"code": "GATEPP_ALIAS_WARNING",
 			"message": String(warning.get("message", "Alias chain detected."))
 		})
+	if not ignored_warning_sources.is_empty():
+		var filtered: Array[Dictionary] = []
+		for diagnostic in diagnostics:
+			var diagnostic_path := String(diagnostic.get("path", source_path))
+			if int(diagnostic.get("severity", SEVERITY_ERROR)) == SEVERITY_WARNING and ignored_warning_sources.has(diagnostic_path):
+				continue
+			filtered.append(diagnostic)
+		diagnostics = filtered
 	return diagnostics
 
 
