@@ -13,6 +13,7 @@ const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
 const TICK_SCHEDULER_PATH := "res://addons/gatepp/runtime/tick_scheduler.gd"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
+const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
@@ -304,6 +305,7 @@ func _build_project() -> void:
 	if _compiling:
 		return
 
+	_ensure_door_header_uids()
 	_compiling = true
 	var result: Dictionary = Builder.build_all("res://", false)
 	_compiling = false
@@ -564,6 +566,14 @@ func _install_tick_scheduler_autoload() -> void:
 			)
 		return
 	add_autoload_singleton(TICK_SCHEDULER_AUTOLOAD, TICK_SCHEDULER_PATH)
+
+
+func _ensure_door_header_uids() -> void:
+	var result: Dictionary = DoorHeaderUIDManager.ensure_project_uids("res://")
+	for path in result.get("assigned", PackedStringArray()):
+		print("GATE++: Assigned Door Header UID: ", path)
+	for path in result.get("failed", PackedStringArray()):
+		push_warning("GATE++: Could not assign a UID to Door Header: %s" % path)
 
 
 func _cleanup_intermediate_uids() -> void:
