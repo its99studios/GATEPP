@@ -38,6 +38,24 @@ static func _collect_vector_dimensions(source: String) -> Dictionary:
 	pattern.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::\\s*VectorN[i]?\\s*)?(?::=|=)\\s*VectorN[i]?\\.new\\(\\s*([0-9]+)")
 	for matched in pattern.search_all(masked):
 		dimensions[matched.get_string(1)] = matched.get_string(2).to_int()
+	var declaration_pattern := RegEx.new()
+	declaration_pattern.compile("^\\s*(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*(.+)$")
+	var changed := true
+	while changed:
+		changed = false
+		for line_variant in masked.split("\\n", true):
+			var declaration := declaration_pattern.search(String(line_variant))
+			if declaration == null or dimensions.has(declaration.get_string(1)):
+				continue
+			var expression := declaration.get_string(2)
+			var identifier_pattern := RegEx.new()
+			identifier_pattern.compile("[A-Za-z_][A-Za-z0-9_]*")
+			for identifier_match in identifier_pattern.search_all(expression):
+				var identifier := identifier_match.get_string()
+				if dimensions.has(identifier):
+					dimensions[declaration.get_string(1)] = dimensions[identifier]
+					changed = true
+					break
 	return dimensions
 
 
