@@ -55,7 +55,7 @@ func _test_annotation_completion() -> bool:
 
 
 func _test_alias_completion_and_hover() -> bool:
-	var source := "uid://675747 aka CurrencyUID\\nvar id = Cur\\nvar resource = CurrencyUID"
+	var source := "uid://675747 aka CurrencyUID\nvar id = Cur\nvar resource = CurrencyUID"
 	var items := Features.completion(source, {"line": 1, "character": 12}, Positions.UTF16)
 	var labels: Array[String] = []
 	for item in items:
@@ -67,7 +67,7 @@ func _test_alias_completion_and_hover() -> bool:
 		and hover is Dictionary
 		and String(hover.get("contents", {}).get("value", "")).contains("uid://675747")
 	)
-	var header_source := "include \"aliases.door\"\\nvar id = Cur"
+	var header_source := "include \"aliases.door\"\nvar id = Cur"
 	var header_overlays := {"user://aliases.door": "uid://123456 aka CurrencyUID"}
 	var header_items := Features.completion(
 		header_source, {"line": 1, "character": 12}, Positions.UTF16,
