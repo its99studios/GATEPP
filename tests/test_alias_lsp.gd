@@ -19,6 +19,7 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_alias_definition())
 	failures += int(not _test_alias_references())
+	failures += int(not _test_declaration_order_navigation())
 	failures += int(not _test_alias_rename())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_multi_file_alias_visibility())
@@ -56,6 +57,27 @@ func _test_alias_references() -> bool:
 		SOURCE_PATH, source, {"line": 1, "character": 20}, overlays, Positions.UTF16, true
 	)
 	return _report("finds alias declaration and usages", references.size() == 3)
+
+
+func _test_declaration_order_navigation() -> bool:
+	var source := "var before = CurrencyUID\n" + _source()
+	var overlays := {SOURCE_PATH: source}
+	var earlier_definition: Variant = Navigation.definition(
+		SOURCE_PATH, source, {"line": 0, "character": 17}, overlays, Positions.UTF16
+	)
+	var earlier_references := Navigation.references(
+		SOURCE_PATH, source, {"line": 0, "character": 17}, overlays, Positions.UTF16, true
+	)
+	var edit: Variant = Navigation.rename(
+		SOURCE_PATH, source, {"line": 2, "character": 20}, overlays, Positions.UTF16, "MoneyUID"
+	)
+	var changes: Dictionary = edit.get("changes", {}) if edit is Dictionary else {}
+	var uri := "file://" + ProjectSettings.globalize_path(SOURCE_PATH).replace(" ", "%20")
+	var edits: Array = changes.get(uri, [])
+	return _report(
+		"respects declaration order in alias definition, references, and rename",
+		earlier_definition == null and earlier_references.is_empty() and edits.size() == 3
+	)
 
 
 func _test_ignores_strings_and_comments() -> bool:
