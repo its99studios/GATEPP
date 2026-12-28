@@ -556,6 +556,78 @@ Door Headers can contain reusable declarations and can include other Door Header
 
 Use `###` to attach a custom error annotation to the following code. The custom message is included alongside the original error message.
 """
+	"is_zero": """### is_zero()
+
+Returns true only when every component is exactly zero. This is the vector's boolean/truthiness predicate.""",
+	"angle": """### angle()
+
+Returns the angle of a 2D vector in radians.""",
+	"angle_to": """### angle_to(other)
+
+Returns the unsigned angle between two equal-dimensional vectors.""",
+	"angle_to_point": """### angle_to_point(to)
+
+Returns the angle from this 2D vector, treated as a point, to another point.""",
+	"aspect": """### aspect()
+
+Returns x divided by y for a 2D vector.""",
+	"cross": """### cross(other)
+
+Returns the scalar 2D cross product or the 3D vector cross product, depending on dimension.""",
+	"orthogonal": """### orthogonal()
+
+Returns a perpendicular 2D vector.""",
+	"rotated": """### rotated(axis_or_angle, angle?)
+
+Rotates a 2D vector by an angle or a 3D vector around an axis.""",
+	"signed_angle_to": """### signed_angle_to(other, axis)
+
+Returns the signed angle from this 3D vector to another around the supplied axis.""",
+	"outer": """### outer(other)
+
+Returns the 3D outer product as a Basis.""",
+	"octahedron_encode": """### octahedron_encode()
+
+Encodes a normalized 3D direction into a 2D octahedral coordinate.""",
+	"bezier_interpolate": """### bezier_interpolate(control1, control2, end, t)
+
+Evaluates a cubic Bezier curve.""",
+	"bezier_derivative": """### bezier_derivative(control1, control2, end, t)
+
+Evaluates the derivative of a cubic Bezier curve.""",
+	"cubic_interpolate": """### cubic_interpolate(b, pre_a, post_b, weight)
+
+Performs cubic interpolation between vectors.""",
+	"cubic_interpolate_in_time": """### cubic_interpolate_in_time(b, pre_a, post_b, weight, b_t, pre_a_t, post_b_t)
+
+Performs cubic interpolation using sample times.""",
+	"limit_length": """### limit_length(length = 1.0)
+
+Returns a vector whose magnitude does not exceed the requested length.""",
+	"move_toward": """### move_toward(to, delta)
+
+Moves toward another vector by at most delta units.""",
+	"project": """### project(b)
+
+Projects this vector onto another vector.""",
+	"reflect": """### reflect(n)
+
+Reflects this vector around a normal.""",
+	"slide": """### slide(n)
+
+Returns the component parallel to a surface with the supplied normal.""",
+	"bounce": """### bounce(n)
+
+Returns the reflected vector with the native vector bounce convention.""",
+	"slerp": """### slerp(to, weight)
+
+Performs spherical interpolation between vectors.""",
+	"from_angle": """### from_angle(angle)
+
+Creates a 2D unit VectorN from an angle in radians.""",
+	"octahedron_decode": """### octahedron_decode(uv)
+
+Decodes a 2D octahedral coordinate into a 3D VectorN.""",
 }
 
 
