@@ -19,7 +19,31 @@ const ANNOTATIONS := [
 	{"label": "@autoload", "detail": "Register this source file as a Godot autoload singleton"},
 	{"label": "@autoload_force", "detail": "Force-enable an autoload registered with @autoload"},
 	{"label": "@tick_cycle", "detail": "Declare a custom tick cycle"},
-	{"label": "@export_stats", "detail": "Declare exported stats"}
+	{"label": "@export_stats", "detail": "Declare exported stats"},
+	{"label": "@export", "detail": "Expose a variable in the Inspector"},
+	{"label": "@export_range", "detail": "Export a numeric variable with a constrained range"},
+	{"label": "@export_enum", "detail": "Export a variable with an Inspector dropdown"},
+	{"label": "@export_flags", "detail": "Export an integer variable as selectable bit flags"},
+	{"label": "@export_flags_2d_physics", "detail": "Export 2D physics collision-layer flags"},
+	{"label": "@export_flags_2d_render", "detail": "Export 2D rendering visibility-layer flags"},
+	{"label": "@export_flags_2d_navigation", "detail": "Export 2D navigation-layer flags"},
+	{"label": "@export_flags_3d_physics", "detail": "Export 3D physics collision-layer flags"},
+	{"label": "@export_flags_3d_render", "detail": "Export 3D rendering visibility-layer flags"},
+	{"label": "@export_flags_3d_navigation", "detail": "Export 3D navigation-layer flags"},
+	{"label": "@export_file", "detail": "Export a file path with an Inspector file picker"},
+	{"label": "@export_dir", "detail": "Export a directory path with an Inspector picker"},
+	{"label": "@export_global_file", "detail": "Export a global file path"},
+	{"label": "@export_global_dir", "detail": "Export a global directory path"},
+	{"label": "@export_multiline", "detail": "Export a String with a multiline Inspector editor"},
+	{"label": "@export_placeholder", "detail": "Set placeholder text for an exported String"},
+	{"label": "@export_node_path", "detail": "Export a NodePath with an optional node-type restriction"},
+	{"label": "@export_exp_easing", "detail": "Export a float with an exponential easing editor"},
+	{"label": "@export_color_no_alpha", "detail": "Export a Color without alpha editing"},
+	{"label": "@export_custom", "detail": "Export a variable with custom property hints"},
+	{"label": "@export_storage", "detail": "Serialize a variable without exposing it in the Inspector"},
+	{"label": "@export_group", "detail": "Group subsequent exported properties in the Inspector"},
+	{"label": "@export_subgroup", "detail": "Create a subgroup of exported properties"},
+	{"label": "@export_category", "detail": "Create a top-level Inspector category"}
 ]
 
 const EXPLICIT_MODES := [
