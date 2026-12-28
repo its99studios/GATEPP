@@ -14,6 +14,7 @@ func run() -> int:
 	failures += int(not _test_transformer_completion_and_hover())
 	failures += int(not _test_versioning_completion_and_hover())
 	failures += int(not _test_version_runtime_completion())
+	failures += int(not _test_vector_runtime_completion_and_hover())
 	failures += int(not _test_explicit_mode_completion())
 	failures += int(not _test_parameter_grouping_and_function_constant_hover())
 	failures += int(not _test_explicit_completion_and_hover())
@@ -117,6 +118,31 @@ func _test_version_runtime_completion() -> bool:
 		and "change" in declaration_labels and "breaking_change" in declaration_labels
 	)
 
+
+
+func _test_vector_runtime_completion_and_hover() -> bool:
+	var typed_source := "var position: VectorN\nposition."
+	var items := Features.completion(typed_source, {"line": 1, "character": 9}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var inferred_source := "var position := nf(1.0, 2.0)\nposition."
+	var inferred_items := Features.completion(inferred_source, {"line": 1, "character": 9}, Positions.UTF16)
+	var inferred_labels: Array[String] = []
+	for item in inferred_items:
+		inferred_labels.append(String(item.get("label", "")))
+	var type_hover: Variant = Features.hover("var position: VectorN", {"line": 0, "character": 16}, Positions.UTF16)
+	var shorthand_hover: Variant = Features.hover("var position := nf(1.0, 2.0)", {"line": 0, "character": 20}, Positions.UTF16)
+	return _report(
+		"offers VectorN APIs for typed and inferred receivers and documents vector types and shorthands",
+		"get_component" in labels and "set_component" in labels
+		and "normalized" in labels and "dot" in labels and "is_less_than" in labels
+		and "get_component" in inferred_labels and "multiply" in inferred_labels
+		and type_hover is Dictionary
+		and String(type_hover.get("contents", {}).get("value", "")).contains("arbitrary-dimensional floating-point vector")
+		and shorthand_hover is Dictionary
+		and String(shorthand_hover.get("contents", {}).get("value", "")).contains("Constructs a floating-point VectorN")
+	)
 
 
 func _test_explicit_mode_completion() -> bool:
