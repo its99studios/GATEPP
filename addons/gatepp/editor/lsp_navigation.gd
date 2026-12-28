@@ -213,14 +213,30 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 
 static func _identifier_occurrences(source: String, identifier: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	if identifier.is_empty():
+		return result
 	var cursor := 0
 	var line := 1
 	var column := 1
 	var quote := ""
+	var triple_quote := ""
 	var escaped := false
 	var in_comment := false
 	while cursor < source.length():
 		var character := source[cursor]
+		if not triple_quote.is_empty():
+			if source.substr(cursor, 3) == triple_quote:
+				cursor += 3
+				column += 3
+				triple_quote = ""
+				continue
+			if character == "\n":
+				line += 1
+				column = 1
+			else:
+				column += 1
+			cursor += 1
+			continue
 		if in_comment:
 			if character == "\n":
 				in_comment = false
@@ -249,7 +265,13 @@ static func _identifier_occurrences(source: String, identifier: String) -> Array
 			column += 1
 			cursor += 1
 			continue
-		if character == "\\\"" or character == "'":
+		var possible_triple := source.substr(cursor, 3)
+		if possible_triple == "\"\"\"" or possible_triple == "'''":
+			triple_quote = possible_triple
+			cursor += 3
+			column += 3
+			continue
+		if character == "\"" or character == "'":
 			quote = character
 			column += 1
 			cursor += 1
@@ -328,7 +350,12 @@ static func _word_at(lines: PackedStringArray, position: Dictionary,
 		finish += 1
 	if line.substr(start, finish - start + 1).is_valid_int():
 		return {}
-	return {"name": line.substr(start, finish - start + 1)}
+	var name := line.substr(start, finish - start + 1)
+	var expected_column := start + 1
+	for occurrence in _identifier_occurrences("\n".join(lines), name):
+		if int(occurrence.get("line", 0)) == row + 1 and int(occurrence.get("column", 0)) == expected_column:
+			return {"name": name}
+	return {}
 
 
 static func _is_identifier(character: String) -> bool:
