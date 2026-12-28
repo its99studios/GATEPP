@@ -79,7 +79,7 @@ func _test_door_header_priority() -> bool:
 		{"source": "res://class.gatepp", "line": 2}
 	]
 	var result := Resolver.resolve(source, origins)
-	return _report("prioritizes class aliases, then the first Door Header", bool(result.get("success", false)) and String(result.get("output", "")).contains("var value = uid://333"))
+	return _report("prioritizes class aliases, then the first Door Header", bool(result.get("success", false)) and String(result.get("output", "")).contains("var value = uid://333") and not String(result.get("output", "")).contains("aka") and result.get("warnings", []).size() == 2)
 
 
 func _report(description: String, passed: bool) -> bool:
