@@ -1,0 +1,90 @@
+@tool
+class_name GATEPPVectorNOperatorConverter
+extends RefCounted
+
+const IndexingConverter := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
+const ShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
+
+
+static func convert(source: String) -> String:
+	var vector_names := IndexingConverter._collect_vector_names(source)
+	if vector_names.is_empty():
+		return source
+	var lines := source.split("\n", true)
+	for line_index in range(lines.size()):
+		lines[line_index] = _convert_line(String(lines[line_index]), vector_names)
+	return "\n".join(lines)
+
+
+static func _convert_line(line: String, vector_names: Dictionary) -> String:
+	var masked := ShorthandConverter._without_strings_and_comments(line)
+	var replacements: Array[Dictionary] = []
+	var pattern := RegEx.new()
+	pattern.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(\\+=|-=|\\*=|/=|%=|===|!==|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)[ \\t]*([A-Za-z_][A-Za-z0-9_]*|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))")
+	for matched in pattern.search_all(masked):
+		var left := matched.get_string(1)
+		var operator := matched.get_string(2)
+		var right := matched.get_string(3)
+		var left_is_vector := vector_names.has(left)
+		var right_is_vector := vector_names.has(right)
+		if not left_is_vector and not right_is_vector:
+			continue
+		var replacement := ""
+		var method := ""
+		match operator:
+			"+", "+=":
+				method = "add"
+			"-", "-=":
+				method = "subtract"
+			"*", "*=":
+				method = "multiply"
+			"/", "/=":
+				method = "divide"
+			"%", "%=":
+				method = "remainder"
+			"==":
+				method = "is_equal_to"
+			"!=":
+				method = "is_not_equal_to"
+			"<":
+				method = "is_less_than"
+			"<=":
+				method = "is_less_than_or_equal"
+			">":
+				method = "is_greater_than"
+			">=":
+				method = "is_greater_than_or_equal"
+			_:
+				continue
+		if operator.ends_with("=") and operator not in ["==", "!=", "<=", ">="]:
+			if not left_is_vector:
+				continue
+			replacement = "%s = %s.%s(%s)" % [left, left, method, right]
+		elif left_is_vector:
+			if operator in ["*", "/"] and not right_is_vector:
+				replacement = "%s.%s(%s)" % [left, method, right]
+			elif operator == "%" and not right_is_vector:
+				replacement = "%s.%s(%s)" % [left, method, right]
+			elif right_is_vector:
+				replacement = "%s.%s(%s)" % [left, method, right]
+			else:
+				continue
+		elif right_is_vector and operator == "*":
+			replacement = "%s.multiply(%s)" % [right, left]
+		else:
+			continue
+		replacements.append({
+			"start": matched.get_start(),
+			"end": matched.get_end(),
+			"text": replacement
+		})
+	replacements.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a.start) > int(b.start)
+	)
+	var output := line
+	for replacement in replacements:
+		var start := int(replacement.start)
+		var end := int(replacement.end)
+		output = output.substr(0, start) + String(replacement.text) + output.substr(end)
+	return output
