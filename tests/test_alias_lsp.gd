@@ -125,6 +125,7 @@ func _test_multi_file_alias_visibility() -> bool:
 	var member_uri := "file://" + ProjectSettings.globalize_path(MULTI_MEMBER_PATH).replace(" ", "%20")
 	var primary_edits: Array = changes.get(primary_uri, [])
 	var member_edits: Array = changes.get(member_uri, [])
+	print("ALIAS MULTI DEBUG: visible=", visible, " context=", context, " scope=", scope, " rename=", rename, " primary_edits=", primary_edits, " member_edits=", member_edits)
 	return _report(
 		"resolves and renames private aliases across @multi class files",
 		visible.get("CurrencyUID", "") == "uid://675747"
