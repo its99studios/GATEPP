@@ -50,6 +50,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 				return _failure("Duplicate class alias '%s'." % alias_name, line_index + 1)
 			else:
 				push_warning("GATE++: Class alias '%s' takes priority over a Door Header alias." % alias_name)
+				output_lines[line_index] = ""
 				continue
 		else:
 			aliases[alias_name] = target
