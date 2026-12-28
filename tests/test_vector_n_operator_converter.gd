@@ -48,16 +48,16 @@ func _test_scalar_multiplication() -> bool:
 
 
 func _test_unary_plus() -> bool:
-	var source := "var a: VectorN\\nvar positive = +a"
-	var expected := "var a: VectorN\\nvar positive = a.duplicate_vector()"
+	var source := "var a: VectorN\nvar positive = +a"
+	var expected := "var a: VectorN\nvar positive = a.duplicate_vector()"
 	return _report("converts unary plus into an independent vector copy", Converter.convert(source) == expected)
 
 
 func _test_dimension_validation_through_aliases() -> bool:
 	var source := (
-		"var original: VectorN = VectorN.new(2, [1.0, 2.0])\\n"
-		+ "var alias := original\\n"
-		+ "var other: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\\n"
+		"var original: VectorN = VectorN.new(2, [1.0, 2.0])\n"
+		+ "var alias := original\n"
+		+ "var other: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\n"
 		+ "var result = alias + other"
 	)
 	var result := Converter.validate(source)
