@@ -170,18 +170,18 @@ func _test_vector_native_api_completion() -> bool:
 	for item in integer_items:
 		integer_labels.append(String(item.get("label", "")))
 	var required_float := [
-		"abs", "bezier_derivative", "bezier_interpolate", "ceil", "clamp", "clampf", "cubic_interpolate",
+		"abs", "angle", "angle_to_point", "aspect", "bezier_derivative", "bezier_interpolate", "bounce", "ceil", "clamp", "clampf", "cross", "cubic_interpolate",
 		"cubic_interpolate_in_time", "direction_to", "distance_squared_to",
 		"distance_to", "dot", "floor", "inverse", "is_equal_approx",
 		"is_finite", "is_normalized", "is_zero_approx", "length",
 		"length_squared", "lerp", "limit_length", "max", "max_axis_index",
 		"maxf", "min", "min_axis_index", "minf", "move_toward",
-		"normalized", "posmod", "posmodv", "project", "reflect",
-		"round", "sign", "slerp", "slide", "snapped", "snappedf",
+		"normalized", "octahedron_encode", "orthogonal", "outer", "posmod", "posmodv", "project", "reflect", "rotated",
+		"round", "sign", "signed_angle_to", "slerp", "slide", "snapped", "snappedf",
 		"bounce", "angle_to"
 	]
 	var required_integer := [
-		"abs", "clamp", "clampi", "distance_squared_to", "distance_to",
+		"abs", "aspect", "clamp", "clampi", "distance_squared_to", "distance_to",
 		"length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
