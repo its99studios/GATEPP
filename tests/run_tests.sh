@@ -98,6 +98,8 @@ FAILURES="$STATE_DIR/failures.txt"
 : > "$RESULTS"
 WORKER_ERRORS="$STATE_DIR/worker_errors.txt"
 : > "$WORKER_ERRORS"
+SCRIPT_ERRORS="$STATE_DIR/script_errors.txt"
+: > "$SCRIPT_ERRORS"
 printf '0' > "$FAILURES"
 
 PARALLEL=()
