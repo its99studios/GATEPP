@@ -123,12 +123,12 @@ static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictiona
 static func _collect_class_declarations(lines: PackedStringArray) -> Dictionary:
 	var declarations: Dictionary = {}
 	for line in lines:
-		if line.is_empty() or line.begins_with(" ") or line.begins_with("\\t") or line.strip_edges().begins_with("#"):
+		if line.is_empty() or line.begins_with(" ") or line.begins_with("\t") or line.strip_edges().begins_with("#"):
 			continue
 		var name := _declaration_name(line.strip_edges())
 		if name.is_empty():
 			var class_name_pattern := RegEx.new()
-			class_name_pattern.compile("^class_name\\\\s+([A-Za-z_][A-Za-z0-9_]*)")
+			class_name_pattern.compile("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 			var class_name_match := class_name_pattern.search(line)
 			if class_name_match != null:
 				name = class_name_match.get_string(1)
