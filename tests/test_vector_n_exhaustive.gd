@@ -40,7 +40,7 @@ func _test_complete_native_api_surfaces() -> bool:
 		"slerp", "slide", "snapped", "snappedf", "bounce", "angle_to"
 	]
 	var integer_methods := [
-		"abs", "clamp", "clampi", "distance_squared_to", "distance_to",
+		"abs", "aspect", "clamp", "clampi", "distance_squared_to", "distance_to",
 		"length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
