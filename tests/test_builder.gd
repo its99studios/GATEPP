@@ -203,7 +203,10 @@ func _test_vector_n_build() -> bool:
 		+ "a[1] += b[2]\n"
 		+ "var sum = a + b\n"
 		+ "var scaled = 2.0 * a\n"
-		+ "var same = a == b"
+		+ "var same = a == b\n"
+		+ "if a:\n\tpass\n"
+		+ "if not b:\n\tpass\n"
+		+ "var positive = +a"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("vector_n_build.gatepp"), TEST_ROOT, false)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/vector_n_build.gate"))
@@ -214,7 +217,10 @@ func _test_vector_n_build() -> bool:
 		+ "a.set_component(1, a.get_component(1) + (b.get_component(2)))\n"
 		+ "var sum = a.add(b)\n"
 		+ "var scaled = a.multiply(2.0)\n"
-		+ "var same = a.is_equal_to(b)"
+		+ "var same = a.is_equal_to(b)\n"
+		+ "if not a.is_zero():\n\tpass\n"
+		+ "if b.is_zero():\n\tpass\n"
+		+ "var positive = a.duplicate_vector()"
 	)
 	var valid_build := error == OK and output == expected
 	_write(
