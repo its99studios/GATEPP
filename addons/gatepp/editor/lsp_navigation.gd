@@ -53,6 +53,16 @@ static func definition(source_path: String, source_text: String,
 			continue
 		_collect_named(indexed.get("symbols", []), String(word.name), candidates)
 
+	var scoped_candidates: Array[Dictionary] = []
+	for candidate in candidates:
+		if String(candidate.get("detail", "")).begins_with("Alias →"):
+			if alias_context.is_empty():
+				continue
+			if String(candidate.get("path", "")) != String(alias_context.get("declaration_path", "")) or int(candidate.get("line", 0)) != int(alias_context.get("declaration_line", 0)):
+				continue
+		scoped_candidates.append(candidate)
+	candidates = scoped_candidates
+
 	var selected := _select_candidate(candidates, source_path)
 	if selected.is_empty():
 		return null
