@@ -43,13 +43,15 @@ func _test_complete_native_api_surfaces() -> bool:
 		"length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
-	return _report(
+	var float_surface := _report(
 		"VectorN exposes the complete dimension-independent float vector API",
 		_has_methods(floating, float_methods)
-	) and _report(
+	)
+	var integer_surface := _report(
 		"VectorNi exposes the complete native integer vector API",
 		_has_methods(integer, integer_methods)
 	)
+	return float_surface and integer_surface
 
 
 func _test_cubic_interpolation_matches_vector4() -> bool:
@@ -135,9 +137,9 @@ func _test_integer_methods_match_vector4i() -> bool:
 		is_equal_approx(float(_call(vector, "length")), native.length()),
 		int(_call(vector, "length_squared")) == native.length_squared(),
 		_components_match(_call(vector, "max", [other]), _v4i(native.max(native_other))),
-		int(_call(vector, "maxi", [2])) == 2,
+		_components_match(_call(vector, "maxi", [2]), [5, 2, 2, 2]),
 		_components_match(_call(vector, "min", [other]), _v4i(native.min(native_other))),
-		int(_call(vector, "mini", [2])) == 2,
+		_components_match(_call(vector, "mini", [2]), [2, -7, 2, -4]),
 		_components_match(_call(vector, "sign"), _v4i(native.sign())),
 		_components_match(_call(vector, "snapped", [step]), _v4i(native.snapped(native_step))),
 		_components_match(_call(vector, "snappedi", [2]), _v4i(native.snappedi(2))),
@@ -253,13 +255,13 @@ func _has_methods(value: Object, methods: Array) -> bool:
 
 
 func _call(value: Variant, method_name: String, arguments: Array = []) -> Variant:
-	if value == null or not value is Object or not value.has_method(StringName(method_name)):
+	if value == null or not (value is Object) or not value.has_method(StringName(method_name)):
 		return null
 	return value.callv(method_name, arguments)
 
 
 func _components_match_approx(value: Variant, expected: Array) -> bool:
-	if value == null or not value is Object or not value.has_method("get_components"):
+	if value == null or not (value is Object) or not value.has_method("get_components"):
 		return false
 	var actual: Array = value.call("get_components")
 	if actual.size() != expected.size():
