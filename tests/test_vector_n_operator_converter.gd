@@ -26,8 +26,8 @@ func run() -> int:
 
 
 func _test_arithmetic() -> bool:
-	var source := "var a: VectorN\nvar b: VectorN\nvar sum := a + b\nvar difference = a - b\nvar product = a * b\nvar quotient = a / b\nvar doubled = sum * 2.0"
-	var expected := "var a: VectorN\nvar b: VectorN\nvar sum := a.add(b)\nvar difference = a.subtract(b)\nvar product = a.multiply(b)\nvar quotient = a.divide(b)\nvar doubled = sum.multiply(2.0)"
+	var source := "var a: VectorN\nvar b: VectorN\nvar projection: Projection\nvar sum := a + b\nvar difference = a - b\nvar product = a * b\nvar projected = a * projection\nvar quotient = a / b\nvar doubled = sum * 2.0"
+	var expected := "var a: VectorN\nvar b: VectorN\nvar projection: Projection\nvar sum := a.add(b)\nvar difference = a.subtract(b)\nvar product = a.multiply(b)\nvar projected = a.multiply(projection)\nvar quotient = a.divide(b)\nvar doubled = sum.multiply(2.0)"
 	return _report("converts vector arithmetic", Converter.convert(source) == expected)
 
 
