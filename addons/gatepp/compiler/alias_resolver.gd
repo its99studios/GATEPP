@@ -11,7 +11,6 @@ const IDENTIFIER_PART := IDENTIFIER_START + "0123456789"
 static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	var aliases: Dictionary = {}
 	var alias_sources: Dictionary = {}
-	var declarations: Array[String] = []
 	var lines := source.split("\n", true)
 	var pattern := RegEx.new()
 	pattern.compile(ALIAS_PATTERN)
@@ -152,6 +151,8 @@ static func _replace_alias_references(source: String, aliases: Dictionary, alias
 				escaped = true
 			elif character == quote:
 				quote = ""
+			if character == "\n":
+				line_number += 1
 			cursor += 1
 			continue
 		if character == "#":
