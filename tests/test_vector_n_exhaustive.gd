@@ -435,14 +435,20 @@ func _test_exact_zero_predicate() -> bool:
 	var tiny_float_approx := bool(_call(tiny_float, "is_zero_approx"))
 	var tiny_component: float = tiny_float.get_component(0)
 	var literal: float = 0.00000000000000000001
+	var literal_buffer := StreamPeerBuffer.new()
+	var stored_buffer := StreamPeerBuffer.new()
+	var zero_buffer := StreamPeerBuffer.new()
+	literal_buffer.put_double(literal)
+	stored_buffer.put_double(tiny_component)
+	zero_buffer.put_double(0.0)
 
-	print("TINY LITERAL: ", "%0.20e" % literal)
-	print("TINY STORED: ", "%0.20e" % tiny_component)
-	print("LITERAL BYTES: ", PackedFloat64Array([literal]).to_byte_array())
-	print("STORED BYTES: ", PackedFloat64Array([tiny_component]).to_byte_array())
-	print("ZERO BYTES: ", PackedFloat64Array([0.0]).to_byte_array())
-	print("SERIALIZED LITERAL: ", var_to_bytes(literal))
-	print("SERIALIZED ZERO: ", var_to_bytes(0.0))
+	print("TINY LITERAL: ", str(literal), " (type=", typeof(literal), ")")
+	print("TINY STORED: ", str(tiny_component), " (type=", typeof(tiny_component), ")")
+	print("LITERAL DOUBLE BYTES: ", literal_buffer.data_array)
+	print("STORED DOUBLE BYTES: ", stored_buffer.data_array)
+	print("ZERO DOUBLE BYTES: ", zero_buffer.data_array)
+	print("LITERAL EQUALS ZERO: ", literal == 0.0)
+	print("STORED EQUALS ZERO: ", tiny_component == 0.0)
 	if not zero_float_exact or tiny_float_exact or not zero_integer_exact or nonzero_integer_exact or not tiny_float_approx:
 		push_error(
 			"Vector exact-zero diagnostics: float_zero=%s tiny_exact=%s integer_zero=%s nonzero_integer=%s tiny_approx=%s"
