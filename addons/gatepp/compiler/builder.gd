@@ -5,9 +5,10 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "29"
+const BUILD_PIPELINE_VERSION := "30"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 const TransformerConverter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
 const VersioningConverter := preload("res://addons/gatepp/compiler/versioning_converter.gd")
@@ -388,6 +389,18 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
+
+	var alias_result: Dictionary = AliasResolver.resolve(source, line_origins)
+	if not bool(alias_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(alias_result.get("message", "Alias resolution failed.")), int(alias_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	for alias_warning in alias_result.get("warnings", []):
+		if report_errors:
+			push_warning(String(alias_warning))
+	var alias_output := String(alias_result.get("output", source))
+	line_origins = _remap_line_origins(source, alias_output, line_origins)
+	source = alias_output
 
 	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
 	if not bool(autoload_result.get("success", false)):
