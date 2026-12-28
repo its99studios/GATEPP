@@ -163,20 +163,24 @@ func _test_vector_native_api_completion() -> bool:
 		{"line": 1, "character": 9},
 		Positions.UTF16
 	)
+	var static_items := Features.completion("VectorN.", {"line": 0, "character": 8}, Positions.UTF16)
 	var float_labels: Array[String] = []
 	var integer_labels: Array[String] = []
+	var static_labels: Array[String] = []
 	for item in float_items:
 		float_labels.append(String(item.get("label", "")))
 	for item in integer_items:
 		integer_labels.append(String(item.get("label", "")))
+	for item in static_items:
+		static_labels.append(String(item.get("label", "")))
 	var required_float := [
 		"abs", "angle", "angle_to_point", "aspect", "bezier_derivative", "bezier_interpolate", "bounce", "ceil", "clamp", "clampf", "cross", "cubic_interpolate",
 		"cubic_interpolate_in_time", "direction_to", "distance_squared_to",
-		"distance_to", "dot", "floor", "from_angle", "inverse", "is_equal_approx",
+		"distance_to", "dot", "floor", "inverse", "is_equal_approx",
 		"is_finite", "is_normalized", "is_zero", "is_zero_approx", "length",
 		"length_squared", "lerp", "limit_length", "max", "max_axis_index",
 		"maxf", "min", "min_axis_index", "minf", "move_toward",
-		"normalized", "octahedron_decode", "octahedron_encode", "orthogonal", "outer", "posmod", "posmodv", "project", "reflect", "rotated",
+		"normalized", "octahedron_encode", "orthogonal", "outer", "posmod", "posmodv", "project", "reflect", "rotated",
 		"round", "sign", "signed_angle_to", "slerp", "slide", "snapped", "snappedf",
 		"angle_to"
 	]
@@ -185,7 +189,8 @@ func _test_vector_native_api_completion() -> bool:
 		"is_zero", "length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
-	var all_completions := _contains_all(float_labels, required_float) and _contains_all(integer_labels, required_integer)
+	var required_static := ["from_angle", "octahedron_decode"]
+	var all_completions := _contains_all(float_labels, required_float) and _contains_all(integer_labels, required_integer) and _contains_all(static_labels, required_static)
 	var all_hovers := true
 	for method_name in required_float:
 		var source := "var position: VectorN\nposition." + method_name
@@ -194,6 +199,12 @@ func _test_vector_native_api_completion() -> bool:
 			{"line": 1, "character": ("position." + method_name).length()},
 			Positions.UTF16
 		)
+		if not (hover is Dictionary) or String(hover.get("contents", {}).get("value", "")).is_empty():
+			all_hovers = false
+			break
+	for method_name in required_static:
+		var source := "VectorN." + method_name
+		var hover := Features.hover(source, {"line": 0, "character": source.length()}, Positions.UTF16)
 		if not (hover is Dictionary) or String(hover.get("contents", {}).get("value", "")).is_empty():
 			all_hovers = false
 			break
