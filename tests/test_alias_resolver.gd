@@ -46,7 +46,7 @@ func _test_ignores_strings_and_comments() -> bool:
 	var source := "var text = \"aka FakeAlias\" # CurrencyUID\n# uid://123 aka CommentAlias\nuid://675747 aka CurrencyUID\nvar value = CurrencyUID"
 	var result := Resolver.resolve(source)
 	var output := String(result.get("output", ""))
-	return _report("does not replace aliases in strings or comments", bool(result.get("success", false)) and output.contains('var text = "CurrencyUID" # CurrencyUID') and output.contains("var value = uid://675747") and output.contains("aka FakeAlias") and output.contains("CommentAlias"))
+	return _report("does not replace aliases in strings or comments", bool(result.get("success", false)) and output.contains('var text = "aka FakeAlias" # CurrencyUID') and output.contains("var value = uid://675747") and output.contains("aka FakeAlias") and output.contains("CommentAlias"))
 
 
 func _test_alias_chaining() -> bool:
