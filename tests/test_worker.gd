@@ -7,7 +7,6 @@ var _godot_bin := ""
 var _lock_path := ""
 var _results_path := ""
 var _failure_path := ""
-var _script_errors_path := ""
 var _local_failures := 0
 
 
