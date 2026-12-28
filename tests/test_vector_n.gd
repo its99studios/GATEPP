@@ -72,11 +72,11 @@ func _test_arithmetic() -> bool:
 	var int_b := VectorNiScript.new(3, [2, 3, 4])
 	var float_sum := float_a.add(float_b)
 	var integer_sum := int_a.add(int_b)
-	var mixed_sum := int_a.add(float_b)
+	var mixed_sum := int_a.to_vector_n().add(float_b)
 	var integer_quotient := int_a.divide(2)
 	var float_quotient := float_a.divide(2)
 	return _report(
-		"performs typed arithmetic and promotes mixed/float operations",
+		"performs typed arithmetic and supports explicit mixed-type conversion",
 		is_instance_of(float_sum, VectorNScript)
 		and float_sum.get_components() == [3.5, 5.5, 7.5]
 		and is_instance_of(integer_sum, VectorNiScript)
