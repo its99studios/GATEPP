@@ -88,18 +88,31 @@ func _claim_next() -> String:
 
 func _execute_suite(suite_path: String, test_argument: String) -> int:
 	var resource_path := "res://tests/" + suite_path
-	var suite_script: Script = load(resource_path)
-	if suite_script == null:
-		push_error("GATE++ worker: could not load %s." % resource_path)
+	var source_path := _root_path.path_join("tests").path_join(suite_path)
+	var source := FileAccess.get_file_as_string(source_path)
+	if source.is_empty():
+		push_error("GATE++ worker: could not read %s." % resource_path)
 		return 2
 
-	var constants := suite_script.get_script_constant_map()
-	var mode := String(constants.get("GATEPP_TEST_MODE", "isolated"))
+	# Inspect the small runner metadata before loading the script. Isolated suites
+	# must be launched in a child process so their parse errors can be captured
+	# without poisoning the worker that is dispatching the remaining suites.
+	var mode := "isolated"
+	var mode_regex := RegEx.new()
+	mode_regex.compile('const GATEPP_TEST_MODE := "([^"]+)"')
+	var mode_match := mode_regex.search(source)
+	if mode_match != null:
+		mode = mode_match.get_string(1)
 	if mode not in ["parallel", "isolated"]:
 		push_error("GATE++ worker: %s has an invalid GATEPP_TEST_MODE." % suite_path)
 		return 2
 
-	if bool(constants.get("GATEPP_REUSE_ENGINE", false)):
+	var reuse_engine := source.contains("const GATEPP_REUSE_ENGINE := true")
+	if reuse_engine:
+		var suite_script: Script = load(resource_path)
+		if suite_script == null:
+			push_error("GATE++ worker: could not load %s." % resource_path)
+			return 2
 		var suite: Variant = suite_script.new()
 		if not suite is RefCounted or not suite.has_method("run"):
 			push_error("GATE++ worker: %s does not implement run()." % suite_path)
@@ -128,7 +141,6 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 		for line in output:
 			print(line)
 	return exit_code
-
 
 func _record_script_errors(suite_path: String, output: Array) -> void:
 	# Keep one diagnostic per suite and collect only the suite's own source lines.
