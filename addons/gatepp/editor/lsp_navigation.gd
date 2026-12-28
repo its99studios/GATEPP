@@ -6,6 +6,8 @@ extends RefCounted
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const SymbolIndex := preload("res://addons/gatepp/editor/lsp_symbol_index.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 
 
 static func document_symbols(source_path: String, source_text: String,
@@ -65,6 +67,176 @@ static func definition(source_path: String, source_text: String,
 				target_column + String(selected.name).length(), encoding)
 		}
 	}
+
+
+static func references(source_path: String, source_text: String, position: Dictionary,
+		overlays: Dictionary, encoding: String, include_declaration: bool = true) -> Array:
+	var lines := Positions.lines_of(source_text)
+	var word := _word_at(lines, position, encoding)
+	if word.is_empty():
+		return []
+	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
+	if alias_context.is_empty():
+		return []
+	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
+	var result: Array = []
+	for path in target_paths:
+		var text := String(overlays[path]) if overlays.has(path) else (
+			FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		)
+		if text.is_empty():
+			continue
+		for occurrence in _identifier_occurrences(text, String(word.name)):
+			if not include_declaration and path == String(alias_context.get("declaration_path", "")) and int(occurrence.line) == int(alias_context.get("declaration_line", 0)):
+				continue
+			var target_lines := Positions.lines_of(text)
+			result.append({
+				"uri": _uri_of(path),
+				"range": {
+					"start": Positions.from_gate(target_lines, int(occurrence.line), int(occurrence.column), encoding),
+					"end": Positions.from_gate(target_lines, int(occurrence.line), int(occurrence.end_column), encoding)
+				}
+			})
+	return result
+
+
+static func rename(source_path: String, source_text: String, position: Dictionary,
+		overlays: Dictionary, encoding: String, new_name: String) -> Variant:
+	if not new_name.is_valid_identifier():
+		return null
+	var lines := Positions.lines_of(source_text)
+	var word := _word_at(lines, position, encoding)
+	if word.is_empty():
+		return null
+	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
+	if alias_context.is_empty():
+		return null
+	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
+	var changes: Dictionary = {}
+	for path in target_paths:
+		var text := String(overlays[path]) if overlays.has(path) else (
+			FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		)
+		if text.is_empty():
+			continue
+		var target_lines := Positions.lines_of(text)
+		var edits: Array = []
+		for occurrence in _identifier_occurrences(text, String(word.name)):
+			edits.append({
+				"range": {
+					"start": Positions.from_gate(target_lines, int(occurrence.line), int(occurrence.column), encoding),
+					"end": Positions.from_gate(target_lines, int(occurrence.line), int(occurrence.end_column), encoding)
+				},
+				"newText": new_name
+			})
+		if not edits.is_empty():
+			changes[_uri_of(path)] = edits
+	return {"changes": changes}
+
+
+static func _alias_context(source_path: String, source_text: String,
+		overlays: Dictionary, alias_name: String) -> Dictionary:
+	var expanded := DoorHeaders.expand(source_text, source_path, overlays)
+	if not bool(expanded.get("success", false)):
+		return {}
+	var origins: Array = expanded.get("line_origins", [])
+	var resolved := Aliases.resolve(String(expanded.get("output", "")), origins)
+	if not bool(resolved.get("success", false)):
+		return {}
+	for declaration in resolved.get("alias_declarations", []):
+		if String(declaration.get("name", "")) != alias_name:
+			continue
+		var line := int(declaration.get("line", 1))
+		var origin: Dictionary = origins[line - 1] if line > 0 and line <= origins.size() and origins[line - 1] is Dictionary else {}
+		return {
+			"declaration_path": String(origin.get("source", source_path)),
+			"declaration_line": int(origin.get("line", line)),
+			"is_header": String(origin.get("source", "")).ends_with(".door"),
+			"resolved_target": String(declaration.get("resolved_target", ""))
+		}
+	return {}
+
+
+static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
+		overlays: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	var declaration_path := String(alias_context.get("declaration_path", ""))
+	if bool(alias_context.get("is_header", false)):
+		for candidate in Builder.find_gatepp_files("res://"):
+			var text := String(overlays[candidate]) if overlays.has(candidate) else FileAccess.get_file_as_string(candidate)
+			var expanded := DoorHeaders.expand(text, candidate, overlays)
+			if bool(expanded.get("success", false)) and expanded.get("dependencies", []).has(declaration_path):
+				result.append(candidate)
+		if not result.has(declaration_path):
+			result.append(declaration_path)
+	else:
+		var group := Builder._get_multi_group(source_path, "res://", overlays)
+		for candidate in group.get("files", [source_path]):
+			result.append(String(candidate))
+	if not result.has(source_path):
+		result.append(source_path)
+	return result
+
+
+static func _identifier_occurrences(source: String, identifier: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var cursor := 0
+	var line := 1
+	var column := 1
+	var quote := ""
+	var escaped := false
+	var in_comment := false
+	while cursor < source.length():
+		var character := source[cursor]
+		if in_comment:
+			if character == "\\n":
+				in_comment = false
+				line += 1
+				column = 1
+			else:
+				column += 1
+			cursor += 1
+			continue
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			if character == "\\n":
+				line += 1
+				column = 1
+			else:
+				column += 1
+			cursor += 1
+			continue
+		if character == "#":
+			in_comment = true
+			column += 1
+			cursor += 1
+			continue
+		if character == "\\\"" or character == "'":
+			quote = character
+			column += 1
+			cursor += 1
+			continue
+		if character == identifier[0] and source.substr(cursor, identifier.length()) == identifier:
+			var before_ok := cursor == 0 or not _is_identifier(source[cursor - 1])
+			var after_index := cursor + identifier.length()
+			var after_ok := after_index >= source.length() or not _is_identifier(source[after_index])
+			if before_ok and after_ok:
+				result.append({"line": line, "column": column, "end_column": column + identifier.length()})
+				cursor += identifier.length()
+				column += identifier.length()
+				continue
+		if character == "\\n":
+			line += 1
+			column = 1
+		else:
+			column += 1
+		cursor += 1
+	return result
 
 
 static func _document_entries(symbols: Array, source_path: String,
