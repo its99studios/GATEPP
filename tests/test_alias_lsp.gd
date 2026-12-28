@@ -6,6 +6,7 @@ const GATEPP_REUSE_ENGINE := true
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
 const MULTI_PRIMARY_PATH := "user://gatepp_alias_multi_primary.gatepp"
@@ -114,6 +115,9 @@ func _test_multi_file_alias_visibility() -> bool:
 		MULTI_MEMBER_PATH: member
 	}
 	var visible := Features._visible_aliases(member, 2, MULTI_MEMBER_PATH, overlays)
+	var source_index := Builder._build_source_index(Builder.find_gatepp_files("res://"), overlays)
+	var multi_group := Builder._get_multi_group(MULTI_MEMBER_PATH, "res://", overlays, source_index)
+	var build_source := Builder._get_build_source(MULTI_MEMBER_PATH, "res://", overlays, source_index)
 	var context := Navigation._alias_context(MULTI_MEMBER_PATH, member, overlays, "CurrencyUID")
 	var scope := Navigation._alias_scope_paths(MULTI_MEMBER_PATH, context, overlays)
 	var rename: Variant = Navigation.rename(
@@ -125,6 +129,7 @@ func _test_multi_file_alias_visibility() -> bool:
 	var member_uri := "file://" + ProjectSettings.globalize_path(MULTI_MEMBER_PATH).replace(" ", "%20")
 	var primary_edits: Array = changes.get(primary_uri, [])
 	var member_edits: Array = changes.get(member_uri, [])
+	print("ALIAS MULTI DEBUG: index_classes=", source_index.get("classes", {}), " group=", multi_group, " build=", build_source, " visible=", visible, " context=", context, " scope=", scope, " rename=", rename)
 	return _report(
 		"resolves and renames private aliases across @multi class files",
 		visible.get("CurrencyUID", "") == "uid://675747"
