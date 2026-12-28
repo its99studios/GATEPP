@@ -14,6 +14,7 @@ func run() -> int:
 	failures += int(not _test_alias_definition())
 	failures += int(not _test_alias_references())
 	failures += int(not _test_alias_rename())
+	failures += int(not _test_ignores_strings_and_comments())
 	if failures == 0:
 		print("GATE++ alias LSP navigation: all tests passed.")
 		return 0
@@ -47,6 +48,24 @@ func _test_alias_references() -> bool:
 		SOURCE_PATH, source, {"line": 1, "character": 20}, overlays, Positions.UTF16, true
 	)
 	return _report("finds alias declaration and usages", references.size() == 3)
+
+
+func _test_ignores_strings_and_comments() -> bool:
+	var source := _source() + "\nvar text = \"CurrencyUID\" # CurrencyUID\nvar block = \"\"\"\nCurrencyUID\n\"\"\""
+	var overlays := {SOURCE_PATH: source}
+	var string_references := Navigation.references(
+		SOURCE_PATH, source, {"line": 4, "character": 15}, overlays, Positions.UTF16, true
+	)
+	var edit: Variant = Navigation.rename(
+		SOURCE_PATH, source, {"line": 1, "character": 20}, overlays, Positions.UTF16, "MoneyUID"
+	)
+	var changes: Dictionary = edit.get("changes", {}) if edit is Dictionary else {}
+	var uri := "file://" + ProjectSettings.globalize_path(SOURCE_PATH).replace(" ", "%20")
+	var edits: Array = changes.get(uri, [])
+	return _report(
+		"ignores alias-like text in strings and comments during navigation",
+		string_references.is_empty() and edits.size() == 3
+	)
 
 
 func _test_alias_rename() -> bool:
