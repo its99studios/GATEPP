@@ -34,7 +34,7 @@ static func _collect_vector_names(source: String) -> Dictionary:
 	var changed := true
 	while changed:
 		changed = false
-		for line_variant in code.split("\\n", true):
+		for line_variant in code.split("\n", true):
 			var line := String(line_variant)
 			var assignment := assignment_pattern.search(line)
 			if assignment == null:
