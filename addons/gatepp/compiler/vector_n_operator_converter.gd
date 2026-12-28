@@ -19,6 +19,20 @@ static func convert(source: String) -> String:
 static func _convert_line(line: String, vector_names: Dictionary) -> String:
 	var masked := ShorthandConverter._without_strings_and_comments(line)
 	var replacements: Array[Dictionary] = []
+	var unary_pattern := RegEx.new()
+	unary_pattern.compile("(^|[=(:,\\[\\{]\\s*)-\\s*([A-Za-z_][A-Za-z0-9_]*)")
+	for unary_match in unary_pattern.search_all(masked):
+		var vector_name := unary_match.get_string(2)
+		if not vector_names.has(vector_name):
+			continue
+		var operand_start := unary_match.get_start(2)
+		var operand_end := unary_match.get_end(2)
+		var prefix := unary_match.get_string(1)
+		replacements.append({
+			"start": unary_match.get_start(),
+			"end": operand_end,
+			"text": prefix + vector_name + ".negated()"
+		})
 	var pattern := RegEx.new()
 	pattern.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(\\+=|-=|\\*=|/=|%=|===|!==|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)[ \\t]*([A-Za-z_][A-Za-z0-9_]*|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))")
 	for matched in pattern.search_all(masked):
