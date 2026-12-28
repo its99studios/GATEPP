@@ -21,3 +21,13 @@ static func from_angle(angle: float) -> VectorN:
 static func octahedron_decode(uv: Vector2) -> VectorN:
 	var decoded := Vector3.octahedron_decode(uv)
 	return VectorN.new(3, [decoded.x, decoded.y, decoded.z])
+
+
+static func from_angle(angle: float) -> VectorN:
+	var result := Vector2.from_angle(angle)
+	return VectorN.new(2, [result.x, result.y])
+
+
+static func octahedron_decode(uv: Vector2) -> VectorN:
+	var result := Vector3.octahedron_decode(uv)
+	return VectorN.new(3, [result.x, result.y, result.z])
