@@ -39,6 +39,7 @@ SUITES=(
 	"test_vector_n_converter.gd"
 	"test_vector_n_indexing_converter.gd"
 	"test_vector_n_compatibility.gd"
+	"test_vector_n_operator_converter.gd"
 	"test_function_specific_constant_converter.gd"
 	"test_tick_function_converter.gd"
 	"test_tick_cycle_api_converter.gd"
