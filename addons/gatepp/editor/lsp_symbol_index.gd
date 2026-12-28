@@ -46,6 +46,7 @@ static func of_document(source_path: String, source_text: String,
 	source = String(door_result.get("output", source))
 	origins = door_result.get("line_origins", origins)
 
+	var alias_origins: Array = origins.duplicate()
 	var alias_result: Dictionary = Aliases.resolve(source, origins)
 	if not bool(alias_result.get("success", false)):
 		return _failure(String(alias_result.get("message", "Could not resolve aliases.")))
@@ -135,7 +136,7 @@ static func of_document(source_path: String, source_text: String,
 	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines, source_texts))
 	for alias_declaration in alias_declarations:
 		var alias_line := int(alias_declaration.get("line", 1))
-		var alias_origin := _origin_for(build_source.get("line_origins", []), alias_line, source_path)
+		var alias_origin := _origin_for(alias_origins, alias_line, source_path)
 		var alias_name := String(alias_declaration.get("name", ""))
 		if alias_name.is_empty():
 			continue
