@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "27"
+const BUILD_PIPELINE_VERSION := "28"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
@@ -21,6 +21,7 @@ const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferre
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 const VectorNConverter := preload("res://addons/gatepp/compiler/vector_n_converter.gd")
 const VectorNIndexingConverter := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
+const VectorNOperatorConverter := preload("res://addons/gatepp/compiler/vector_n_operator_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
 const FunctionSpecificConstantConverter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
@@ -495,6 +496,9 @@ static func build_file(
 	var vector_n_indexing_output := VectorNIndexingConverter.convert(source)
 	line_origins = _remap_line_origins(source, vector_n_indexing_output, line_origins)
 	source = vector_n_indexing_output
+	var vector_n_operator_output := VectorNOperatorConverter.convert(source)
+	line_origins = _remap_line_origins(source, vector_n_operator_output, line_origins)
+	source = vector_n_operator_output
 
 	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(source)
 	if not bool(multi_value_result.get("success", false)):
