@@ -135,10 +135,10 @@ func _test_axis_index_tie_breaking() -> bool:
 	var integer_tie := VectorNiScript.new(4, [7, 7, 1, 1])
 	return _report(
 		"VectorN and VectorNi axis-index tie-breaking matches Vector4/Vector4i",
-		int(_call(float_tie, "max_axis_index")) == 0
-		and int(_call(float_tie, "min_axis_index")) == 3
-		and int(_call(integer_tie, "max_axis_index")) == 0
-		and int(_call(integer_tie, "min_axis_index")) == 3
+		_call(float_tie, "max_axis_index") == 0
+		and _call(float_tie, "min_axis_index") == 3
+		and _call(integer_tie, "max_axis_index") == 0
+		and _call(integer_tie, "min_axis_index") == 3
 	)
 
 
