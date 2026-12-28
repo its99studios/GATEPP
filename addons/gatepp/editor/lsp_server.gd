@@ -192,7 +192,11 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 				"definitionProvider": true,
 				"referencesProvider": true,
 				"renameProvider": true,
-				"documentSymbolProvider": true
+				"documentSymbolProvider": true,
+				"semanticTokensProvider": {
+					"legend": {"tokenTypes": ["type"], "tokenModifiers": ["declaration"]},
+					"full": true
+				}
 			},
 			"serverInfo": {"name": "GATE++", "version": "0.1.0"}
 		})
@@ -203,7 +207,7 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 	if method == "shutdown":
 		_shutting_down = true
 		return Protocol.result(id, null)
-	if method == "textDocument/completion" or method == "textDocument/hover" \
+	if method == "textDocument/semanticTokens/full" or method == "textDocument/completion" or method == "textDocument/hover" \
 			or method == "textDocument/definition" or method == "textDocument/documentSymbol" \
 			or method == "textDocument/references" or method == "textDocument/rename":
 		var document: Dictionary = params.get("textDocument", {}) if params.get("textDocument", {}) is Dictionary else {}
@@ -213,6 +217,8 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		var path := String(found.path)
 		var source: String = _documents.text_of(path)
 		var overlays := _document_overlays()
+		if method == "textDocument/semanticTokens/full":
+			return Protocol.result(id, {"data": Features.semantic_tokens(source, path, overlays, _encoding)})
 		if method == "textDocument/completion":
 			return Protocol.result(id, {
 				"isIncomplete": false,
