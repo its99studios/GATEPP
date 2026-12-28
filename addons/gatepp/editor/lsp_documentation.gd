@@ -5,6 +5,73 @@ extends RefCounted
 ## Keep this resource self-contained so the LSP works offline and in packaged projects.
 
 const TOPICS := {
+	"@export": """### `@export`
+
+Exposes a variable in the Inspector. GATE++ also allows the variable declaration to follow the annotation on the same line without `var`.
+
+```gdscript
+@export health: int = 100
+```
+""",
+	"@export_range": """### `@export_range`
+
+Exports a numeric variable with Inspector range constraints and an optional step, suffix, or slider configuration.
+
+```gdscript
+@export_range(0, 100, 1) health: int = 100
+```
+""",
+	"@export_enum": """### `@export_enum`
+
+Exports a variable using an Inspector dropdown populated by the supplied options.
+
+```gdscript
+@export_enum("Easy", "Normal", "Hard") difficulty: String = "Normal"
+```
+""",
+	"@export_flags": """### `@export_flags`
+
+Exports an integer as selectable bit flags. The specialized `@export_flags_2d_*` and `@export_flags_3d_*` variants provide Godot's built-in layer choices.
+
+```gdscript
+@export_flags("Fire", "Ice") resistances: int = 0
+```
+""",
+	"@export_flags_2d_physics": "### `@export_flags_2d_physics`\n\nExports 2D physics collision-layer flags.",
+	"@export_flags_2d_render": "### `@export_flags_2d_render`\n\nExports 2D rendering visibility-layer flags.",
+	"@export_flags_2d_navigation": "### `@export_flags_2d_navigation`\n\nExports 2D navigation-layer flags.",
+	"@export_flags_3d_physics": "### `@export_flags_3d_physics`\n\nExports 3D physics collision-layer flags.",
+	"@export_flags_3d_render": "### `@export_flags_3d_render`\n\nExports 3D rendering visibility-layer flags.",
+	"@export_flags_3d_navigation": "### `@export_flags_3d_navigation`\n\nExports 3D navigation-layer flags.",
+	"@export_file": """### `@export_file`
+
+Exports a file path with an Inspector file picker. An optional filter can restrict the displayed file types.
+
+```gdscript
+@export_file("*.png") icon_path: String = ""
+```
+""",
+	"@export_dir": "### `@export_dir`\n\nExports a project directory path with an Inspector directory picker.",
+	"@export_global_file": "### `@export_global_file`\n\nExports a global file path with an Inspector file picker.",
+	"@export_global_dir": "### `@export_global_dir`\n\nExports a global directory path with an Inspector directory picker.",
+	"@export_multiline": """### `@export_multiline`
+
+Exports a String with a multiline Inspector editor.
+
+```gdscript
+@export_multiline dialogue: String = ""
+```
+""",
+	"@export_placeholder": "### `@export_placeholder`\n\nSets placeholder text for an exported String when it is empty.",
+	"@export_node_path": "### `@export_node_path`\n\nExports a NodePath. Optional arguments restrict which node types can be selected.",
+	"@export_exp_easing": "### `@export_exp_easing`\n\nExports a float with Godot's exponential easing editor.",
+	"@export_color_no_alpha": "### `@export_color_no_alpha`\n\nExports a Color using a picker without alpha editing.",
+	"@export_custom": "### `@export_custom`\n\nExports a variable with custom property hint, hint string, and usage flags.",
+	"@export_storage": "### `@export_storage`\n\nSerializes a variable in scenes and resources without exposing it in the Inspector.",
+	"@export_group": "### `@export_group`\n\nGroups subsequent exported properties in the Inspector. This is a standalone organization annotation, not a variable declaration annotation.",
+	"@export_subgroup": "### `@export_subgroup`\n\nCreates a subgroup of subsequent exported properties. This is a standalone organization annotation, not a variable declaration annotation.",
+	"@export_category": "### `@export_category`\n\nCreates a top-level Inspector category for subsequent exported properties. This is a standalone organization annotation, not a variable declaration annotation.",
+
 	"VectorN": """### VectorN
 
 An arbitrary-dimensional floating-point vector. Its dimension is immutable after construction. Components are mutable; use zero-based indexing or x, y, z, and w for the first four components.
