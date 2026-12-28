@@ -80,7 +80,7 @@ func _test_float_modulo_and_snapping() -> bool:
 func _test_float_interpolation_and_predicates() -> bool:
 	var vector := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
 	var target := VectorNScript.new(4, [5.0, 6.0, 7.0, 8.0])
-	var midpoint := _call(vector, "lerp", [target, 0.5])
+	var midpoint: Variant = _call(vector, "lerp", [target, 0.5])
 	var normalized := vector.normalized()
 	var zero := VectorNScript.new(4, [0.0, 0.0, 0.0, 0.0])
 	return _report(
