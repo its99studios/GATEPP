@@ -131,6 +131,10 @@ func _test_vector_runtime_completion_and_hover() -> bool:
 	var inferred_labels: Array[String] = []
 	for item in inferred_items:
 		inferred_labels.append(String(item.get("label", "")))
+	var constructor_items := Features.completion("nf", {"line": 0, "character": 2}, Positions.UTF16)
+	var constructor_labels: Array[String] = []
+	for item in constructor_items:
+		constructor_labels.append(String(item.get("label", "")))
 	var type_hover: Variant = Features.hover("var position: VectorN", {"line": 0, "character": 16}, Positions.UTF16)
 	var shorthand_hover: Variant = Features.hover("var position := nf(1.0, 2.0)", {"line": 0, "character": 16}, Positions.UTF16)
 	return _report(
@@ -138,6 +142,8 @@ func _test_vector_runtime_completion_and_hover() -> bool:
 		"get_component" in labels and "set_component" in labels
 		and "normalized" in labels and "dot" in labels and "is_less_than" in labels
 		and "get_component" in inferred_labels and "multiply" in inferred_labels
+		and "VectorN" in constructor_labels and "VectorNi" in constructor_labels
+		and "nf" in constructor_labels and "ni" in constructor_labels
 		and type_hover is Dictionary
 		and String(type_hover.get("contents", {}).get("value", "")).contains("arbitrary-dimensional floating-point vector")
 		and shorthand_hover is Dictionary
