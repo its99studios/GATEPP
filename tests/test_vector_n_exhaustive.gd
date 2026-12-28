@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_dimension_specific_2d_and_3d_apis())
 	failures += int(not _test_static_2d_and_3d_constructors())
 	failures += int(not _test_integer_methods_match_vector4i())
+	failures += int(not _test_integer_32bit_compatibility())
 	failures += int(not _test_arithmetic_result_types())
 	failures += int(not _test_dimensions_and_copy_semantics())
 	failures += int(not _test_numeric_edge_cases())
@@ -256,6 +257,22 @@ func _test_integer_methods_match_vector4i() -> bool:
 		if not bool(passed):
 			return _report("VectorNi methods match native Vector4i", false)
 	return _report("VectorNi methods match native Vector4i", true)
+
+
+func _test_integer_32bit_compatibility() -> bool:
+	var maximum := 2147483647
+	var minimum := -2147483648
+	var custom := VectorNiScript.new(4, [maximum, minimum, maximum + 1, minimum - 1])
+	var native := Vector4i(maximum, minimum, maximum + 1, minimum - 1)
+	var increment := VectorNiScript.new(4, [1, -1, 1, -1])
+	var native_increment := Vector4i(1, -1, 1, -1)
+	var custom_sum: Variant = custom.add(increment)
+	var native_sum := native + native_increment
+	return _report(
+		"VectorNi construction and arithmetic preserve native signed 32-bit behavior",
+		_components_match(custom, _v4i(native))
+		and _components_match(custom_sum, _v4i(native_sum))
+	)
 
 
 func _test_arithmetic_result_types() -> bool:
