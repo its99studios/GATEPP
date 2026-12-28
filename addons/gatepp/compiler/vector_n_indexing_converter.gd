@@ -25,6 +25,10 @@ static func _collect_vector_names(source: String) -> Dictionary:
 	typed.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*VectorN[i]?\\b")
 	for match in typed.search_all(code):
 		names[match.get_string(1)] = true
+	var parameters := RegEx.new()
+	parameters.compile("([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*VectorN[i]?\\s*(?:,|\\))")
+	for match in parameters.search_all(code):
+		names[match.get_string(1)] = true
 	var inferred := RegEx.new()
 	inferred.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*(?:VectorN[i]?\\.new|(?:nf|ni|n|vecN|vecNi)\\s*\\()")
 	for match in inferred.search_all(code):
