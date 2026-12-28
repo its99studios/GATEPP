@@ -555,7 +555,7 @@ Door Headers can contain reusable declarations and can include other Door Header
 	"###": """### Error annotations
 
 Use `###` to attach a custom error annotation to the following code. The custom message is included alongside the original error message.
-"""
+""",
 	"is_zero": """### is_zero()
 
 Returns true only when every component is exactly zero. This is the vector's boolean/truthiness predicate.""",
