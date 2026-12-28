@@ -150,7 +150,7 @@ func _test_dimension_independent_geometry_matches_vector3() -> bool:
 		and _components_match_approx(slide_result, _v3(native_slide))
 		and _components_match_approx(bounce_result, _v3(native_bounce))
 		and _components_match_approx(slerp_result, _v3(native_slerp))
-		and is_equal_approx(float(angle_result), native_a.angle_to(native_target))
+		and is_equal_approx(angle_result, native_a.angle_to(native_target))
 	)
 
 
@@ -169,13 +169,13 @@ func _test_dimension_specific_2d_and_3d_apis() -> bool:
 	var rotated_2d_result: Variant = _call(vector_2d, "rotated", [0.7])
 	var integer_aspect_result: Variant = _call(integer_2d, "aspect")
 	var two_dimensional_passed := (
-		is_equal_approx(float(angle_result), native_2d.angle())
-		and is_equal_approx(float(angle_to_point_result), native_2d.angle_to_point(native_target_2d))
-		and is_equal_approx(float(aspect_result), native_2d.aspect())
-		and is_equal_approx(float(cross_2d_result), native_2d.cross(native_target_2d))
+		is_equal_approx(angle_result, native_2d.angle())
+		and is_equal_approx(angle_to_point_result, native_2d.angle_to_point(native_target_2d))
+		and is_equal_approx(aspect_result, native_2d.aspect())
+		and is_equal_approx(cross_2d_result, native_2d.cross(native_target_2d))
 		and _components_match_approx(orthogonal_2d_result, [native_2d.orthogonal().x, native_2d.orthogonal().y])
 		and _components_match_approx(rotated_2d_result, [native_2d.rotated(0.7).x, native_2d.rotated(0.7).y])
-		and is_equal_approx(float(integer_aspect_result), native_integer_2d.aspect())
+		and is_equal_approx(integer_aspect_result, native_integer_2d.aspect())
 	)
 	var vector_3d := VectorNScript.new(3, [3.0, 4.0, 5.0])
 	var target_3d := VectorNScript.new(3, [-2.0, 5.0, 1.0])
@@ -423,11 +423,11 @@ func _test_exact_zero_predicate() -> bool:
 	var nonzero_integer := VectorNiScript.new(3, [0, 1, 0])
 	return _report(
 		"distinguishes exact zero from approximate zero for native boolean semantics",
-		bool(_call(zero_float, "is_zero"))
-		and not bool(_call(tiny_float, "is_zero"))
-		and bool(_call(zero_integer, "is_zero"))
-		and not bool(_call(nonzero_integer, "is_zero"))
-		and bool(_call(tiny_float, "is_zero_approx"))
+		_call(zero_float, "is_zero")
+		and not _call(tiny_float, "is_zero")
+		and _call(zero_integer, "is_zero")
+		and not _call(nonzero_integer, "is_zero")
+		and _call(tiny_float, "is_zero_approx")
 	)
 
 
