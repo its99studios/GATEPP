@@ -112,6 +112,23 @@ let health = 100
 
 This is equivalent to GDScript's inferred variable declaration using `:=`. It cannot be used in a file with `@explicit`, because that annotation requires explicit types.
 
+### Export Variable Shorthand
+
+GATE++ allows a variable-level export annotation and its variable declaration to share one line without the redundant `var` keyword. The compiler inserts `var` after the annotation while preserving its arguments and the declaration.
+
+```gdscript
+@export health: int = 100
+@export_range(0, 100) stamina: int = 100
+@export_enum("Easy", "Normal", "Hard") difficulty: String = "Normal"
+@export_flags("Fire", "Ice") resistances: int = 0
+@export_file("*.png") icon_path: String = ""
+@export_multiline dialogue: String = ""
+```
+
+This shorthand supports Godot's variable-level export annotations: `@export`, `@export_range`, `@export_enum`, `@export_flags` and its 2D/3D physics, rendering, and navigation variants, `@export_file`, `@export_dir`, `@export_global_file`, `@export_global_dir`, `@export_multiline`, `@export_placeholder`, `@export_node_path`, `@export_exp_easing`, `@export_color_no_alpha`, `@export_custom`, and `@export_storage`.
+
+Existing declarations using `@export var` remain valid. Inspector organization annotations—`@export_group`, `@export_subgroup`, and `@export_category`—remain standalone because they organize subsequent properties rather than annotate an individual variable.
+
 ### Transformers
 
 Declare a Transformer to map input values to output values. A Transformer declaration creates a mapping object that can be used and modified at runtime.
