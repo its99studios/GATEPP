@@ -59,13 +59,20 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	var resolved: Dictionary = {}
 	var visiting: Dictionary = {}
 	var warnings: Array[String] = []
+	var warning_diagnostics: Array[Dictionary] = []
 	for alias_name in aliases:
 		var result := _resolve_alias(String(alias_name), aliases, resolved, visiting, [])
 		if not bool(result.get("success", false)):
 			return _failure(String(result.get("message", "Circular alias reference.")), int(alias_sources[alias_name].get("line", 1)))
 		resolved[alias_name] = result.get("target", "")
 		if bool(result.get("chained", false)):
-			warnings.append("GATE++: Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))])
+			var warning_message := "Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))]
+			warnings.append("GATE++: " + warning_message)
+			warning_diagnostics.append({
+				"name": String(alias_name),
+				"line": int(alias_sources[alias_name].get("line", 1)),
+				"message": warning_message
+			})
 
 	var alias_declarations: Array[Dictionary] = []
 	for alias_name in aliases:
@@ -83,6 +90,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		"success": true,
 		"output": replaced,
 		"warnings": warnings,
+		"warning_diagnostics": warning_diagnostics,
 		"aliases": aliases,
 		"resolved_aliases": resolved,
 		"alias_declarations": alias_declarations
