@@ -353,6 +353,9 @@ func round() -> GATEPPVectorBase:
 
 func sign() -> GATEPPVectorBase:
 	if _is_integer_vector():
+		if _dimension == 4:
+			var native := Vector4i(_components[0], _components[1], _components[2], _components[3]).sign()
+			return _create_vector([native.x, native.y, native.z, native.w])
 		return _map_components(func(value: Variant) -> Variant:
 			return Vector4i(int(value), 0, 0, 0).sign().x
 		)
@@ -398,6 +401,11 @@ func maxi(value: int) -> GATEPPVectorBase:
 func snapped(step: GATEPPVectorBase) -> GATEPPVectorBase:
 	if not _validate_other(step):
 		return _create_vector(_components.duplicate())
+	if _is_integer_vector() and _dimension == 4:
+		var native := Vector4i(_components[0], _components[1], _components[2], _components[3]).snapped(
+			Vector4i(step._components[0], step._components[1], step._components[2], step._components[3])
+		)
+		return _create_vector([native.x, native.y, native.z, native.w])
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
@@ -420,6 +428,9 @@ func snappedf(step: float) -> GATEPPVectorBase:
 func snappedi(step: int) -> GATEPPVectorBase:
 	if step == 0:
 		return _create_vector(_components.duplicate())
+	if _is_integer_vector() and _dimension == 4:
+		var native := Vector4i(_components[0], _components[1], _components[2], _components[3]).snappedi(step)
+		return _create_vector([native.x, native.y, native.z, native.w])
 	return _map_components(func(value: Variant) -> Variant:
 		if _is_integer_vector():
 			return Vector4i(int(value), 0, 0, 0).snappedi(step).x
@@ -465,8 +476,13 @@ func is_zero_approx() -> bool:
 
 func is_zero() -> bool:
 	for value in _components:
-		if value != 0:
-			return false
+		if _is_integer_vector():
+			if int(value) != 0:
+				return false
+		else:
+			var bits := float_to_raw_int_bits(float(value))
+			if bits != 0 and bits != float_to_raw_int_bits(-0.0):
+				return false
 	return true
 
 
