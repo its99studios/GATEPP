@@ -22,6 +22,7 @@ func run() -> int:
 	failures += int(not _test_numeric_edge_cases())
 	failures += int(not _test_exact_zero_predicate())
 	failures += int(not _test_strict_equality_with_native_vectors())
+	failures += int(not _test_lexicographic_comparisons_all_dimensions())
 	failures += int(not _test_axis_indices_match_native_vectors())
 	if failures == 0:
 		print("GATE++ VectorN/VectorNi exhaustive runtime audit: all tests passed.")
@@ -434,6 +435,51 @@ func _test_strict_equality_with_native_vectors() -> bool:
 		if is_same(floating, native) or is_same(integer, native):
 			return _report("strict equality against every native vector type is false", false)
 	return _report("strict equality against every native vector type is false", true)
+
+
+func _test_lexicographic_comparisons_all_dimensions() -> bool:
+	var float_dimensions_passed := true
+	var float_pairs := [
+		[VectorNScript.new(2, [1.0, 2.0]), VectorNScript.new(2, [1.0, 3.0]), Vector2(1.0, 2.0), Vector2(1.0, 3.0)],
+		[VectorNScript.new(3, [1.0, 2.0, 3.0]), VectorNScript.new(3, [1.0, 2.0, 4.0]), Vector3(1.0, 2.0, 3.0), Vector3(1.0, 2.0, 4.0)],
+		[VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0]), VectorNScript.new(4, [1.0, 2.0, 3.0, 5.0]), Vector4(1.0, 2.0, 3.0, 4.0), Vector4(1.0, 2.0, 3.0, 5.0)]
+	]
+	for pair in float_pairs:
+		var left: Variant = pair[0]
+		var right: Variant = pair[1]
+		var native_left: Variant = pair[2]
+		var native_right: Variant = pair[3]
+		float_dimensions_passed = float_dimensions_passed and (
+			left.is_equal_to(left.duplicate_vector())
+			and left.is_not_equal_to(right)
+			and left.is_less_than(right) == (native_left < native_right)
+			and left.is_less_than_or_equal(right) == (native_left <= native_right)
+			and left.is_greater_than(right) == (native_left > native_right)
+			and left.is_greater_than_or_equal(right) == (native_left >= native_right)
+		)
+	var integer_dimensions_passed := true
+	var integer_pairs := [
+		[VectorNiScript.new(2, [1, 2]), VectorNiScript.new(2, [1, 3]), Vector2i(1, 2), Vector2i(1, 3)],
+		[VectorNiScript.new(3, [1, 2, 3]), VectorNiScript.new(3, [1, 2, 4]), Vector3i(1, 2, 3), Vector3i(1, 2, 4)],
+		[VectorNiScript.new(4, [1, 2, 3, 4]), VectorNiScript.new(4, [1, 2, 3, 5]), Vector4i(1, 2, 3, 4), Vector4i(1, 2, 3, 5)]
+	]
+	for pair in integer_pairs:
+		var left: Variant = pair[0]
+		var right: Variant = pair[1]
+		var native_left: Variant = pair[2]
+		var native_right: Variant = pair[3]
+		integer_dimensions_passed = integer_dimensions_passed and (
+			left.is_equal_to(left.duplicate_vector())
+			and left.is_not_equal_to(right)
+			and left.is_less_than(right) == (native_left < native_right)
+			and left.is_less_than_or_equal(right) == (native_left <= native_right)
+			and left.is_greater_than(right) == (native_left > native_right)
+			and left.is_greater_than_or_equal(right) == (native_left >= native_right)
+		)
+	return _report(
+		"VectorN and VectorNi lexicographic comparisons match native 2D, 3D, and 4D vectors",
+		float_dimensions_passed and integer_dimensions_passed
+	)
 
 
 func _test_axis_indices_match_native_vectors() -> bool:
