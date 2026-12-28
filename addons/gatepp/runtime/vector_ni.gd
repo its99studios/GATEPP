@@ -9,9 +9,6 @@ func _init(dimension: int = 0, values: Array = []) -> void:
 	_initialize_components(dimension, values, true)
 
 
-func _coerce_component(value: Variant) -> Variant:
-	return int(value)
-
 
 func _is_integer_vector() -> bool:
 	return true
