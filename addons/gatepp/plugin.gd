@@ -570,6 +570,8 @@ func _install_tick_scheduler_autoload() -> void:
 
 func _ensure_door_header_uids() -> void:
 	var result: Dictionary = DoorHeaderUIDManager.ensure_project_uids("res://")
+	if not result.get("assigned", PackedStringArray()).is_empty() and _file_system != null and not _file_system.is_scanning():
+		_file_system.scan.call_deferred()
 	for path in result.get("assigned", PackedStringArray()):
 		print("GATE++: Assigned Door Header UID: ", path)
 	for path in result.get("failed", PackedStringArray()):
