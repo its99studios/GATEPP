@@ -10,6 +10,9 @@ const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
 const MULTI_PRIMARY_PATH := "user://gatepp_alias_multi_primary.gatepp"
 const MULTI_MEMBER_PATH := "user://gatepp_alias_multi_member.gatepp"
+const SHARED_HEADER_PATH := "user://gatepp_alias_shared.door"
+const SHARED_CONSUMER_A_PATH := "user://gatepp_alias_consumer_a.gatepp"
+const SHARED_CONSUMER_B_PATH := "user://gatepp_alias_consumer_b.gatepp"
 
 
 func run() -> int:
@@ -19,6 +22,7 @@ func run() -> int:
 	failures += int(not _test_alias_rename())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_multi_file_alias_visibility())
+	failures += int(not _test_shared_header_alias_scope())
 	if failures == 0:
 		print("GATE++ alias LSP navigation: all tests passed.")
 		return 0
@@ -99,6 +103,39 @@ func _test_multi_file_alias_visibility() -> bool:
 		and scope.has(MULTI_MEMBER_PATH)
 		and primary_edits.size() == 1
 		and member_edits.size() == 1
+	)
+
+
+func _test_shared_header_alias_scope() -> bool:
+	var header := "uid://675747 aka CurrencyUID"
+	var consumer_a := "include \"gatepp_alias_shared.door\"\nvar value = CurrencyUID"
+	var consumer_b := "include \"gatepp_alias_shared.door\"\nvar total = CurrencyUID"
+	var overlays := {
+		SHARED_HEADER_PATH: header,
+		SHARED_CONSUMER_A_PATH: consumer_a,
+		SHARED_CONSUMER_B_PATH: consumer_b
+	}
+	var visible := Features._visible_aliases(consumer_a, 1, SHARED_CONSUMER_A_PATH, overlays)
+	var context := Navigation._alias_context(SHARED_CONSUMER_A_PATH, consumer_a, overlays, "CurrencyUID")
+	var scope := Navigation._alias_scope_paths(SHARED_CONSUMER_A_PATH, context, overlays)
+	var rename: Variant = Navigation.rename(
+		SHARED_CONSUMER_A_PATH, consumer_a, {"line": 1, "character": 17},
+		overlays, Positions.UTF16, "MoneyUID"
+	)
+	var changes: Dictionary = rename.get("changes", {}) if rename is Dictionary else {}
+	var header_uri := "file://" + ProjectSettings.globalize_path(SHARED_HEADER_PATH).replace(" ", "%20")
+	var a_uri := "file://" + ProjectSettings.globalize_path(SHARED_CONSUMER_A_PATH).replace(" ", "%20")
+	var b_uri := "file://" + ProjectSettings.globalize_path(SHARED_CONSUMER_B_PATH).replace(" ", "%20")
+	return _report(
+		"shares Door Header aliases across every including class",
+		visible.get("CurrencyUID", "") == "uid://675747"
+		and context.get("declaration_path", "") == SHARED_HEADER_PATH
+		and scope.has(SHARED_HEADER_PATH)
+		and scope.has(SHARED_CONSUMER_A_PATH)
+		and scope.has(SHARED_CONSUMER_B_PATH)
+		and Array(changes.get(header_uri, [])).size() == 1
+		and Array(changes.get(a_uri, [])).size() == 1
+		and Array(changes.get(b_uri, [])).size() == 1
 	)
 
 
