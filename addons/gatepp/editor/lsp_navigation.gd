@@ -163,7 +163,11 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 	var result: Array[String] = []
 	var declaration_path := String(alias_context.get("declaration_path", ""))
 	if bool(alias_context.get("is_header", false)):
-		for candidate in Builder.find_gatepp_files("res://"):
+		var candidates := Builder.find_gatepp_files("res://")
+		for overlay_path in overlays:
+			if String(overlay_path).ends_with(".gatepp") and not candidates.has(String(overlay_path)):
+				candidates.append(String(overlay_path))
+		for candidate in candidates:
 			var text := String(overlays[candidate]) if overlays.has(candidate) else FileAccess.get_file_as_string(candidate)
 			var expanded := DoorHeaders.expand(text, candidate, overlays)
 			if not bool(expanded.get("success", false)) or not expanded.get("dependencies", []).has(declaration_path):
@@ -178,7 +182,10 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 				var alias_line := int(candidate_alias.get("line", 1))
 				var alias_origin: Dictionary = candidate_origins[alias_line - 1] if alias_line > 0 and alias_line <= candidate_origins.size() and candidate_origins[alias_line - 1] is Dictionary else {}
 				if String(alias_origin.get("source", "")) == declaration_path:
-					result.append(candidate)
+					var group := Builder._get_multi_group(candidate, "res://", overlays)
+					for member in group.get("files", [candidate]):
+						if not result.has(String(member)):
+							result.append(String(member))
 					break
 		if not result.has(declaration_path):
 			result.append(declaration_path)
