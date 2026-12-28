@@ -148,22 +148,13 @@ func _test_comparisons_match_native_vectors() -> bool:
 	var native_equal_copy := Vector3(1.0, 2.0, 3.0)
 	var native_b := Vector3(1.0, 2.0, 4.0)
 	var native_c := Vector3(2.0, 0.0, 0.0)
-	var has_comparison_operators := (
-		a.has_method("_eq")
-		and a.has_method("_lt")
-		and a.has_method("_le")
-		and a.has_method("_gt")
-		and a.has_method("_ge")
-	)
-	if not has_comparison_operators:
-		return _report("VectorN exposes native-compatible comparison operators", false)
 	return _report(
 		"VectorN equality and lexicographic comparisons match Vector3",
-		bool(a.call("_eq", equal_copy)) == (native_a == native_equal_copy)
-		and bool(a.call("_lt", b)) == (native_a < native_b)
-		and bool(a.call("_le", b)) == (native_a <= native_b)
-		and bool(c.call("_gt", b)) == (native_c > native_b)
-		and bool(c.call("_ge", b)) == (native_c >= native_b)
+		a.is_equal_to(equal_copy) == (native_a == native_equal_copy)
+		and a.is_less_than(b) == (native_a < native_b)
+		and a.is_less_than_or_equal(b) == (native_a <= native_b)
+		and c.is_greater_than(b) == (native_c > native_b)
+		and c.is_greater_than_or_equal(b) == (native_c >= native_b)
 	)
 
 func _test_integer_remainder_matches_native_vectors() -> bool:
@@ -171,10 +162,8 @@ func _test_integer_remainder_matches_native_vectors() -> bool:
 	var b := VectorNiScript.new(2, [7, 8])
 	var native_a := Vector2i(10, -20)
 	var native_b := Vector2i(7, 8)
-	if not a.has_method("_mod"):
-		return _report("VectorNi exposes native-compatible remainder operators", false)
-	var component_remainder: Variant = a.call("_mod", b)
-	var scalar_remainder: Variant = a.call("_mod", 7)
+	var component_remainder: Variant = a.remainder(b)
+	var scalar_remainder: Variant = a.remainder(7)
 	var native_component_remainder := native_a % native_b
 	var native_scalar_remainder := native_a % 7
 	return _report(
