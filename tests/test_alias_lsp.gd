@@ -4,6 +4,7 @@ const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
 
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
+const SymbolIndex := preload("res://addons/gatepp/editor/lsp_symbol_index.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
@@ -11,6 +12,7 @@ const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
 
 func run() -> int:
 	var failures := 0
+	failures += int(not _test_alias_definition())
 	failures += int(not _test_alias_references())
 	failures += int(not _test_alias_rename())
 	if failures == 0:
@@ -22,6 +24,21 @@ func run() -> int:
 
 func _source() -> String:
 	return "uid://675747 aka CurrencyUID\nvar currency_id = CurrencyUID\nfunc get_currency():\n\treturn CurrencyUID"
+
+
+
+func _test_alias_definition() -> bool:
+	var source := _source()
+	var overlays := {SOURCE_PATH: source}
+	var definition: Variant = Navigation.definition(
+		SOURCE_PATH, source, {"line": 1, "character": 20}, overlays, Positions.UTF16
+	)
+	return _report(
+		"navigates alias usages to their alias declarations",
+		definition is Dictionary
+		and String(definition.get("uri", "")).contains("gatepp_alias_lsp.gatepp")
+		and int(definition.get("range", {}).get("start", {}).get("line", -1)) == 0
+	)
 
 
 func _test_alias_references() -> bool:
