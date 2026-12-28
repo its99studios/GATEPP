@@ -8,6 +8,7 @@ extends RefCounted
 ## analyzing an @multi class, callers may provide Builder's line_origins map.
 const SOURCE := "gatepp"
 const SEVERITY_ERROR := 1
+const SEVERITY_WARNING := 2
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
@@ -187,7 +188,20 @@ static func of_text(
 	origins = Builder._remap_line_origins(source, converted, origins)
 	source = converted
 
-	return _collect_compiler_diagnostics(source, source_path, origins)
+	var diagnostics := _collect_compiler_diagnostics(source, source_path, origins)
+	for warning in alias_result.get("warning_diagnostics", []):
+		var warning_line := int(warning.get("line", 1))
+		var warning_origin: Dictionary = origins[warning_line - 1] if warning_line > 0 and warning_line <= origins.size() and origins[warning_line - 1] is Dictionary else {}
+		diagnostics.append({
+			"source": SOURCE,
+			"path": String(warning_origin.get("source", source_path)),
+			"line": int(warning_origin.get("line", warning_line)),
+			"column": 1,
+			"severity": SEVERITY_WARNING,
+			"code": "GATEPP_ALIAS_CHAIN",
+			"message": String(warning.get("message", "Alias chain detected."))
+		})
+	return diagnostics
 
 
 static func document_paths(source_path: String, overlays: Dictionary = {}) -> PackedStringArray:
