@@ -131,51 +131,43 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 
 
 func _record_script_errors(suite_path: String, output: Array) -> void:
-	# A failed script load can emit dozens of cascading inference errors. Record
-	# only the first SCRIPT ERROR for the suite: it is the useful root diagnostic.
+	# Keep one diagnostic per suite and collect only the suite's own source lines.
 	var marker := "SCRIPT ERROR:"
-	var location_regex := RegEx.new()
-	location_regex.compile("res://[^\\s():]+:[0-9]+")
-	for index in range(output.size()):
-		var output_line := String(output[index])
-		var marker_index := output_line.find(marker)
-		if marker_index < 0:
-			continue
-
-		var message := output_line.substr(marker_index + marker.length()).strip_edges()
-		if message.is_empty():
-			for next_index in range(index + 1, mini(index + 3, output.size())):
-				var next_line := String(output[next_index]).strip_edges()
-				if not next_line.is_empty():
-					message = next_line
-					break
-		if message.is_empty():
-			message = "Unspecified script error"
-
-		var location_text := ""
-		for lookahead in range(index, mini(index + 5, output.size())):
-			if lookahead > index and String(output[lookahead]).contains(marker):
-				break
-			var matches := location_regex.search_all(String(output[lookahead]))
-			if not matches.is_empty():
-				location_text = matches[0].get_string()
-				break
-
-		message = message.replace("|", "/").replace("\\t", " ")
-		var record := "%s|%s|%s" % [suite_path, message, location_text]
-
-		while not _acquire_lock():
-			OS.delay_msec(10)
-		var file := FileAccess.open(_script_errors_path, FileAccess.READ_WRITE)
-		if file == null:
-			file = FileAccess.open(_script_errors_path, FileAccess.WRITE)
-		if file != null:
-			file.seek_end()
-			file.store_line(record)
-			file.close()
-		_release_lock()
+	var message := ""
+	for output_line in output:
+		var line := String(output_line)
+		var marker_index := line.find(marker)
+		if marker_index >= 0:
+			message = line.substr(marker_index + marker.length()).strip_edges()
+			break
+	if message.is_empty():
 		return
 
+	var line_regex := RegEx.new()
+	line_regex.compile("res://tests/" + RegEx.escape(suite_path) + ":([0-9]+)")
+	var line_numbers: Array[String] = []
+	var seen_lines := {}
+	for output_line in output:
+		var matches := line_regex.search_all(String(output_line))
+		for match in matches:
+			var line_number := match.get_string(1)
+			if not seen_lines.has(line_number):
+				seen_lines[line_number] = true
+				line_numbers.append(line_number)
+
+	message = message.replace("|", "/").replace("\\t", " ")
+	var record := "%s|%s|%s" % [suite_path, message, ",".join(line_numbers)]
+
+	while not _acquire_lock():
+		OS.delay_msec(10)
+	var file := FileAccess.open(_script_errors_path, FileAccess.READ_WRITE)
+	if file == null:
+		file = FileAccess.open(_script_errors_path, FileAccess.WRITE)
+	if file != null:
+		file.seek_end()
+		file.store_line(record)
+		file.close()
+	_release_lock()
 
 func _record(value: String) -> void:
 	while not _acquire_lock():
