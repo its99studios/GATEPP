@@ -9,6 +9,7 @@ const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd")
 const VectorIndexing := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
 const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
+const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 
 const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
@@ -168,7 +169,7 @@ const MODIFIERS := [
 ]
 
 
-static func completion(text: String, position: Dictionary, encoding: String) -> Array:
+static func completion(text: String, position: Dictionary, encoding: String, source_path: String = "", overlays: Dictionary = {}) -> Array:
 	var lines := Positions.lines_of(text)
 	var at := Positions.to_gate(lines, int(position.get("line", 0)),
 		int(position.get("character", 0)), encoding)
@@ -219,31 +220,27 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		if not documentation.is_empty():
 			item["documentation"] = {"kind": "markdown", "value": documentation}
 		items.append(item)
-	var alias_result: Dictionary = Aliases.resolve(text)
-	if bool(alias_result.get("success", false)):
-		var typed_prefix := ""
-		var word_pattern := RegEx.new()
-		word_pattern.compile("([A-Za-z_][A-Za-z0-9_]*)$")
-		var word_match := word_pattern.search(prefix)
-		if word_match != null:
-			typed_prefix = word_match.get_string(1)
-		for alias_declaration in alias_result.get("alias_declarations", []):
-			if int(alias_declaration.get("line", 0)) >= row + 1:
-				continue
-			var alias_name := String(alias_declaration.get("name", ""))
-			if not typed_prefix.is_empty() and not alias_name.begins_with(typed_prefix):
-				continue
-			items.append({
-				"label": alias_name,
-				"kind": 13,
-				"detail": "Private alias → %s" % String(alias_declaration.get("resolved_target", "")),
-				"insertText": alias_name,
-				"filterText": alias_name
-			})
+	var visible_aliases := _visible_aliases(text, row, source_path, overlays)
+	var typed_prefix := ""
+	var word_pattern := RegEx.new()
+	word_pattern.compile("([A-Za-z_][A-Za-z0-9_]*)$")
+	var word_match := word_pattern.search(prefix)
+	if word_match != null:
+		typed_prefix = word_match.get_string(1)
+	for alias_name in visible_aliases:
+		if not typed_prefix.is_empty() and not String(alias_name).begins_with(typed_prefix):
+			continue
+		items.append({
+			"label": String(alias_name),
+			"kind": 13,
+			"detail": "Private alias → %s" % String(visible_aliases[alias_name]),
+			"insertText": String(alias_name),
+			"filterText": String(alias_name)
+		})
 	return items
 
 
-static func hover(text: String, position: Dictionary, encoding: String) -> Variant:
+static func hover(text: String, position: Dictionary, encoding: String, source_path: String = "", overlays: Dictionary = {}) -> Variant:
 	var lines := Positions.lines_of(text)
 	var at := Positions.to_gate(lines, int(position.get("line", 0)),
 		int(position.get("character", 0)), encoding)
@@ -272,16 +269,14 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 	if start >= finish:
 		return null
 	var word := line.substr(start, finish - start)
-	var alias_result: Dictionary = Aliases.resolve(text)
-	if bool(alias_result.get("success", false)):
-		for alias_declaration in alias_result.get("alias_declarations", []):
-			if String(alias_declaration.get("name", "")) == word and row + 1 > int(alias_declaration.get("line", 0)):
-				var target := String(alias_declaration.get("resolved_target", ""))
-				return _hover_result(
-					lines, row, start, finish,
-					"**%s** — private compile-time alias.\n\nResolves to `%s`." % [word, target],
-					encoding
-				)
+	var visible_aliases := _visible_aliases(text, row, source_path, overlays)
+	if visible_aliases.has(word):
+		var target := String(visible_aliases[word])
+		return _hover_result(
+			lines, row, start, finish,
+			"**%s** — private compile-time alias.\n\nResolves to `%s`." % [word, target],
+			encoding
+		)
 	var topic := word
 	if start > 0 and line[start - 1] == "@":
 		topic = "@" + word
@@ -299,6 +294,42 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 	if documentation.is_empty():
 		return null
 	return _hover_result(lines, row, start, finish, documentation, encoding)
+
+
+static func _visible_aliases(text: String, row: int, source_path: String,
+		overlays: Dictionary) -> Dictionary:
+	var expanded_source := text
+	var origins: Array = []
+	if not source_path.is_empty():
+		var expanded := DoorHeaders.expand(text, source_path, overlays)
+		if not bool(expanded.get("success", false)):
+			return {}
+		expanded_source = String(expanded.get("output", text))
+		origins = expanded.get("line_origins", [])
+	var resolved := Aliases.resolve(expanded_source, origins)
+	if not bool(resolved.get("success", false)):
+		return {}
+	var visible: Dictionary = {}
+	var source_lines := text.split("\\n", true)
+	var prefix_source := "\\n".join(source_lines.slice(0, mini(row + 1, source_lines.size())))
+	var prefix_dependencies: Array = []
+	if not source_path.is_empty():
+		var prefix_expansion := DoorHeaders.expand(prefix_source, source_path, overlays)
+		if bool(prefix_expansion.get("success", false)):
+			prefix_dependencies = prefix_expansion.get("dependencies", [])
+	for declaration in resolved.get("alias_declarations", []):
+		var declaration_line := int(declaration.get("line", 1))
+		var origin: Dictionary = origins[declaration_line - 1] if declaration_line > 0 and declaration_line <= origins.size() and origins[declaration_line - 1] is Dictionary else {}
+		var origin_path := String(origin.get("source", source_path))
+		var origin_line := int(origin.get("line", declaration_line))
+		var is_visible := origin_path == source_path and origin_line < row + 1
+		if origin_path.ends_with(".door"):
+			is_visible = prefix_dependencies.has(origin_path)
+		if is_visible:
+			visible[String(declaration.get("name", ""))] = String(declaration.get("resolved_target", ""))
+	return visible
+
+
 
 
 static func _hover_result(lines: PackedStringArray, row: int, start: int, finish: int,
