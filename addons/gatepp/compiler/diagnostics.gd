@@ -52,6 +52,7 @@ static func of_text(
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
 
+	var alias_origins: Array = origins.duplicate()
 	var alias_result: Dictionary = AliasResolver.resolve(source, origins)
 	if not _succeeded(alias_result):
 		return _one_diagnostic(alias_result, source_path, origins, "alias")
@@ -191,7 +192,7 @@ static func of_text(
 	var diagnostics := _collect_compiler_diagnostics(source, source_path, origins)
 	for warning in alias_result.get("warning_diagnostics", []):
 		var warning_line := int(warning.get("line", 1))
-		var warning_origin: Dictionary = origins[warning_line - 1] if warning_line > 0 and warning_line <= origins.size() and origins[warning_line - 1] is Dictionary else {}
+		var warning_origin: Dictionary = alias_origins[warning_line - 1] if warning_line > 0 and warning_line <= alias_origins.size() and alias_origins[warning_line - 1] is Dictionary else {}
 		diagnostics.append({
 			"source": SOURCE,
 			"path": String(warning_origin.get("source", source_path)),
