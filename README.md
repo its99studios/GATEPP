@@ -1,5 +1,7 @@
 **This project is not affiliated with [Blade67](https://github.com/Blade67) (the original creator of GATE) or Godot.**
 
+*Looking for documentation? [View it here.](SYNTAX.md)
+
 ![GATE++ Logo](gatepp_logo.svg)
 
 # GATE++
