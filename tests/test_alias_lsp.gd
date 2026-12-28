@@ -20,6 +20,8 @@ const SHARED_CONSUMER_B_PATH := "user://gatepp_alias_consumer_b.gatepp"
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_alias_definition())
+	failures += int(not _test_alias_hover())
+	failures += int(not _test_alias_semantic_tokens())
 	failures += int(not _test_alias_references())
 	failures += int(not _test_declaration_order_navigation())
 	failures += int(not _test_alias_rename())
@@ -51,6 +53,36 @@ func _test_alias_definition() -> bool:
 		and int(definition.get("range", {}).get("start", {}).get("line", -1)) == 0
 	)
 
+
+func _test_alias_hover() -> bool:
+	var source := _source()
+	var overlays := {SOURCE_PATH: source}
+	var alias_hover: Variant = Features.hover(
+		source, {"line": 0, "character": 19}, Positions.UTF16, SOURCE_PATH, overlays
+	)
+	var keyword_hover: Variant = Features.hover(
+		source, {"line": 0, "character": 14}, Positions.UTF16, SOURCE_PATH, overlays
+	)
+	var alias_contents := String(alias_hover.get("contents", {}).get("value", "")) if alias_hover is Dictionary else ""
+	var keyword_contents := String(keyword_hover.get("contents", {}).get("value", "")) if keyword_hover is Dictionary else ""
+	return _report(
+		"shows resolved alias hover on declaration and documents aka",
+		alias_contents.contains("uid://675747")
+		and keyword_contents.contains("compile-time alias")
+	)
+
+
+func _test_alias_semantic_tokens() -> bool:
+	var source := _source()
+	var overlays := {SOURCE_PATH: source}
+	var tokens := Features.semantic_tokens(source, SOURCE_PATH, overlays, Positions.UTF16)
+	return _report(
+		"semantically highlights alias declarations and references",
+		tokens.size() == 15
+		and int(tokens[4]) == 1
+		and int(tokens[9]) == 0
+		and int(tokens[14]) == 0
+	)
 
 func _test_alias_references() -> bool:
 	var source := _source()
