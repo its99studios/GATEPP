@@ -82,12 +82,23 @@ func _test_multi_file_alias_visibility() -> bool:
 	var visible := Features._visible_aliases(member, 2, MULTI_MEMBER_PATH, overlays)
 	var context := Navigation._alias_context(MULTI_MEMBER_PATH, member, overlays, "CurrencyUID")
 	var scope := Navigation._alias_scope_paths(MULTI_MEMBER_PATH, context, overlays)
+	var rename: Variant = Navigation.rename(
+		MULTI_MEMBER_PATH, member, {"line": 2, "character": 20},
+		overlays, Positions.UTF16, "MoneyUID"
+	)
+	var changes: Dictionary = rename.get("changes", {}) if rename is Dictionary else {}
+	var primary_uri := "file://" + ProjectSettings.globalize_path(MULTI_PRIMARY_PATH).replace(" ", "%20")
+	var member_uri := "file://" + ProjectSettings.globalize_path(MULTI_MEMBER_PATH).replace(" ", "%20")
+	var primary_edits: Array = changes.get(primary_uri, [])
+	var member_edits: Array = changes.get(member_uri, [])
 	return _report(
-		"resolves private aliases across @multi class files",
+		"resolves and renames private aliases across @multi class files",
 		visible.get("CurrencyUID", "") == "uid://675747"
 		and context.get("declaration_path", "") == MULTI_PRIMARY_PATH
 		and scope.has(MULTI_PRIMARY_PATH)
 		and scope.has(MULTI_MEMBER_PATH)
+		and primary_edits.size() == 1
+		and member_edits.size() == 1
 	)
 
 
