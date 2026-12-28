@@ -22,8 +22,8 @@ func run() -> int:
 
 
 func _test_reads() -> bool:
-	var source := "var position := nf(1.0, 2.0, 3.0, 4.0, 5.0)\nvar first = position[0]\nvar fifth = position[index + 1]"
-	var expected := "var position := VectorN.new(5, [1.0, 2.0, 3.0, 4.0, 5.0])\nvar first = position.get_component(0)\nvar fifth = position.get_component(index + 1)"
+	var source := "var position := nf(1.0, 2.0, 3.0, 4.0, 5.0)\nvar duplicate := position\nvar first = position[0]\nvar fifth = position[index + 1]\nvar copied = duplicate[0]"
+	var expected := "var position := VectorN.new(5, [1.0, 2.0, 3.0, 4.0, 5.0])\nvar duplicate := position\nvar first = position.get_component(0)\nvar fifth = position.get_component(index + 1)\nvar copied = duplicate.get_component(0)"
 	return _report("converts indexed reads on inferred VectorN variables", _convert_pipeline(source) == expected)
 
 
