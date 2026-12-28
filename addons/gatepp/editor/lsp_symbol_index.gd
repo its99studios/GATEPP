@@ -10,6 +10,7 @@ extends RefCounted
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const TickCycles := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const UIDLiterals := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const GroupedVariables := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
@@ -44,6 +45,14 @@ static func of_document(source_path: String, source_text: String,
 		return _failure(String(door_result.get("message", "Could not expand Door Headers.")))
 	source = String(door_result.get("output", source))
 	origins = door_result.get("line_origins", origins)
+
+	var alias_result: Dictionary = Aliases.resolve(source, origins)
+	if not bool(alias_result.get("success", false)):
+		return _failure(String(alias_result.get("message", "Could not resolve aliases.")))
+	var alias_declarations: Array = alias_result.get("alias_declarations", [])
+	var alias_output := String(alias_result.get("output", source))
+	origins = Builder._remap_line_origins(source, alias_output, origins)
+	source = alias_output
 
 	var tick_cycle_result: Dictionary = TickCycles.parse(source)
 	if bool(tick_cycle_result.get("success", false)):
@@ -124,6 +133,16 @@ static func of_document(source_path: String, source_text: String,
 			[], module.class_name_line, source_path, source_texts
 		))
 	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines, source_texts))
+	for alias_declaration in alias_declarations:
+		var alias_line := int(alias_declaration.get("line", 1))
+		var alias_origin := _origin_for(build_source.get("line_origins", []), alias_line, source_path)
+		var alias_name := String(alias_declaration.get("name", ""))
+		if alias_name.is_empty():
+			continue
+		symbols.append(_entry(
+			alias_name, 13, alias_origin, source_lines, [], alias_line,
+			source_path, source_texts, {}, "Alias → %s" % String(alias_declaration.get("resolved_target", ""))
+		))
 	return {
 		"success": true,
 		"symbols": symbols,
