@@ -11,6 +11,7 @@ const SEVERITY_ERROR := 1
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
 const IncompleteFunctionConverter := preload("res://addons/gatepp/compiler/incomplete_function_converter.gd")
@@ -49,6 +50,13 @@ static func of_text(
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
 			origins.append({"source": source_path, "line": line_index + 1})
+
+	var alias_result: Dictionary = AliasResolver.resolve(source, origins)
+	if not _succeeded(alias_result):
+		return _one_diagnostic(alias_result, source_path, origins, "alias")
+	var alias_output := String(alias_result.get("output", source))
+	origins = Builder._remap_line_origins(source, alias_output, origins)
+	source = alias_output
 
 	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
 	if not _succeeded(autoload_result):
