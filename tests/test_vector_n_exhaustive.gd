@@ -38,7 +38,7 @@ func _test_complete_native_api_surfaces() -> bool:
 		"bezier_derivative", "bezier_interpolate", "cubic_interpolate", "cubic_interpolate_in_time",
 		"direction_to", "distance_squared_to", "distance_to", "dot",
 		"floor", "inverse", "is_equal_approx", "is_finite",
-		"is_normalized", "is_zero_approx", "length", "length_squared",
+		"is_normalized", "is_zero", "is_zero_approx", "length", "length_squared",
 		"lerp", "limit_length", "max", "max_axis_index", "maxf",
 		"min", "min_axis_index", "minf", "move_toward", "normalized", "octahedron_encode", "orthogonal", "outer",
 		"posmod", "posmodv", "project", "reflect", "rotated", "round", "sign", "signed_angle_to",
@@ -46,7 +46,7 @@ func _test_complete_native_api_surfaces() -> bool:
 	]
 	var integer_methods := [
 		"abs", "aspect", "clamp", "clampi", "distance_squared_to", "distance_to",
-		"length", "length_squared", "max", "max_axis_index", "maxi",
+		"is_zero", "length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
 	var float_surface := _report(
