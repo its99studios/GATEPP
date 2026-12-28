@@ -55,7 +55,7 @@ func _test_ignore_warning_diagnostics() -> bool:
 
 
 func _test_invalid_ignore_annotation() -> bool:
-	var result := Diagnostics.of_text("@ignore()\nfunc run():\n\\tpass", "res://invalid_ignore.gatepp")
+	var result := Diagnostics.of_text("@ignore()\nfunc run():\n\tpass", "res://invalid_ignore.gatepp")
 	return _report(
 		"rejects empty @ignore option lists",
 		result.size() == 1
