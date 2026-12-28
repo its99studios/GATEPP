@@ -54,6 +54,9 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		if aliases.has(alias_name):
 			var previous_header := bool(alias_sources[alias_name].get("is_header", false))
 			if not is_header and previous_header:
+				var class_priority_message := "Class alias '%s' takes priority over a Door Header alias." % alias_name
+				warnings.append("GATE++: " + class_priority_message)
+				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": class_priority_message})
 				aliases[alias_name] = target
 				alias_sources[alias_name] = {"is_header": false, "line": line_index + 1}
 			elif is_header and previous_header:
