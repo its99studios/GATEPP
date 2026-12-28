@@ -14,7 +14,7 @@ static func validate(source: String) -> Dictionary:
 	var pattern := RegEx.new()
 	pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)\\s*([A-Za-z_][A-Za-z0-9_]*)")
 	for line_index in range(masked.split("\n", true).size()):
-		var line := String(masked.split("\\n", true)[line_index])
+		var line := String(masked.split("\n", true)[line_index])
 		for matched in pattern.search_all(line):
 			var left := matched.get_string(1)
 			var right := matched.get_string(2)
