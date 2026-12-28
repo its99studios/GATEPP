@@ -111,16 +111,20 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
 	if alias_context.is_empty():
 		return null
-	var expanded := DoorHeaders.expand(source_text, source_path, overlays)
-	if not bool(expanded.get("success", false)):
-		return null
-	var expanded_source := String(expanded.get("output", ""))
-	var alias_data := Aliases.resolve(expanded_source, expanded.get("line_origins", []))
-	if not bool(alias_data.get("success", false)) or alias_data.get("aliases", {}).has(new_name):
-		return null
-	if Aliases._collect_class_declarations(expanded_source.split("\n", true)).has(new_name):
-		return null
 	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
+	for target_path in target_paths:
+		var target_source := String(overlays[target_path]) if overlays.has(target_path) else (
+			FileAccess.get_file_as_string(target_path) if FileAccess.file_exists(target_path) else ""
+		)
+		var expanded := DoorHeaders.expand(target_source, target_path, overlays)
+		if not bool(expanded.get("success", false)):
+			return null
+		var expanded_source := String(expanded.get("output", ""))
+		var alias_data := Aliases.resolve(expanded_source, expanded.get("line_origins", []))
+		if not bool(alias_data.get("success", false)) or alias_data.get("aliases", {}).has(new_name):
+			return null
+		if Aliases._collect_class_declarations(expanded_source.split("\n", true)).has(new_name):
+			return null
 	var changes: Dictionary = {}
 	for path in target_paths:
 		var text := String(overlays[path]) if overlays.has(path) else (
