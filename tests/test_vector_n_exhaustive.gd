@@ -20,6 +20,7 @@ func run() -> int:
 	failures += int(not _test_dimensions_and_copy_semantics())
 	failures += int(not _test_numeric_edge_cases())
 	failures += int(not _test_exact_zero_predicate())
+	failures += int(not _test_strict_equality_with_native_vectors())
 	failures += int(not _test_axis_indices_match_native_vectors())
 	if failures == 0:
 		print("GATE++ VectorN/VectorNi exhaustive runtime audit: all tests passed.")
@@ -371,6 +372,23 @@ func _test_exact_zero_predicate() -> bool:
 		and not bool(_call(nonzero_integer, "is_zero"))
 		and bool(_call(tiny_float, "is_zero_approx"))
 	)
+
+
+func _test_strict_equality_with_native_vectors() -> bool:
+	var floating := VectorNScript.new(2, [1.0, 2.0])
+	var integer := VectorNiScript.new(2, [1, 2])
+	var native_vectors := [
+		Vector2(1.0, 2.0),
+		Vector2i(1, 2),
+		Vector3(1.0, 2.0, 3.0),
+		Vector3i(1, 2, 3),
+		Vector4(1.0, 2.0, 3.0, 4.0),
+		Vector4i(1, 2, 3, 4)
+	]
+	for native in native_vectors:
+		if is_same(floating, native) or is_same(integer, native):
+			return _report("strict equality against every native vector type is false", false)
+	return _report("strict equality against every native vector type is false", true)
 
 
 func _test_axis_indices_match_native_vectors() -> bool:
