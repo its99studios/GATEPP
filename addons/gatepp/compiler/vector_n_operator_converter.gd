@@ -6,6 +6,41 @@ const IndexingConverter := preload("res://addons/gatepp/compiler/vector_n_indexi
 const ShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
 
 
+static func validate(source: String) -> Dictionary:
+	var dimensions := _collect_vector_dimensions(source)
+	if dimensions.is_empty():
+		return {"success": true}
+	var masked := ShorthandConverter._without_strings_and_comments(source)
+	var pattern := RegEx.new()
+	pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)\\s*([A-Za-z_][A-Za-z0-9_]*)")
+	for line_index in range(masked.split("\\n", true).size()):
+		var line := String(masked.split("\\n", true)[line_index])
+		for matched in pattern.search_all(line):
+			var left := matched.get_string(1)
+			var right := matched.get_string(2)
+			if not dimensions.has(left) or not dimensions.has(right):
+				continue
+			var left_dimension := int(dimensions[left])
+			var right_dimension := int(dimensions[right])
+			if left_dimension != right_dimension:
+				return {
+					"success": false,
+					"line": line_index + 1,
+					"message": "Vector dimension mismatch: %s has dimension %d, but %s has dimension %d." % [left, left_dimension, right, right_dimension]
+				}
+	return {"success": true}
+
+
+static func _collect_vector_dimensions(source: String) -> Dictionary:
+	var dimensions: Dictionary = {}
+	var masked := ShorthandConverter._without_strings_and_comments(source)
+	var pattern := RegEx.new()
+	pattern.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::\\s*VectorN[i]?\\s*)?(?::=|=)\\s*VectorN[i]?\\.new\\(\\s*([0-9]+)")
+	for matched in pattern.search_all(masked):
+		dimensions[matched.get_string(1)] = matched.get_string(2).to_int()
+	return dimensions
+
+
 static func convert(source: String) -> String:
 	var vector_names := IndexingConverter._collect_vector_names(source)
 	if vector_names.is_empty():
