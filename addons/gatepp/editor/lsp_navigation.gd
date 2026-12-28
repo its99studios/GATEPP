@@ -206,16 +206,21 @@ static func _alias_context(source_path: String, source_text: String,
 		overlays: Dictionary, alias_name: String) -> Dictionary:
 	var active_overlays := overlays.duplicate()
 	active_overlays[source_path] = source_text
-	var source_index := _project_source_index(active_overlays)
-	var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
-	if not bool(build_source.get("success", false)):
-		return {}
-	var expanded := DoorHeaders.expand(
-		String(build_source.get("source", "")),
-		String(build_source.get("primary", source_path)),
-		active_overlays,
-		Array(build_source.get("line_origins", []))
-	)
+	var declarations := Builder._read_multi_declarations(source_text)
+	var expanded: Dictionary = {}
+	if String(declarations.get("class_name", "")).is_empty():
+		expanded = DoorHeaders.expand(source_text, source_path, active_overlays)
+	else:
+		var source_index := _project_source_index(active_overlays)
+		var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
+		if not bool(build_source.get("success", false)):
+			return {}
+		expanded = DoorHeaders.expand(
+			String(build_source.get("source", "")),
+			String(build_source.get("primary", source_path)),
+			active_overlays,
+			Array(build_source.get("line_origins", []))
+		)
 	if not bool(expanded.get("success", false)):
 		return {}
 	var origins: Array = expanded.get("line_origins", [])
@@ -244,6 +249,7 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 	if bool(alias_context.get("is_header", false)):
 		var candidates := Builder.find_gatepp_files("res://")
 		candidates.append_array(Builder.find_door_files("res://"))
+		var source_index := _project_source_index(overlays)
 		for overlay_path in overlays:
 			var overlay_file := String(overlay_path)
 			if (overlay_file.ends_with(".gatepp") or overlay_file.ends_with(".door")) and not candidates.has(overlay_file):
@@ -267,7 +273,6 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 						if not result.has(String(candidate)):
 							result.append(String(candidate))
 					else:
-						var source_index := _project_source_index(overlays)
 						var group := Builder._get_multi_group(candidate, "res://", overlays, source_index)
 						for member in group.get("files", [candidate]):
 							if not result.has(String(member)):
@@ -276,7 +281,11 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 		if not result.has(declaration_path):
 			result.append(declaration_path)
 	else:
-		var source_index := _project_source_index(overlays)
+		var source_text := String(overlays[source_path]) if overlays.has(source_path) else (
+			FileAccess.get_file_as_string(source_path) if FileAccess.file_exists(source_path) else ""
+		)
+		var declarations := Builder._read_multi_declarations(source_text)
+		var source_index := _project_source_index(overlays) if not String(declarations.get("class_name", "")).is_empty() else {}
 		var group := Builder._get_multi_group(source_path, "res://", overlays, source_index)
 		for candidate in group.get("files", [source_path]):
 			result.append(String(candidate))
@@ -291,16 +300,20 @@ static func _visible_alias_occurrence_lines(target_path: String, target_text: St
 	var expanded: Dictionary = {}
 	if target_path.get_extension().to_lower() == "gatepp":
 		active_overlays[target_path] = target_text
-		var source_index := _project_source_index(active_overlays)
-		var build_source := Builder._get_build_source(target_path, "res://", active_overlays, source_index)
-		if not bool(build_source.get("success", false)):
-			return {}
-		expanded = DoorHeaders.expand(
-			String(build_source.get("source", "")),
-			String(build_source.get("primary", target_path)),
-			active_overlays,
-			Array(build_source.get("line_origins", []))
-		)
+		var declarations := Builder._read_multi_declarations(target_text)
+		if String(declarations.get("class_name", "")).is_empty():
+			expanded = DoorHeaders.expand(target_text, target_path, active_overlays)
+		else:
+			var source_index := _project_source_index(active_overlays)
+			var build_source := Builder._get_build_source(target_path, "res://", active_overlays, source_index)
+			if not bool(build_source.get("success", false)):
+				return {}
+			expanded = DoorHeaders.expand(
+				String(build_source.get("source", "")),
+				String(build_source.get("primary", target_path)),
+				active_overlays,
+				Array(build_source.get("line_origins", []))
+			)
 	else:
 		expanded = DoorHeaders.expand(target_text, target_path, active_overlays)
 	if not bool(expanded.get("success", false)):
