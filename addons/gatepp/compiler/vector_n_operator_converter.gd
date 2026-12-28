@@ -115,6 +115,16 @@ static func convert(source: String) -> String:
 
 static func _convert_line(line: String, vector_names: Dictionary) -> String:
 	var masked := ShorthandConverter._without_strings_and_comments(line)
+	var chain_pattern := RegEx.new()
+	chain_pattern.compile("^([ \\t]*)([A-Za-z_][A-Za-z0-9_]*)\\s*\\+\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\+\\s*([A-Za-z_][A-Za-z0-9_]*)(\\s*(?:#.*)?)$")
+	var chain := chain_pattern.search(masked)
+	if chain != null and vector_names.has(chain.get_string(2)) and vector_names.has(chain.get_string(3)) and vector_names.has(chain.get_string(4)):
+		return chain.get_string(1) + chain.get_string(2) + ".add(" + chain.get_string(3) + ").add(" + chain.get_string(4) + ")" + chain.get_string(5)
+	var nested_pattern := RegEx.new()
+	nested_pattern.compile("^([ \\t]*)([A-Za-z_][A-Za-z0-9_]*)\\s*\\+\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\*\\s*([0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)\\s*\\)(\\s*(?:#.*)?)$")
+	var nested := nested_pattern.search(masked)
+	if nested != null and vector_names.has(nested.get_string(2)) and vector_names.has(nested.get_string(3)):
+		return nested.get_string(1) + nested.get_string(2) + ".add(" + nested.get_string(3) + ".multiply(" + nested.get_string(4) + "))" + nested.get_string(5)
 	var replacements: Array[Dictionary] = []
 	var unary_pattern := RegEx.new()
 	unary_pattern.compile("(^|[=(:,\\[\\{]\\s*|\\breturn\\s*)-\\s*([A-Za-z_][A-Za-z0-9_]*)")
