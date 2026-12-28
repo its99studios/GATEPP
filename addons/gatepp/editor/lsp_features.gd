@@ -310,8 +310,8 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	if not bool(resolved.get("success", false)):
 		return {}
 	var visible: Dictionary = {}
-	var source_lines := text.split("\\n", true)
-	var prefix_source := "\\n".join(source_lines.slice(0, mini(row + 1, source_lines.size())))
+	var source_lines := text.split("\n", true)
+	var prefix_source := "\n".join(source_lines.slice(0, mini(row + 1, source_lines.size())))
 	var prefix_dependencies: Array = []
 	if not source_path.is_empty():
 		var prefix_expansion := DoorHeaders.expand(prefix_source, source_path, overlays)
