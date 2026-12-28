@@ -11,6 +11,7 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_complete_native_api_surfaces())
 	failures += int(not _test_cubic_interpolation_matches_vector4())
+	failures += int(not _test_projection_multiplication_matches_vector4())
 	failures += int(not _test_dimension_independent_geometry_matches_vector3())
 	failures += int(not _test_dimension_specific_2d_and_3d_apis())
 	failures += int(not _test_static_2d_and_3d_constructors())
@@ -102,6 +103,19 @@ func _test_cubic_interpolation_matches_vector4() -> bool:
 		and is_instance_of(cubic_time, VectorNScript)
 		and is_instance_of(bezier, VectorNScript)
 		and is_instance_of(bezier_derivative, VectorNScript)
+	)
+
+
+func _test_projection_multiplication_matches_vector4() -> bool:
+	var vector := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
+	var native := Vector4(1.0, 2.0, 3.0, 4.0)
+	var projection := Projection()
+	var actual: Variant = _call(vector, "multiply", [projection])
+	var expected := native * projection
+	return _report(
+		"VectorN dimension four supports native Projection multiplication",
+		_components_match_approx(actual, _v4(expected))
+		and is_instance_of(actual, VectorNScript)
 	)
 
 
