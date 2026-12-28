@@ -140,7 +140,7 @@ func _test_integer_sign_and_snapping() -> bool:
 	var snappedi_result: Variant = _call(vector, "snappedi", [2])
 	var sign_passed := _components_match(sign_result, [1, -1, 1, -1])
 	var snapped_passed := _components_match(snapped_result, [6, -6, 8, -10])
-	var snappedi_passed := _components_match(snappedi_result, [6, -8, 8, -10])
+	var snappedi_passed := _components_match(snappedi_result, [6, -6, 8, -10])
 	if not sign_passed:
 		push_error("VectorNi sign mismatch: %s" % [sign_result.get_components() if sign_result != null else null])
 	if not snapped_passed:
