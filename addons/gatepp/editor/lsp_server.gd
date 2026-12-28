@@ -190,6 +190,8 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 				"completionProvider": {"triggerCharacters": ["@", " ", "."]},
 				"hoverProvider": true,
 				"definitionProvider": true,
+				"referencesProvider": true,
+				"renameProvider": true,
 				"documentSymbolProvider": true
 			},
 			"serverInfo": {"name": "GATE++", "version": "0.1.0"}
@@ -202,7 +204,8 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		_shutting_down = true
 		return Protocol.result(id, null)
 	if method == "textDocument/completion" or method == "textDocument/hover" \
-			or method == "textDocument/definition" or method == "textDocument/documentSymbol":
+			or method == "textDocument/definition" or method == "textDocument/documentSymbol" \
+			or method == "textDocument/references" or method == "textDocument/rename":
 		var document: Dictionary = params.get("textDocument", {}) if params.get("textDocument", {}) is Dictionary else {}
 		var found: Dictionary = Documents.path_of(String(document.get("uri", "")))
 		if String(found.get("fault", "")) != "":
@@ -222,6 +225,17 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 		var overlays := _document_overlays()
 		if method == "textDocument/documentSymbol":
 			return Protocol.result(id, Navigation.document_symbols(path, source, overlays, _encoding))
+		if method == "textDocument/references":
+			var context: Dictionary = params.get("context", {}) if params.get("context", {}) is Dictionary else {}
+			return Protocol.result(id, Navigation.references(
+				path, source, params.get("position", {}), overlays, _encoding,
+				bool(context.get("includeDeclaration", true))
+			))
+		if method == "textDocument/rename":
+			return Protocol.result(id, Navigation.rename(
+				path, source, params.get("position", {}), overlays, _encoding,
+				String(params.get("newName", ""))
+			))
 		return Protocol.result(id, Navigation.definition(
 			path, source, params.get("position", {}), overlays, _encoding
 		))
