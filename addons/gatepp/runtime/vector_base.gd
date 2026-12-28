@@ -219,6 +219,67 @@ func abs_vector() -> GATEPPVectorBase:
 	return _create_vector(values)
 
 
+func compare(other: GATEPPVectorBase) -> int:
+	if not _validate_other(other):
+		return 0
+	for index in range(_dimension):
+		if _components[index] < other._components[index]:
+			return -1
+		if _components[index] > other._components[index]:
+			return 1
+	return 0
+
+
+func is_equal_to(other: GATEPPVectorBase) -> bool:
+	return compare(other) == 0
+
+
+func is_less_than(other: GATEPPVectorBase) -> bool:
+	return compare(other) < 0
+
+
+func is_less_than_or_equal(other: GATEPPVectorBase) -> bool:
+	return compare(other) <= 0
+
+
+func is_greater_than(other: GATEPPVectorBase) -> bool:
+	return compare(other) > 0
+
+
+func is_greater_than_or_equal(other: GATEPPVectorBase) -> bool:
+	return compare(other) >= 0
+
+
+func remainder(other: Variant) -> GATEPPVectorBase:
+	if not _is_integer_vector():
+		push_error("GATE++: Remainder is only supported by VectorNi.")
+		return _create_vector(_components.duplicate())
+	var other_vector: Variant = null
+	if other is GATEPPVectorBase:
+		other_vector = other
+	var values: Array = []
+	values.resize(_dimension)
+	if other_vector != null:
+		if not _validate_other(other_vector):
+			return _create_vector(_components.duplicate())
+		for index in range(_dimension):
+			var divisor := int(other_vector._components[index])
+			if divisor == 0:
+				push_error("GATE++: Cannot calculate vector remainder by zero.")
+				return _create_vector(_components.duplicate())
+			values[index] = int(_components[index]) % divisor
+	elif other is int:
+		if other == 0:
+			push_error("GATE++: Cannot calculate vector remainder by zero.")
+			return _create_vector(_components.duplicate())
+		for index in range(_dimension):
+			values[index] = int(_components[index]) % int(other)
+	else:
+		push_error("GATE++: VectorNi remainder requires an integer or VectorNi.")
+		return _create_vector(_components.duplicate())
+	return _create_vector(values)
+
+
 func is_equal_approx(other: GATEPPVectorBase) -> bool:
 	if other == null or _dimension != other._dimension:
 		return false
