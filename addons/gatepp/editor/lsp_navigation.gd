@@ -149,7 +149,17 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 
 static func _alias_context(source_path: String, source_text: String,
 		overlays: Dictionary, alias_name: String) -> Dictionary:
-	var expanded := DoorHeaders.expand(source_text, source_path, overlays)
+	var active_overlays := overlays.duplicate()
+	active_overlays[source_path] = source_text
+	var build_source := Builder._get_build_source(source_path, "res://", active_overlays)
+	if not bool(build_source.get("success", false)):
+		return {}
+	var expanded := DoorHeaders.expand(
+		String(build_source.get("source", "")),
+		String(build_source.get("primary", source_path)),
+		active_overlays,
+		Array(build_source.get("line_origins", []))
+	)
 	if not bool(expanded.get("success", false)):
 		return {}
 	var origins: Array = expanded.get("line_origins", [])
