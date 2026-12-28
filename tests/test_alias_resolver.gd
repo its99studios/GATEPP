@@ -66,7 +66,7 @@ func _test_rejects_expressions() -> bool:
 
 
 func _test_rejects_class_collisions() -> bool:
-	var result := Resolver.resolve("var CurrencyUID: int\\nuid://675747 aka CurrencyUID")
+	var result := Resolver.resolve("var CurrencyUID: int\nuid://675747 aka CurrencyUID")
 	return _report("rejects aliases that collide with class declarations", not bool(result.get("success", false)) and String(result.get("message", "")).contains("conflicts"))
 
 
