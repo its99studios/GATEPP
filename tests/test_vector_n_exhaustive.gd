@@ -425,7 +425,8 @@ func _test_numeric_edge_cases() -> bool:
 
 func _test_exact_zero_predicate() -> bool:
 	var zero_float := VectorNScript.new(3, [0.0, -0.0, 0.0])
-	var tiny_float := VectorNScript.new(3, [0.00000000000000000001, 0.0, 0.0])
+	var tiny_value: float = pow(10.0, -20.0)
+	var tiny_float := VectorNScript.new(3, [tiny_value, 0.0, 0.0])
 	var zero_integer := VectorNiScript.new(3, [0, 0, 0])
 	var nonzero_integer := VectorNiScript.new(3, [0, 1, 0])
 	var zero_float_exact := bool(_call(zero_float, "is_zero"))
@@ -434,7 +435,7 @@ func _test_exact_zero_predicate() -> bool:
 	var nonzero_integer_exact := bool(_call(nonzero_integer, "is_zero"))
 	var tiny_float_approx := bool(_call(tiny_float, "is_zero_approx"))
 	var tiny_component: float = tiny_float.get_component(0)
-	var literal: float = 0.00000000000000000001
+	var literal: float = pow(10.0, -20.0)
 	var literal_buffer := StreamPeerBuffer.new()
 	var stored_buffer := StreamPeerBuffer.new()
 	var zero_buffer := StreamPeerBuffer.new()
