@@ -29,6 +29,27 @@ static func _collect_vector_names(source: String) -> Dictionary:
 	inferred.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*(?:VectorN[i]?\\.new|(?:nf|ni|n|vecN|vecNi)\\s*\\()")
 	for match in inferred.search_all(code):
 		names[match.get_string(1)] = true
+	var assignment_pattern := RegEx.new()
+	assignment_pattern.compile("^\\s*(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*(.+)$")
+	var changed := true
+	while changed:
+		changed = false
+		for line_variant in code.split("\\n", true):
+			var line := String(line_variant)
+			var assignment := assignment_pattern.search(line)
+			if assignment == null:
+				continue
+			var name := assignment.get_string(1)
+			if names.has(name):
+				continue
+			var expression := assignment.get_string(2)
+			var identifier_pattern := RegEx.new()
+			identifier_pattern.compile("[A-Za-z_][A-Za-z0-9_]*")
+			for identifier_match in identifier_pattern.search_all(expression):
+				if names.has(identifier_match.get_string()):
+					names[name] = true
+					changed = true
+					break
 	return names
 
 
