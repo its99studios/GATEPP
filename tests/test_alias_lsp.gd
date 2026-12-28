@@ -4,9 +4,12 @@ const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
 
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
+const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
+const MULTI_PRIMARY_PATH := "user://gatepp_alias_multi_primary.gatepp"
+const MULTI_MEMBER_PATH := "user://gatepp_alias_multi_member.gatepp"
 
 
 func run() -> int:
@@ -15,6 +18,7 @@ func run() -> int:
 	failures += int(not _test_alias_references())
 	failures += int(not _test_alias_rename())
 	failures += int(not _test_ignores_strings_and_comments())
+	failures += int(not _test_multi_file_alias_visibility())
 	if failures == 0:
 		print("GATE++ alias LSP navigation: all tests passed.")
 		return 0
@@ -65,6 +69,25 @@ func _test_ignores_strings_and_comments() -> bool:
 	return _report(
 		"ignores alias-like text in strings and comments during navigation",
 		string_references.is_empty() and edits.size() == 3
+	)
+
+
+func _test_multi_file_alias_visibility() -> bool:
+	var primary := "@multi\nclass_name AliasMulti\nextends Node\nuid://675747 aka CurrencyUID"
+	var member := "@multi\nclass_name AliasMulti\nvar value = CurrencyUID"
+	var overlays := {
+		MULTI_PRIMARY_PATH: primary,
+		MULTI_MEMBER_PATH: member
+	}
+	var visible := Features._visible_aliases(member, 2, MULTI_MEMBER_PATH, overlays)
+	var context := Navigation._alias_context(MULTI_MEMBER_PATH, member, overlays, "CurrencyUID")
+	var scope := Navigation._alias_scope_paths(MULTI_MEMBER_PATH, context, overlays)
+	return _report(
+		"resolves private aliases across @multi class files",
+		visible.get("CurrencyUID", "") == "uid://675747"
+		and context.get("declaration_path", "") == MULTI_PRIMARY_PATH
+		and scope.has(MULTI_PRIMARY_PATH)
+		and scope.has(MULTI_MEMBER_PATH)
 	)
 
 
