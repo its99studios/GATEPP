@@ -121,7 +121,9 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 		validation_paths.append(source_path)
 	for validation_path in validation_paths:
 		var active_overlays := overlays.duplicate()
-		if overlays.has(validation_path):
+		if validation_path == source_path:
+			active_overlays[validation_path] = source_text
+		elif overlays.has(validation_path):
 			active_overlays[validation_path] = String(overlays[validation_path])
 		var source_index := _project_source_index(active_overlays)
 		var build_source := Builder._get_build_source(validation_path, "res://", active_overlays, source_index)
