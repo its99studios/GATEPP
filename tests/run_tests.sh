@@ -125,6 +125,7 @@ enqueue() {
 
 WORKER_RUN=0
 FAILED_WORKER_LOGS=()
+BOOTSTRAP_FAILED=0
 
 run_workers() {
 	local count="$1"
@@ -146,10 +147,13 @@ run_workers() {
 			FAILED_WORKER_LOGS+=( "${logs[i]}" )
 		fi
 		if grep -Eq 'Failed to load script "res://tests/test_worker.gd"|Parse Error.*test_worker.gd' "${logs[i]}"; then
-			{
-				printf '\n--- Worker %d bootstrap error ---\n' "$((i + 1))"
-				cat "${logs[i]}"
-			} >> "$WORKER_ERRORS"
+			BOOTSTRAP_FAILED=1
+			if [[ ! -s "$WORKER_ERRORS" ]]; then
+				{
+					printf '\n--- Worker bootstrap error ---\n'
+					cat "${logs[i]}"
+				} >> "$WORKER_ERRORS"
+			fi
 		fi
 	done
 	return "$worker_failed"
@@ -163,7 +167,7 @@ fi
 
 # Single-worker suites run after parallel work, using one worker process.
 # They do not require isolation and may reuse that worker's engine.
-if (( $(cat "$FAILURES") < FAILURE_LIMIT )) && (( ${#SINGLE_WORKER[@]} > 0 )); then
+if (( BOOTSTRAP_FAILED == 0 && $(cat "$FAILURES") < FAILURE_LIMIT )) && (( ${#SINGLE_WORKER[@]} > 0 )); then
 	printf '\n=== Running single-worker test suites ===\n'
 	enqueue "${SINGLE_WORKER[@]}"
 	run_workers 1 || true
@@ -172,7 +176,7 @@ fi
 # Isolated suites run last, after parallel and single-worker work. Each suite
 # is dispatched in its own worker process and observes the global failure limit.
 for entry in "${ISOLATED[@]}"; do
-	if (( $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
+	if (( BOOTSTRAP_FAILED != 0 || $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
 	enqueue "$entry"
 	run_workers 1 || true
 done
