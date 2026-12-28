@@ -182,7 +182,7 @@ func _test_vector_native_api_completion() -> bool:
 	]
 	var required_integer := [
 		"abs", "aspect", "clamp", "clampi", "distance_squared_to", "distance_to",
-		"length", "length_squared", "max", "max_axis_index", "maxi",
+		"is_zero", "length", "length_squared", "max", "max_axis_index", "maxi",
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
 	var all_completions := _contains_all(float_labels, required_float) and _contains_all(integer_labels, required_integer)
