@@ -51,11 +51,11 @@ func _test_complete_native_api_surfaces() -> bool:
 		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
 	]
 	var float_surface := _report(
-		"VectorN exposes the complete dimension-independent float vector API",
+		"VectorN exposes the complete float Vector2/Vector3/Vector4 API surface",
 		_has_methods(floating, float_methods)
 	)
 	var integer_surface := _report(
-		"VectorNi exposes the complete native integer vector API",
+		"VectorNi exposes the native integer vector API and exact-zero support",
 		_has_methods(integer, integer_methods)
 	)
 	return float_surface and integer_surface
