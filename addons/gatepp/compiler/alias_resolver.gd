@@ -65,6 +65,16 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		if bool(result.get("chained", false)):
 			warnings.append("GATE++: Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))])
 
+	var alias_declarations: Array[Dictionary] = []
+	for alias_name in aliases:
+		var metadata: Dictionary = alias_sources[alias_name]
+		alias_declarations.append({
+			"name": String(alias_name),
+			"target": String(aliases[alias_name]),
+			"resolved_target": String(resolved[alias_name]),
+			"line": int(metadata.get("line", 1)),
+			"is_header": bool(metadata.get("is_header", false))
+		})
 	var stripped := "\n".join(output_lines)
 	var replaced := _replace_alias_references(stripped, resolved, alias_sources)
 	return {
@@ -72,7 +82,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		"output": replaced,
 		"warnings": warnings,
 		"aliases": aliases,
-		"resolved_aliases": resolved
+		"resolved_aliases": resolved,
+		"alias_declarations": alias_declarations
 	}
 
 
