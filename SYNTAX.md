@@ -26,6 +26,7 @@ GATE++ supports Godot 4.8 and later.
   - [Export Stats](#export-stats)
 - [Classes and Members](#classes-and-members)
   - [Access Modifiers](#access-modifiers)
+  - [Private Aliases](#private-aliases)
   - [Spread One Class Across Multiple Files](#spread-one-class-across-multiple-files)
 - [Statements and Expressions](#statements-and-expressions)
   - [C-Style Block Syntax](#c-style-block-syntax)
@@ -753,6 +754,116 @@ private var _target: Node2D? = null
 ```
 
 These spellings have the same behavior as their shorter GATE equivalents.
+
+### Private Aliases
+
+Use `aka` to give an existing value, reference, or declaration an additional name. These names are called **Private Aliases** because their visibility is limited to the class or Door Header scope in which they are declared. Aliases are compile-time names; they do not create additional runtime variables, objects, functions, or members.
+
+PascalCase is recommended for alias names, but it is not required. Alias names are case-sensitive.
+
+#### Standalone aliases
+
+Place `aka` after the value or reference being aliased:
+
+```gdscript
+# Type aliases
+int aka Integer
+String aka Text
+Vector2 aka Position2D
+
+var health: Integer = 11
+var player_name: Text = "Troy"
+var position: Position2D = Vector2.ZERO
+
+# Path aliases
+"res://items/currency.tscn" aka CurrencyPath
+
+# UID aliases
+uid://675747 aka CurrencyUID
+
+const CURRENCY: PackedScene = ^CurrencyUID
+```
+
+A UID literal remains a UID literal when aliased. It is not interchangeable with a `load("uid://...")` or `preload("uid://...")` expression in an alias declaration. The alias preserves the kind of reference supplied on its right-hand side.
+
+#### Aliases on declarations
+
+A declaration can introduce its alias on the same line:
+
+```gdscript
+var health aka HP: int = 1
+const MAX_HEALTH aka MaxHP: int = 100
+
+func calculate_damage aka CalculateDamage(base: int, multiplier: float) -> int:
+    return int(base * multiplier)
+
+tick update aka Update(delta: float):
+    position += velocity * delta
+
+signal damaged(amount: int) aka OnDamaged
+```
+
+The original declaration name remains valid. The alias is an additional name for the same declaration.
+
+Versioning declarations and Transformers can also have aliases:
+
+```gdscript
+versioning PhaseVer(P, M, m, p) aka PhaseVersion:
+    format = P.M.m.p
+
+transformer part String rarity -> int aka Rarity:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+```
+
+#### GATE types and declarations
+
+Aliases can refer to built-in and custom types, classes, structs, interfaces, generic types, and generic declarations. They can also refer to signals and other named declarations.
+
+```gdscript
+# Class alias
+Player aka PlayerType
+var player: PlayerType
+
+# Struct alias
+struct PlayerData:
+    var health: int
+
+PlayerData aka CharacterData
+var data: CharacterData
+
+# Interface alias
+interface Damageable:
+    func take_damage(amount: int)
+
+Damageable aka CanTakeDamage
+
+# Generic type alias
+Array[int] aka IntegerArray
+var inventory: IntegerArray
+
+# Generic declaration alias
+Container aka GenericContainer
+var numbers: GenericContainer[int]
+```
+
+An alias preserves the identity and behavior of the original type or declaration. In particular, aliases do not create new class, struct, interface, signal, or generic identities, and generic aliases preserve their type parameters.
+
+#### Scope
+
+Alias scope depends on the file in which the alias is declared:
+
+| File | Alias visibility |
+|---|---|
+| `.gatepp` | Private to the declaring class. |
+| `.door` | Shared by the classes that include or use that Door Header. |
+
+A Door Header can therefore define aliases for multiple consuming classes. Those aliases are shared through the header; they are not restricted to one individual class.
+
+An alias cannot conflict with a declaration of the same name in the class where the alias is available. Such a collision is a compilation error. When an alias name conflicts with a declaration outside the alias's own scope, the alias takes priority during name resolution.
+
+Aliases are not global merely because they are declared in a Door Header. They are available to the classes that use that header.
 
 ### Spread One Class Across Multiple Files
 
