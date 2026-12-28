@@ -93,7 +93,31 @@ const VECTOR_RUNTIME_METHODS := [
 	{"label": "min_vector", "detail": "Return component-wise minima"},
 	{"label": "max_vector", "detail": "Return component-wise maxima"},
 	{"label": "clamp_vector", "detail": "Clamp each component between vector bounds"},
-	{"label": "duplicate_vector", "detail": "Create an independent vector copy"}
+	{"label": "duplicate_vector", "detail": "Create an independent vector copy"},
+	{"label": "is_zero", "detail": "Test whether every component is exactly zero"},
+	{"label": "angle", "detail": "Get the 2D vector angle"},
+	{"label": "angle_to", "detail": "Get the angle between two vectors"},
+	{"label": "angle_to_point", "detail": "Get the angle from this 2D point to another"},
+	{"label": "aspect", "detail": "Get the 2D aspect ratio"},
+	{"label": "cross", "detail": "Calculate the 2D scalar or 3D vector cross product"},
+	{"label": "orthogonal", "detail": "Return a perpendicular 2D vector"},
+	{"label": "rotated", "detail": "Rotate a 2D or 3D vector"},
+	{"label": "signed_angle_to", "detail": "Get the signed angle to another 3D vector"},
+	{"label": "outer", "detail": "Calculate the 3D outer product"},
+	{"label": "octahedron_encode", "detail": "Encode a normalized 3D direction"},
+	{"label": "bezier_interpolate", "detail": "Interpolate a cubic Bezier curve"},
+	{"label": "bezier_derivative", "detail": "Calculate a cubic Bezier derivative"},
+	{"label": "cubic_interpolate", "detail": "Perform cubic interpolation"},
+	{"label": "cubic_interpolate_in_time", "detail": "Perform time-aware cubic interpolation"},
+	{"label": "limit_length", "detail": "Limit vector magnitude"},
+	{"label": "move_toward", "detail": "Move toward another vector by a fixed distance"},
+	{"label": "project", "detail": "Project onto another vector"},
+	{"label": "reflect", "detail": "Reflect against a normal"},
+	{"label": "slide", "detail": "Slide along a surface"},
+	{"label": "bounce", "detail": "Bounce against a surface"},
+	{"label": "slerp", "detail": "Spherically interpolate between vectors"},
+	{"label": "from_angle", "detail": "Create a 2D unit vector from an angle"},
+	{"label": "octahedron_decode", "detail": "Decode a 2D octahedral coordinate into 3D"}
 ]
 
 const VERSION_RUNTIME_METHODS := [
