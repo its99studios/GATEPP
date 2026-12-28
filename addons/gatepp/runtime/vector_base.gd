@@ -234,6 +234,18 @@ func is_equal_to(other: GATEPPVectorBase) -> bool:
 	return compare(other) == 0
 
 
+func is_not_equal_to(other: GATEPPVectorBase) -> bool:
+	return not is_equal_to(other)
+
+
+func negated() -> GATEPPVectorBase:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = -_components[index]
+	return _create_vector(values)
+
+
 func is_less_than(other: GATEPPVectorBase) -> bool:
 	return compare(other) < 0
 
