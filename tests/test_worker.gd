@@ -7,6 +7,7 @@ var _godot_bin := ""
 var _lock_path := ""
 var _results_path := ""
 var _failure_path := ""
+var _script_errors_path := ""
 var _local_failures := 0
 
 
@@ -28,6 +29,7 @@ func _run() -> void:
 	_lock_path = _state_path.path_join("lock")
 	_results_path = _state_path.path_join("results.txt")
 	_failure_path = _state_path.path_join("failures.txt")
+	_script_errors_path = _state_path.path_join("script_errors.txt")
 
 	while true:
 		var entry := _claim_next()
@@ -116,6 +118,7 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 
 	var output: Array = []
 	var exit_code := OS.execute(_godot_bin, arguments, output, true)
+	_record_script_errors(suite_path, output)
 	for line in output:
 		var output_line := String(line)
 		if output_line.contains("Stack overflow") or output_line.contains("Stack underflow"):
@@ -125,6 +128,41 @@ func _execute_suite(suite_path: String, test_argument: String) -> int:
 		for line in output:
 			print(line)
 	return exit_code
+
+
+func _record_script_errors(suite_path: String, output: Array) -> void:
+	var location_regex := RegEx.new()
+	location_regex.compile("res://[^\\s():]+:[0-9]+")
+	for index in range(output.size()):
+		var output_line := String(output[index])
+		var marker := "SCRIPT ERROR:"
+		var marker_index := output_line.find(marker)
+		if marker_index < 0:
+			continue
+
+		var message := output_line.substr(marker_index + marker.length()).strip_edges()
+		var locations: Array[String] = []
+		for lookahead in range(index, mini(index + 10, output.size())):
+			var candidate := String(output[lookahead])
+			for match in location_regex.search_all(candidate):
+				var location := match.get_string()
+				if not locations.has(location):
+					locations.append(location)
+
+		message = message.replace("|", "/").replace("\\t", " ")
+		var location_text := "; ".join(locations)
+		var record := "%s|%s|%s" % [suite_path, message, location_text]
+
+		while not _acquire_lock():
+			OS.delay_msec(10)
+		var file := FileAccess.open(_script_errors_path, FileAccess.READ_WRITE)
+		if file == null:
+			file = FileAccess.open(_script_errors_path, FileAccess.WRITE)
+		if file != null:
+			file.seek_end()
+			file.store_line(record)
+			file.close()
+		_release_lock()
 
 
 func _record(value: String) -> void:
