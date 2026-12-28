@@ -480,12 +480,11 @@ func is_zero() -> bool:
 			if int(value) != 0:
 				return false
 		else:
-			# Compare the IEEE-754 representation so tiny nonzero values are not
-			# treated as zero by approximate floating-point equality.
-			var bytes: PackedByteArray = PackedFloat64Array([abs(float(value))]).to_byte_array()
-			for byte in bytes:
-				if byte != 0:
-					return false
+			# Keep the value typed as float: exact comparison is required here,
+			# unlike is_zero_approx().
+			var component: float = float(value)
+			if component != 0.0:
+				return false
 	return true
 
 
