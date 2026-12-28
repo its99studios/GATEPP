@@ -480,10 +480,11 @@ func is_zero() -> bool:
 			if int(value) != 0:
 				return false
 		else:
-			# GDScript float equality is approximate. Ordered comparisons
-			# preserve exact-zero semantics, including tiny nonzero values.
-			var component: float = float(value)
-			if not (component >= 0.0 and component <= 0.0):
+			# GDScript float comparisons are approximate. Compare the serialized
+			# magnitude instead so every nonzero IEEE-754 value remains nonzero;
+			# abs() also treats negative zero as zero.
+			var component: float = abs(float(value))
+			if var_to_bytes(component) != var_to_bytes(0.0):
 				return false
 	return true
 
