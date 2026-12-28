@@ -154,12 +154,12 @@ func _test_vector_runtime_completion_and_hover() -> bool:
 
 func _test_vector_native_api_completion() -> bool:
 	var float_items := Features.completion(
-		"var position: VectorN\\nposition.",
+		"var position: VectorN\nposition.",
 		{"line": 1, "character": 9},
 		Positions.UTF16
 	)
 	var integer_items := Features.completion(
-		"var position: VectorNi\\nposition.",
+		"var position: VectorNi\nposition.",
 		{"line": 1, "character": 9},
 		Positions.UTF16
 	)
@@ -188,13 +188,13 @@ func _test_vector_native_api_completion() -> bool:
 	var all_completions := _contains_all(float_labels, required_float) and _contains_all(integer_labels, required_integer)
 	var all_hovers := true
 	for method_name in required_float:
-		var source := "var position: VectorN\\nposition." + method_name
+		var source := "var position: VectorN\nposition." + method_name
 		var hover := Features.hover(
 			source,
 			{"line": 1, "character": ("position." + method_name).length()},
 			Positions.UTF16
 		)
-		if not hover is Dictionary or String(hover.get("contents", {}).get("value", "")).is_empty():
+		if not (hover is Dictionary) or String(hover.get("contents", {}).get("value", "")).is_empty():
 			all_hovers = false
 			break
 	return _report(
