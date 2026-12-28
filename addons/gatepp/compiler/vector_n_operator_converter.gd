@@ -8,7 +8,8 @@ const ShorthandConverter := preload("res://addons/gatepp/compiler/vector_shortha
 
 static func validate(source: String) -> Dictionary:
 	var dimensions := _collect_vector_dimensions(source)
-	if dimensions.is_empty():
+	var types := _collect_vector_types(source)
+	if dimensions.is_empty() and types.is_empty():
 		return {"success": true}
 	var masked := ShorthandConverter._without_strings_and_comments(source)
 	var pattern := RegEx.new()
@@ -18,6 +19,12 @@ static func validate(source: String) -> Dictionary:
 		for matched in pattern.search_all(line):
 			var left := matched.get_string(1)
 			var right := matched.get_string(2)
+			if types.has(left) and types.has(right) and types[left] != types[right]:
+				return {
+					"success": false,
+					"line": line_index + 1,
+					"message": "Cannot mix VectorN and VectorNi in an operator expression."
+				}
 			if not dimensions.has(left) or not dimensions.has(right):
 				continue
 			var left_dimension := int(dimensions[left])
@@ -29,6 +36,33 @@ static func validate(source: String) -> Dictionary:
 					"message": "Vector dimension mismatch: %s has dimension %d, but %s has dimension %d." % [left, left_dimension, right, right_dimension]
 				}
 	return {"success": true}
+
+
+
+static func _collect_vector_types(source: String) -> Dictionary:
+	var types: Dictionary = {}
+	var masked := ShorthandConverter._without_strings_and_comments(source)
+	var pattern := RegEx.new()
+	pattern.compile("\\b(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::\\s*(VectorN[i]?)\\s*)?(?::=|=)\\s*(?:VectorN[i]?\\.new|VectorN[i]?\\()")
+	for matched in pattern.search_all(masked):
+		var type_name := matched.get_string(2)
+		if type_name.is_empty():
+			type_name = "VectorNi" if matched.get_string().contains("VectorNi") else "VectorN"
+		types[matched.get_string(1)] = type_name
+	var alias_pattern := RegEx.new()
+	alias_pattern.compile("^\\s*(?:var|let)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?::=|=)\\s*([A-Za-z_][A-Za-z0-9_]*)")
+	var changed := true
+	while changed:
+		changed = false
+		for line_variant in masked.split("\n", true):
+			var alias := alias_pattern.search(String(line_variant))
+			if alias == null or types.has(alias.get_string(1)):
+				continue
+			var source_name := alias.get_string(2)
+			if types.has(source_name):
+				types[alias.get_string(1)] = types[source_name]
+				changed = true
+	return types
 
 
 static func _collect_vector_dimensions(source: String) -> Dictionary:
@@ -65,7 +99,17 @@ static func convert(source: String) -> String:
 		return source
 	var lines := source.split("\n", true)
 	for line_index in range(lines.size()):
-		lines[line_index] = _convert_line(String(lines[line_index]), vector_names)
+		var line := String(lines[line_index])
+		var masked_line := ShorthandConverter._without_strings_and_comments(line)
+		var truthiness := RegEx.new()
+		truthiness.compile("^(\\s*if\\s+)(not\\s+)?([A-Za-z_][A-Za-z0-9_]*)(\\s*:)\\s*$")
+		var truth_match := truthiness.search(masked_line)
+		if truth_match != null and vector_names.has(truth_match.get_string(3)):
+			var name := truth_match.get_string(3)
+			var condition := name + ".is_zero()" if not truth_match.get_string(2).is_empty() else "not " + name + ".is_zero()"
+			lines[line_index] = truth_match.get_string(1) + condition + truth_match.get_string(4)
+		else:
+			lines[line_index] = _convert_line(line, vector_names)
 	return "\n".join(lines)
 
 
@@ -144,6 +188,16 @@ static func _convert_line(line: String, vector_names: Dictionary) -> String:
 			"end": matched.get_end(),
 			"text": replacement
 		})
+	var positive_pattern := RegEx.new()
+	positive_pattern.compile("(^|[=(:,\\[\\{]\\s*|\\breturn\\s*)\\+\\s*([A-Za-z_][A-Za-z0-9_]*)")
+	for positive_match in positive_pattern.search_all(masked):
+		var positive_name := positive_match.get_string(2)
+		if vector_names.has(positive_name):
+			replacements.append({
+				"start": positive_match.get_start(),
+				"end": positive_match.get_end(2),
+				"text": positive_match.get_string(1) + positive_name + ".duplicate_vector()"
+			})
 	replacements.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
 			return int(a.start) > int(b.start)
