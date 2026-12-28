@@ -212,17 +212,17 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 			return Protocol.failure(id, Protocol.INVALID_PARAMS, String(found.fault))
 		var path := String(found.path)
 		var source: String = _documents.text_of(path)
+		var overlays := _document_overlays()
 		if method == "textDocument/completion":
 			return Protocol.result(id, {
 				"isIncomplete": false,
-				"items": Features.completion(source, params.get("position", {}), _encoding)
+				"items": Features.completion(source, params.get("position", {}), _encoding, path, overlays)
 			})
 		if method == "textDocument/hover":
-			var hover: Variant = Features.hover(source, params.get("position", {}), _encoding)
+			var hover: Variant = Features.hover(source, params.get("position", {}), _encoding, path, overlays)
 			if hover == null:
 				hover = NativeDocumentation.hover(source, params.get("position", {}), _encoding, _native_documentation)
 			return Protocol.result(id, hover)
-		var overlays := _document_overlays()
 		if method == "textDocument/documentSymbol":
 			return Protocol.result(id, Navigation.document_symbols(path, source, overlays, _encoding))
 		if method == "textDocument/references":
