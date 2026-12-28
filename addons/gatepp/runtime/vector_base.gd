@@ -35,7 +35,7 @@ func _initialize_components(dimension: int, values: Array, integer_components: b
 				push_error("GATE++: VectorNi components must be numeric.")
 				_components.clear()
 				return false
-			_components[index] = int(value)
+			_components[index] = _coerce_component(int(value))
 		else:
 			if not (value is int or value is float):
 				push_error("GATE++: VectorN components must be numeric.")
@@ -450,6 +450,13 @@ func is_zero_approx() -> bool:
 	return true
 
 
+func is_zero() -> bool:
+	for value in _components:
+		if value != 0:
+			return false
+	return true
+
+
 func lerp(to: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
 	if not _validate_other(to):
 		return _create_vector(_components.duplicate())
@@ -570,6 +577,9 @@ func _validate_other(other: GATEPPVectorBase) -> bool:
 	if other == null:
 		push_error("GATE++: Vector operation requires another VectorN or VectorNi.")
 		return false
+	if _is_integer_vector() != other._is_integer_vector():
+		push_error("GATE++: VectorN and VectorNi cannot be used in the same vector operation; convert explicitly.")
+		return false
 	if _dimension != other._dimension:
 		push_error(
 			"GATE++: Vector dimension mismatch (%d and %d)."
@@ -590,6 +600,9 @@ func _validate_index(index: int) -> bool:
 
 
 func _coerce_component(value: Variant) -> Variant:
+	if _is_integer_vector():
+		var wrapped := int(value) & 0xFFFFFFFF
+		return wrapped - 0x100000000 if wrapped >= 0x80000000 else wrapped
 	return value
 
 
