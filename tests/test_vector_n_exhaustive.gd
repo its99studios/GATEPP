@@ -238,6 +238,8 @@ func _test_integer_methods_match_vector4i() -> bool:
 	var native_minimum := Vector4i(-3, -3, 0, -3)
 	var native_maximum := Vector4i(3, 3, 3, 3)
 	var native_step := Vector4i(2, 3, 4, 5)
+	var integer_tie := VectorNiScript.new(4, [7, 7, 1, 1])
+	var native_integer_tie := Vector4i(7, 7, 1, 1)
 	var checks := [
 		_components_match(_call(vector, "abs"), _v4i(native.abs())),
 		_components_match(_call(vector, "clamp", [minimum, maximum]), _v4i(native.clamp(native_minimum, native_maximum))),
@@ -254,7 +256,9 @@ func _test_integer_methods_match_vector4i() -> bool:
 		_components_match(_call(vector, "snapped", [step]), _v4i(native.snapped(native_step))),
 		_components_match(_call(vector, "snappedi", [2]), _v4i(native.snappedi(2))),
 		int(_call(vector, "max_axis_index")) == native.max_axis_index(),
-		int(_call(vector, "min_axis_index")) == native.min_axis_index()
+		int(_call(vector, "min_axis_index")) == native.min_axis_index(),
+		int(_call(integer_tie, "max_axis_index")) == native_integer_tie.max_axis_index(),
+		int(_call(integer_tie, "min_axis_index")) == native_integer_tie.min_axis_index()
 	]
 	for passed in checks:
 		if not bool(passed):
