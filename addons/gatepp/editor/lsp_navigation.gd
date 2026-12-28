@@ -152,7 +152,7 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 			if String(target_path).ends_with(".gatepp") and not validation_paths.has(String(target_path)):
 				validation_paths.append(String(target_path))
 	else:
-		validation_paths.append(source_path)
+		validation_paths.append(String(alias_context.get("declaration_path", source_path)))
 	for validation_path in validation_paths:
 		var active_overlays := overlays.duplicate()
 		if validation_path == source_path:
