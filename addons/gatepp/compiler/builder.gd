@@ -390,14 +390,33 @@ static func build_file(
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
 
+	var alias_origins: Array = line_origins.duplicate()
 	var alias_result: Dictionary = AliasResolver.resolve(source, line_origins)
 	if not bool(alias_result.get("success", false)):
 		if report_errors:
-			push_error("GATE++: %s (line %d)" % [String(alias_result.get("message", "Alias resolution failed.")), int(alias_result.get("line", 1))])
+			var alias_error_line := int(alias_result.get("line", 1))
+			var alias_error_origin: Dictionary = alias_origins[alias_error_line - 1] if alias_error_line > 0 and alias_error_line <= alias_origins.size() and alias_origins[alias_error_line - 1] is Dictionary else {}
+			push_error(
+				"GATE++: %s (%s:%d)"
+				% [
+					String(alias_result.get("message", "Alias resolution failed.")),
+					String(alias_error_origin.get("source", resolved_source)),
+					int(alias_error_origin.get("line", alias_error_line))
+				]
+			)
 		return ERR_PARSE_ERROR
-	for alias_warning in alias_result.get("warnings", []):
-		if report_errors:
-			push_warning(String(alias_warning))
+	if report_errors:
+		for alias_warning in alias_result.get("warning_diagnostics", []):
+			var warning_line := int(alias_warning.get("line", 1))
+			var warning_origin: Dictionary = alias_origins[warning_line - 1] if warning_line > 0 and warning_line <= alias_origins.size() and alias_origins[warning_line - 1] is Dictionary else {}
+			push_warning(
+				"GATE++: %s (%s:%d)"
+				% [
+					String(alias_warning.get("message", "Alias chain detected.")),
+					String(warning_origin.get("source", resolved_source)),
+					int(warning_origin.get("line", warning_line))
+				]
+			)
 	var alias_output := String(alias_result.get("output", source))
 	line_origins = _remap_line_origins(source, alias_output, line_origins)
 	source = alias_output
