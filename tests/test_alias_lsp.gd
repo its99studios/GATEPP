@@ -12,6 +12,7 @@ const MULTI_PRIMARY_PATH := "user://gatepp_alias_multi_primary.gatepp"
 const MULTI_MEMBER_PATH := "user://gatepp_alias_multi_member.gatepp"
 const SHARED_HEADER_PATH := "user://gatepp_alias_shared.door"
 const SHARED_PARENT_HEADER_PATH := "user://gatepp_alias_parent.door"
+const UNRELATED_CLASS_PATH := "user://gatepp_alias_unrelated.gatepp"
 const SHARED_CONSUMER_A_PATH := "user://gatepp_alias_consumer_a.gatepp"
 const SHARED_CONSUMER_B_PATH := "user://gatepp_alias_consumer_b.gatepp"
 
@@ -147,7 +148,12 @@ func _test_shared_header_alias_scope() -> bool:
 		SHARED_CONSUMER_B_PATH: consumer_b
 	}
 	var visible := Features._visible_aliases(consumer_a, 1, SHARED_CONSUMER_A_PATH, overlays)
+	overlays[UNRELATED_CLASS_PATH] = "uid://999 aka CurrencyUID"
 	var context := Navigation._alias_context(SHARED_CONSUMER_A_PATH, consumer_a, overlays, "CurrencyUID")
+	var definition: Variant = Navigation.definition(
+		SHARED_CONSUMER_A_PATH, consumer_a, {"line": 1, "character": 17},
+		overlays, Positions.UTF16
+	)
 	var scope := Navigation._alias_scope_paths(SHARED_CONSUMER_A_PATH, context, overlays)
 	var rename: Variant = Navigation.rename(
 		SHARED_CONSUMER_A_PATH, consumer_a, {"line": 1, "character": 17},
@@ -166,6 +172,8 @@ func _test_shared_header_alias_scope() -> bool:
 		"shares Door Header aliases across every including class",
 		visible.get("CurrencyUID", "") == "uid://675747"
 		and context.get("declaration_path", "") == SHARED_HEADER_PATH
+		and definition is Dictionary
+		and String(definition.get("uri", "")).contains("gatepp_alias_shared.door")
 		and scope.has(SHARED_HEADER_PATH)
 		and scope.has(SHARED_PARENT_HEADER_PATH)
 		and scope.has(SHARED_CONSUMER_A_PATH)
