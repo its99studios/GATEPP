@@ -37,21 +37,21 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 					return _failure(line_index + 1, "Invalid @ignore option: %s" % normalized)
 				if not options.has(normalized):
 					options.append(normalized)
-		var origin := _origin_for_line(line_index, line_origins)
-		var key := String(origin.get("source", "__single__"))
-		if not origin_flags.has(key):
-			origin_flags[key] = {"log": false, "warn": false}
+		var annotation_origin := _origin_for_line(line_index, line_origins)
+		var annotation_key := String(annotation_origin.get("source", "__single__"))
+		if not origin_flags.has(annotation_key):
+			origin_flags[annotation_key] = {"log": false, "warn": false}
 		for option in options:
-			origin_flags[key][option] = true
+			origin_flags[annotation_key][option] = true
 		flags.log = flags.log or options.has("log")
 		flags.warn = flags.warn or options.has("warn")
 		lines[line_index] = ""
 
 	var index := 0
 	while index < lines.size():
-		var origin := _origin_for_line(index, line_origins)
-		var key := String(origin.get("source", "__single__"))
-		var local_flags: Dictionary = origin_flags.get(key, {})
+		var call_origin := _origin_for_line(index, line_origins)
+		var call_key := String(call_origin.get("source", "__single__"))
+		var local_flags: Dictionary = origin_flags.get(call_key, {})
 		if not bool(local_flags.get("log", false)) or call_pattern.search(lines[index]) == null:
 			index += 1
 			continue
