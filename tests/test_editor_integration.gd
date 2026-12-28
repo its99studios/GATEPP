@@ -114,6 +114,8 @@ func _test_door_header_uid_assignment() -> bool:
 		and resolved_path == DOOR_UID_NEW_PATH
 		and ResourceUID.ensure_path(uid_text) == DOOR_UID_NEW_PATH
 		and not FileAccess.file_exists(DOOR_UID_OLD_PATH + ".uid")
+		and DoorHeaderUIDManager.ensure_uid(DIRECT_SOURCE) == ResourceUID.INVALID_ID
+		and not FileAccess.file_exists(DIRECT_SOURCE + ".uid")
 	)
 	if assigned_uid != ResourceUID.INVALID_ID:
 		ResourceUID.remove_id(assigned_uid)
@@ -688,6 +690,10 @@ func _remove_fixtures() -> void:
 		UID_RENAME_NEW_SCRIPT,
 		UID_RENAME_OLD_SIDECAR,
 		UID_RENAME_NEW_SIDECAR,
+		DOOR_UID_OLD_PATH,
+		DOOR_UID_NEW_PATH,
+		DOOR_UID_OLD_SIDECAR,
+		DOOR_UID_NEW_SIDECAR,
 		DOOR_UID_OLD_PATH,
 		DOOR_UID_NEW_PATH,
 		DOOR_UID_OLD_SIDECAR,
