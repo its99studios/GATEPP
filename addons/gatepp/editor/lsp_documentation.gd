@@ -25,7 +25,9 @@ Construct with VectorNi(dimension: values...) or shorthand ni(...) / vecNi(...).
 	"dimension": "### dimension\n\nRead-only number of components in this vector.",
 	"negated": "### negated()\n\nReturns a new vector with every component negated.",
 	"remainder": "### remainder(other)\n\nReturns the component-wise integer remainder. Available on VectorNi.",
-	"compare": "### compare(other)\n\nCompares equal-dimensional vectors lexicographically. Returns -1, 0, or 1.",
+	"compare": """### compare(other)
+
+Compares compatible values. For VectorN/VectorNi, comparison is lexicographical and returns -1, 0, or 1. For version objects, it compares values within the same versioning system; comparing different systems is rejected.""",
 	"dot": "### dot(other)\n\nReturns the dot product of two equal-dimensional vectors.",
 	"normalized": "### normalized()\n\nReturns a floating-point vector with unit length. A zero vector remains zero.",
 	"direction_to": "### direction_to(other)\n\nReturns the normalized direction from this vector to another equal-dimensional vector.",
@@ -47,10 +49,6 @@ Returns the accepted suffix attached to this version, or an empty string when no
 	"is_valid": """### is_valid()
 
 Returns whether this version instance was initialized with a valid version value.
-""",
-	"compare": """### compare(other)
-
-Compares this version with another instance of the same versioning system. Returns a negative value, zero, or a positive value when this version is respectively lower, equal, or higher. Comparing different systems is rejected.
 """,
 	"is_greater_than": """### is_greater_than(other)
 
@@ -350,42 +348,6 @@ A BigInt can be combined with an `int`, but cannot be converted back to `int`.
 
 **BigInt constants are not supported.** BigInt values are runtime objects, while Godot requires constant expressions to be evaluable at compile time. Use `var` instead of `const`.
 """,
-	"VectorN": """### VectorN
-
-Arbitrary-dimensional floating-point vector. Construct with VectorN(dimension: components...) or the nf() / vecN() shorthands. Components are mutable; dimension is fixed at construction.
-""",
-	"VectorNi": """### VectorNi
-
-Arbitrary-dimensional integer vector. Construct with VectorNi(dimension: components...) or the ni() / vecNi() shorthands. Components are mutable; dimension is fixed at construction.
-""",
-	"nf": """### nf()
-
-Constructs a floating-point VectorN. The number of arguments determines its dimension.
-""",
-	"ni": """### ni()
-
-Constructs an integer VectorNi. The number of arguments determines its dimension.
-""",
-	"n": """### n()
-
-Constructs a VectorN or VectorNi by inferring component type. Any floating-point component selects VectorN; otherwise VectorNi is selected.
-""",
-	"vecN": """### vecN()
-
-Shorthand constructor for a floating-point VectorN.
-""",
-	"vecNi": """### vecNi()
-
-Shorthand constructor for an integer VectorNi.
-""",
-	"dimension": """### dimension
-
-Read-only number of components in the vector. Component indices are zero-based.
-""",
-	"dot": """### dot(other)
-
-Returns the dot product of two vectors with matching dimensions.
-""",
 	"length": """### length()
 
 Returns the vector's magnitude as a floating-point value.
@@ -393,10 +355,6 @@ Returns the vector's magnitude as a floating-point value.
 	"length_squared": """### length_squared()
 
 Returns the squared magnitude. The result is integer for VectorNi and floating-point for VectorN.
-""",
-	"normalized": """### normalized()
-
-Returns a normalized floating-point VectorN with the same dimension.
 """,
 	"distance_to": """### distance_to(other)
 
