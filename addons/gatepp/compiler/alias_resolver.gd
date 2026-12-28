@@ -48,7 +48,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		if target.is_empty() or (not is_declaration and not _is_direct_target(target)):
 			return _failure("An alias must target a direct value or reference, not an expression.", line_index + 1)
 		if not is_declaration and not suffix.strip_edges().is_empty() and not suffix.strip_edges().begins_with("#"):
-			continue
+			return _failure("Alias declaration has unexpected trailing content.", line_index + 1)
 		var origin: Dictionary = line_origins[line_index] if line_index < line_origins.size() and line_origins[line_index] is Dictionary else {}
 		var is_header := String(origin.get("source", "")).ends_with(".door")
 		if aliases.has(alias_name):
