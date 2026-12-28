@@ -280,29 +280,34 @@ func _test_arithmetic_result_types() -> bool:
 	var integer := VectorNiScript.new(3, [5, 7, 9])
 	var float_vector := VectorNScript.new(3, [2.0, 3.0, 4.0])
 	var integer_vector := VectorNiScript.new(3, [2, 3, 4])
-	var mixed_sum: Variant = integer.add(float_vector)
 	var integer_sum: Variant = integer.add(integer_vector)
 	var float_product: Variant = integer.multiply(0.5)
 	var integer_product: Variant = integer.multiply(2)
 	var float_quotient: Variant = integer.divide(2.5)
 	var integer_quotient: Variant = integer.divide(2)
 	var float_division: Variant = floating.divide(2)
+	var converted_float: Variant = integer.to_vector_n()
+	var converted_integer: Variant = float_vector.to_vector_ni()
+	var mixed_sum: Variant = integer.add(float_vector)
 	return _report(
-		"VectorN and VectorNi arithmetic preserves native result-type promotion",
-		is_instance_of(mixed_sum, VectorNScript)
-		and is_instance_of(integer_sum, VectorNiScript)
+		"VectorN and VectorNi preserve native arithmetic types and explicit conversions",
+		is_instance_of(integer_sum, VectorNiScript)
 		and is_instance_of(float_product, VectorNScript)
 		and is_instance_of(integer_product, VectorNiScript)
 		and is_instance_of(float_quotient, VectorNScript)
 		and is_instance_of(integer_quotient, VectorNiScript)
 		and is_instance_of(float_division, VectorNScript)
-		and mixed_sum.get_components() == [7.0, 10.0, 13.0]
+		and is_instance_of(converted_float, VectorNScript)
+		and is_instance_of(converted_integer, VectorNiScript)
+		and mixed_sum == null
 		and integer_sum.get_components() == [7, 10, 13]
 		and float_product.get_components() == [2.5, 3.5, 4.5]
 		and integer_product.get_components() == [10, 14, 18]
 		and float_quotient.get_components() == [2.0, 2.8, 3.6]
 		and integer_quotient.get_components() == [2, 3, 4]
 		and float_division.get_components() == [0.75, 1.25, 1.75]
+		and converted_float.get_components() == [5.0, 7.0, 9.0]
+		and converted_integer.get_components() == [2, 3, 4]
 	)
 
 
