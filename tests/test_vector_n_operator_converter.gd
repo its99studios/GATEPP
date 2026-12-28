@@ -13,6 +13,7 @@ func run() -> int:
 	failures += int(not _test_compound_assignments())
 	failures += int(not _test_scalar_multiplication())
 	failures += int(not _test_ignores_non_vector_expressions())
+	failures += int(not _test_static_dimension_validation())
 	if failures == 0:
 		print("GATE++ VectorN operator conversion: all tests passed.")
 		return 0
@@ -48,6 +49,20 @@ func _test_ignores_non_vector_expressions() -> bool:
 	var source := "var a: VectorN\nvar count = 1 + 2\nvar text = \"a + b\" # a + b"
 	var expected := source
 	return _report("leaves unrelated arithmetic, strings, and comments untouched", Converter.convert(source) == expected)
+
+
+func _test_static_dimension_validation() -> bool:
+	var valid := "var a := VectorN.new(2, [1.0, 2.0])\nvar b := VectorN.new(2, [3.0, 4.0])\nvar c = a + b"
+	var invalid := "var a := VectorN.new(2, [1.0, 2.0])\nvar b := VectorNi.new(3, [1, 2, 3])\nvar c = a + b"
+	var valid_result := Converter.validate(valid)
+	var invalid_result := Converter.validate(invalid)
+	return _report(
+		"rejects statically known vector dimension mismatches",
+		bool(valid_result.get("success", false))
+		and not bool(invalid_result.get("success", true))
+		and int(invalid_result.get("line", 0)) == 3
+		and String(invalid_result.get("message", "")).contains("dimension mismatch")
+	)
 
 
 func _report(description: String, passed: bool) -> bool:
