@@ -80,9 +80,13 @@ func _test_float_modulo_and_snapping() -> bool:
 		"VectorN snapped matches Vector4",
 		_components_match(_call(vector, "snapped", [step]), [6.0, -6.0, 6.0, -6.0])
 	)
+	var native_snapped := Vector4(5.5, -5.5, 7.0, -7.0).snappedf(2.0)
 	var snappedf_passed := _report(
 		"VectorN snappedf matches Vector4",
-		_components_match(_call(vector, "snappedf", [2.0]), [6.0, -6.0, 8.0, -8.0])
+		_components_match_approx(
+			_call(vector, "snappedf", [2.0]),
+			[native_snapped.x, native_snapped.y, native_snapped.z, native_snapped.w]
+		)
 	)
 	return posmod_passed and posmodv_passed and snapped_passed and snappedf_passed
 
