@@ -190,7 +190,7 @@ static func _is_direct_target(value: String) -> bool:
 	if target.is_valid_int() or target.is_valid_float() or target in ["true", "false", "null"]:
 		return true
 	var reference := RegEx.new()
-	reference.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\[[A-Za-z_][A-Za-z0-9_, \\t]*\\])?$")
+	reference.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\[[A-Za-z_][A-Za-z0-9_, \t]*\\])?$")
 	return reference.search(target) != null
 
 
