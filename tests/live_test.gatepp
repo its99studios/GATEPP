@@ -41,6 +41,16 @@ enum State { IDLE, RUNNING, ATTACKING } # EXPECT SYMBOL: State, IDLE, RUNNING, A
 var health: int = 100 # EXPECT SYMBOL: health
 var stamina: float = 75.0 # EXPECT SYMBOL: stamina
 
+# ---------------------------------------------------------------------------
+# Export variable shorthand (no `var` keyword)
+# ---------------------------------------------------------------------------
+
+@export exported_health: int = 100
+@export_range(0, 100) exported_stamina: float = 75.0
+@export_enum("Easy", "Normal", "Hard") exported_difficulty: String = "Normal"
+@export_flags("Fire", "Ice", "Lightning") exported_elements: int = 0
+@export_multiline exported_description: String = ""
+
 public int public_score = 0 # EXPECT SYMBOL: public_score
 private var _private_target: Node2D? = null # EXPECT SYMBOL: _private_target
 
