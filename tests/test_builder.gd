@@ -94,7 +94,7 @@ func _test_ignore_file() -> bool:
 func _test_ignore_annotation_build() -> bool:
 	_write(
 		"ignore_annotation.gatepp",
-		"@ignore(log, warn)\\nfunc run() {\\n\\tprint(\\"hidden\\")\\n\\tpush_warn(\\"visible warning\\")\\n\\tpush_error(\\"visible error\\")\\n}"
+		"@ignore(log, warn)\nfunc run() {\n\tprint(\\"hidden\\")\n\tpush_warn(\\"visible warning\\")\n\tpush_error(\\"visible error\\")\n}"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("ignore_annotation.gatepp"), TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_annotation.gate"))
@@ -114,15 +114,15 @@ func _test_ignore_annotation_multi_scope() -> bool:
 	var normal := TEST_ROOT.path_join("ignore_multi/player_combat.gatepp")
 	_write(
 		"ignore_multi/player.gatepp",
-		"class_name IgnoreMultiFixture\\nextends Node\\n@multi\\nfunc start() {\\n\\tprint(\\"primary visible\\")\\n}"
+		"class_name IgnoreMultiFixture\nextends Node\n@multi\nfunc start() {\n\tprint(\\"primary visible\\")\n}"
 	)
 	_write(
 		"ignore_multi/player_debug.gatepp",
-		"class_name IgnoreMultiFixture\\n@ignore(log)\\nfunc debug() {\\n\\tprint(\\"secondary hidden\\")\\n}"
+		"class_name IgnoreMultiFixture\n@ignore(log)\nfunc debug() {\n\tprint(\\"secondary hidden\\")\n}"
 	)
 	_write(
 		"ignore_multi/player_combat.gatepp",
-		"class_name IgnoreMultiFixture\\nfunc attack() {\\n\\tprint(\\"other contributor visible\\")\\n}"
+		"class_name IgnoreMultiFixture\nfunc attack() {\n\tprint(\\"other contributor visible\\")\n}"
 	)
 	var error := Builder.build_file(primary, TEST_ROOT)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_multi/player.gate"))
