@@ -332,6 +332,168 @@ func _componentwise(other: GATEPPVectorBase, operation: String) -> GATEPPVectorB
 	return _create_vector(values)
 
 
+func abs() -> GATEPPVectorBase:
+	return abs_vector()
+
+
+func ceil() -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return ceil(float(value)))
+
+
+func floor() -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return floor(float(value)))
+
+
+func round() -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return round(float(value)))
+
+
+func sign() -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return sign(value))
+
+
+func clamp(minimum: GATEPPVectorBase, maximum: GATEPPVectorBase) -> GATEPPVectorBase:
+	return clamp_vector(minimum, maximum)
+
+
+func clampf(minimum: float, maximum: float) -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return clampf(float(value), minimum, maximum))
+
+
+func clampi(minimum: int, maximum: int) -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return clampi(int(value), minimum, maximum))
+
+
+func min(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return min_vector(other)
+
+
+func max(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	return max_vector(other)
+
+
+func minf(value: float) -> GATEPPVectorBase:
+	return _map_components(func(component: Variant) -> Variant: return minf(float(component), value))
+
+
+func maxf(value: float) -> GATEPPVectorBase:
+	return _map_components(func(component: Variant) -> Variant: return maxf(float(component), value))
+
+
+func mini(value: int) -> GATEPPVectorBase:
+	return _map_components(func(component: Variant) -> Variant: return mini(int(component), value))
+
+
+func maxi(value: int) -> GATEPPVectorBase:
+	return _map_components(func(component: Variant) -> Variant: return maxi(int(component), value))
+
+
+func snapped(step: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(step):
+		return _create_vector(_components.duplicate())
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		var amount: float = float(step._components[index])
+		if is_zero_approx(amount):
+			values[index] = _components[index]
+		else:
+			values[index] = _snap_component(_components[index], amount)
+	return _create_vector(values)
+
+
+func snappedf(step: float) -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant:
+		return value if is_zero_approx(step) else _snap_component(value, step)
+	)
+
+
+func snappedi(step: int) -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant:
+		return value if step == 0 else _snap_component(value, float(step))
+	)
+
+
+func posmod(modulus: float) -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return fposmod(float(value), modulus))
+
+
+func posmodv(moduli: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(moduli):
+		return _create_vector(_components.duplicate())
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = fposmod(float(_components[index]), float(moduli._components[index]))
+	return _create_vector(values)
+
+
+func inverse() -> GATEPPVectorBase:
+	return _map_components(func(value: Variant) -> Variant: return 1.0 / float(value))
+
+
+func is_finite() -> bool:
+	for value in _components:
+		if not is_finite(float(value)):
+			return false
+	return true
+
+
+func is_normalized() -> bool:
+	return is_equal_approx(length(), 1.0)
+
+
+func is_zero_approx() -> bool:
+	for value in _components:
+		if not is_zero_approx(float(value)):
+			return false
+	return true
+
+
+func lerp(to: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
+	if not _validate_other(to):
+		return _create_vector(_components.duplicate())
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = lerp(float(_components[index]), float(to._components[index]), weight)
+	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
+
+
+func max_axis_index() -> int:
+	if _dimension == 0:
+		return -1
+	var best := 0
+	for index in range(1, _dimension):
+		if _components[index] > _components[best]:
+			best = index
+	return best
+
+
+func min_axis_index() -> int:
+	if _dimension == 0:
+		return -1
+	var best := 0
+	for index in range(1, _dimension):
+		if _components[index] <= _components[best]:
+			best = index
+	return best
+
+
+func _map_components(operation: Callable) -> GATEPPVectorBase:
+	var values: Array = []
+	values.resize(_dimension)
+	for index in range(_dimension):
+		values[index] = operation.call(_components[index])
+	return _create_vector(values)
+
+
+func _snap_component(value: Variant, step: float) -> Variant:
+	if _is_integer_vector():
+		return int(round(float(value) / step) * step)
+	return snappedf(float(value), step)
+
+
 func _add(other: Variant) -> Variant:
 	return _binary_operation(other, "add")
 
