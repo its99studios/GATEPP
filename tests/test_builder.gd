@@ -240,6 +240,11 @@ func _test_vector_n_build() -> bool:
 		TEST_ROOT,
 		false
 	)
+	var mismatch_path := TEST_ROOT.path_join("vector_n_dimension_mismatch.gatepp")
+	var mismatch_output := TEST_ROOT.path_join("gatepp_build/vector_n_dimension_mismatch.gate")
+	for path in [mismatch_path, mismatch_output, mismatch_output + ".map"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return _report(
 		"VectorN constructors, indexing, operators, and dimension validation integrate in the builder",
 		valid_build and mismatch_error == ERR_PARSE_ERROR
