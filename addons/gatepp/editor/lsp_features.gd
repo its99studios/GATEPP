@@ -7,6 +7,7 @@ extends RefCounted
 
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd")
+const VectorIndexing := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
 
 const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
@@ -48,6 +49,16 @@ const VERSIONING_DECLARATION_ITEMS := [
 	{"label": "accept_suffixes", "detail": "Declare accepted version suffixes and their order"},
 	{"label": "change", "detail": "Signal emitted when version values change"},
 	{"label": "breaking_change", "detail": "Signal emitted when a breaking component changes"}
+]
+
+const VECTOR_CONSTRUCTORS := [
+	{"label": "VectorN", "detail": "Construct an arbitrary-dimensional floating-point vector"},
+	{"label": "VectorNi", "detail": "Construct an arbitrary-dimensional integer vector"},
+	{"label": "nf", "detail": "Construct a floating-point VectorN"},
+	{"label": "ni", "detail": "Construct an integer VectorNi"},
+	{"label": "n", "detail": "Infer VectorN or VectorNi from component types"},
+	{"label": "vecN", "detail": "Construct a floating-point VectorN"},
+	{"label": "vecNi", "detail": "Construct an integer VectorNi"}
 ]
 
 const VECTOR_RUNTIME_METHODS := [
@@ -121,6 +132,8 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		candidates = EXPLICIT_MODES
 	elif prefix.begins_with("@"):
 		candidates = ANNOTATIONS
+	elif prefix in ["VectorN", "VectorNi", "nf", "ni", "n", "vecN", "vecNi"]:
+		candidates = VECTOR_CONSTRUCTORS
 	elif prefix == "transformer" or prefix.begins_with("transformer "):
 		candidates = TRANSFORMER_MODES
 	elif prefix.ends_with("."):
@@ -297,11 +310,4 @@ static func _is_version_receiver(source: String, receiver: String) -> bool:
 static func _is_vector_receiver(source: String, receiver: String) -> bool:
 	if receiver in ["VectorN", "VectorNi"]:
 		return true
-	if receiver.is_empty():
-		return false
-	var pattern := RegEx.new()
-	pattern.compile("\\b(?:var|let)\\s+" + receiver + "\\s*:\\s*VectorN[i]?\\b")
-	if pattern.search(source) != null:
-		return true
-	pattern.compile("\\b(?:var|let)\\s+" + receiver + "\\s*(?::=|=)\\s*(?:VectorN[i]?\\.new|(?:nf|ni|n|vecN|vecNi)\\s*\\()")
-	return pattern.search(source) != null
+	return VectorIndexing._collect_vector_names(source).has(receiver)
