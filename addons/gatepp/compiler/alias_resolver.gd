@@ -38,6 +38,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		var left := String(parsed_alias.get("left", ""))
 		var alias_name := String(parsed_alias.get("name", ""))
 		var suffix := String(parsed_alias.get("suffix", ""))
+		if class_declarations.has(alias_name):
+			return _failure("Alias '%s' conflicts with a declaration in this class." % alias_name, line_index + 1)
 		var declaration_name := _declaration_name(left)
 		var is_declaration := not declaration_name.is_empty()
 		var target := declaration_name if is_declaration else left
@@ -155,7 +157,7 @@ static func _parse_alias_line(line: String) -> Dictionary:
 		if line.substr(index, 3) == "aka":
 			var before_ok := index > 0 and line[index - 1] in [" ", "\t"]
 			var after_index := index + 3
-			var after_ok := after_index < line.length() and line[after_index] in [" ", "\t"]
+			var after_ok := after_index >= line.length() or line[after_index] in [" ", "\t", ":", "("]
 			if before_ok and after_ok:
 				aka_index = index
 				break
