@@ -764,7 +764,6 @@ extends Node
 
 # Does not appear due to @ignore
 print("Loaded script.")
-
 push_warn("Warnings still show.")
 
 # Still appears in debugging
