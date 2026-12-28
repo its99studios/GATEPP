@@ -132,7 +132,7 @@ func _test_vector_runtime_completion_and_hover() -> bool:
 	for item in inferred_items:
 		inferred_labels.append(String(item.get("label", "")))
 	var type_hover: Variant = Features.hover("var position: VectorN", {"line": 0, "character": 16}, Positions.UTF16)
-	var shorthand_hover: Variant = Features.hover("var position := nf(1.0, 2.0)", {"line": 0, "character": 20}, Positions.UTF16)
+	var shorthand_hover: Variant = Features.hover("var position := nf(1.0, 2.0)", {"line": 0, "character": 16}, Positions.UTF16)
 	return _report(
 		"offers VectorN APIs for typed and inferred receivers and documents vector types and shorthands",
 		"get_component" in labels and "set_component" in labels
