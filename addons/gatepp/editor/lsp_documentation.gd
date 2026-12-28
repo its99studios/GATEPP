@@ -348,6 +348,93 @@ A BigInt can be combined with an `int`, but cannot be converted back to `int`.
 
 **BigInt constants are not supported.** BigInt values are runtime objects, while Godot requires constant expressions to be evaluable at compile time. Use `var` instead of `const`.
 """,
+	"distance_squared_to": """### distance_squared_to(other)
+
+Returns the squared distance to another vector with matching dimensions. The result is integer for VectorNi and floating-point for VectorN.""",
+	"abs": """### abs()
+
+Returns a vector containing the absolute value of each component.""",
+	"ceil": """### ceil()
+
+Rounds each component upward to the nearest integer, returning the same vector type.""",
+	"clamp": """### clamp(minimum, maximum)
+
+Clamps each component between the corresponding components of two matching vectors.""",
+	"clampf": """### clampf(minimum, maximum)
+
+Clamps each component to the supplied floating-point range.""",
+	"clampi": """### clampi(minimum, maximum)
+
+Clamps each component to the supplied integer range.""",
+	"floor": """### floor()
+
+Rounds each component downward to the nearest integer, returning the same vector type.""",
+	"inverse": """### inverse()
+
+Returns the component-wise multiplicative inverse as a floating-point vector.""",
+	"is_equal_approx": """### is_equal_approx(other)
+
+Returns whether all corresponding components are approximately equal.""",
+	"is_finite": """### is_finite()
+
+Returns true when every component is finite.""",
+	"is_normalized": """### is_normalized()
+
+Returns whether the vector has unit length within the engine's approximate tolerance.""",
+	"is_zero_approx": """### is_zero_approx()
+
+Returns true when every component is approximately zero.""",
+	"lerp": """### lerp(to, weight)
+
+Linearly interpolates between this vector and another matching vector.""",
+	"max": """### max(other)
+
+Returns a vector containing the component-wise maximum values.""",
+	"max_axis_index": """### max_axis_index()
+
+Returns the index of the largest component. Ties use the native vector type's tie-breaking behavior.""",
+	"maxf": """### maxf(value)
+
+Returns a vector with each component raised to at least the supplied floating-point value.""",
+	"min": """### min(other)
+
+Returns a vector containing the component-wise minimum values.""",
+	"min_axis_index": """### min_axis_index()
+
+Returns the index of the smallest component. Ties use the native vector type's tie-breaking behavior.""",
+	"minf": """### minf(value)
+
+Returns a vector with each component capped at the supplied floating-point value.""",
+	"mini": """### mini(value)
+
+Returns a vector with each component capped at the supplied integer value.""",
+	"maxi": """### maxi(value)
+
+Returns a vector with each component raised to at least the supplied integer value.""",
+	"move_toward": """### move_toward(to, delta)
+
+Moves toward another matching vector by at most delta units.""",
+	"posmod": """### posmod(modulus)
+
+Applies positive floating-point modulo to every component.""",
+	"posmodv": """### posmodv(moduli)
+
+Applies component-wise positive floating-point modulo using another matching vector.""",
+	"round": """### round()
+
+Rounds each component to the nearest integer, returning the same vector type.""",
+	"sign": """### sign()
+
+Returns a vector containing the sign of each component.""",
+	"snapped": """### snapped(step)
+
+Snaps each component to the nearest multiple of the corresponding component in a matching vector.""",
+	"snappedf": """### snappedf(step)
+
+Snaps each component to the nearest multiple of a floating-point step.""",
+	"snappedi": """### snappedi(step)
+
+Snaps each component to the nearest multiple of an integer step, using native integer-vector behavior.""",
 	"length": """### length()
 
 Returns the vector's magnitude as a floating-point value.
