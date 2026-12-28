@@ -12,6 +12,7 @@ func run() -> int:
 	failures += int(not _test_complete_native_api_surfaces())
 	failures += int(not _test_cubic_interpolation_matches_vector4())
 	failures += int(not _test_dimension_independent_geometry_matches_vector3())
+	failures += int(not _test_dimension_specific_2d_and_3d_apis())
 	failures += int(not _test_integer_methods_match_vector4i())
 	failures += int(not _test_arithmetic_result_types())
 	failures += int(not _test_dimensions_and_copy_semantics())
@@ -28,14 +29,14 @@ func _test_complete_native_api_surfaces() -> bool:
 	var floating := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
 	var integer := VectorNiScript.new(4, [1, 2, 3, 4])
 	var float_methods := [
-		"abs", "ceil", "clamp", "clampf",
+		"abs", "angle", "angle_to_point", "aspect", "bounce", "ceil", "clamp", "clampf", "cross",
 		"bezier_derivative", "bezier_interpolate", "cubic_interpolate", "cubic_interpolate_in_time",
 		"direction_to", "distance_squared_to", "distance_to", "dot",
 		"floor", "inverse", "is_equal_approx", "is_finite",
 		"is_normalized", "is_zero_approx", "length", "length_squared",
 		"lerp", "limit_length", "max", "max_axis_index", "maxf",
-		"min", "min_axis_index", "minf", "move_toward", "normalized",
-		"posmod", "posmodv", "project", "reflect", "round", "sign",
+		"min", "min_axis_index", "minf", "move_toward", "normalized", "octahedron_encode", "orthogonal", "outer",
+		"posmod", "posmodv", "project", "reflect", "rotated", "round", "sign", "signed_angle_to",
 		"slerp", "slide", "snapped", "snappedf", "bounce", "angle_to"
 	]
 	var integer_methods := [
@@ -131,6 +132,69 @@ func _test_dimension_independent_geometry_matches_vector3() -> bool:
 		and _components_match_approx(slerp_result, _v3(native_slerp))
 		and is_equal_approx(float(angle_result), native_a.angle_to(native_target))
 	)
+
+
+func _test_dimension_specific_2d_and_3d_apis() -> bool:
+	var vector_2d := VectorNScript.new(2, [3.0, 4.0])
+	var target_2d := VectorNScript.new(2, [-2.0, 5.0])
+	var native_2d := Vector2(3.0, 4.0)
+	var native_target_2d := Vector2(-2.0, 5.0)
+	var integer_2d := VectorNiScript.new(2, [3, 4])
+	var native_integer_2d := Vector2i(3, 4)
+	var angle_result: Variant = _call(vector_2d, "angle")
+	var angle_to_point_result: Variant = _call(vector_2d, "angle_to_point", [target_2d])
+	var aspect_result: Variant = _call(vector_2d, "aspect")
+	var cross_2d_result: Variant = _call(vector_2d, "cross", [target_2d])
+	var orthogonal_2d_result: Variant = _call(vector_2d, "orthogonal")
+	var rotated_2d_result: Variant = _call(vector_2d, "rotated", [0.7])
+	var integer_aspect_result: Variant = _call(integer_2d, "aspect")
+	var two_dimensional_passed := (
+		is_equal_approx(float(angle_result), native_2d.angle())
+		and is_equal_approx(float(angle_to_point_result), native_2d.angle_to_point(native_target_2d))
+		and is_equal_approx(float(aspect_result), native_2d.aspect())
+		and is_equal_approx(float(cross_2d_result), native_2d.cross(native_target_2d))
+		and _components_match_approx(orthogonal_2d_result, [native_2d.orthogonal().x, native_2d.orthogonal().y])
+		and _components_match_approx(rotated_2d_result, [native_2d.rotated(0.7).x, native_2d.rotated(0.7).y])
+		and is_equal_approx(float(integer_aspect_result), native_integer_2d.aspect())
+	)
+	var vector_3d := VectorNScript.new(3, [3.0, 4.0, 5.0])
+	var target_3d := VectorNScript.new(3, [-2.0, 5.0, 1.0])
+	var axis_3d := VectorNScript.new(3, [0.0, 1.0, 0.0])
+	var native_3d := Vector3(3.0, 4.0, 5.0)
+	var native_target_3d := Vector3(-2.0, 5.0, 1.0)
+	var native_axis_3d := Vector3(0.0, 1.0, 0.0)
+	var cross_3d_result: Variant = _call(vector_3d, "cross", [target_3d])
+	var orthogonal_3d_result: Variant = _call(vector_3d, "orthogonal")
+	var rotated_3d_result: Variant = _call(vector_3d, "rotated", [axis_3d, 0.7])
+	var signed_angle_result: Variant = _call(vector_3d, "signed_angle_to", [target_3d, axis_3d])
+	var outer_result: Variant = _call(vector_3d, "outer", [target_3d])
+	var encoded_result: Variant = _call(vector_3d, "octahedron_encode")
+	var native_cross_3d := native_3d.cross(native_target_3d)
+	var native_orthogonal_3d := native_3d.orthogonal()
+	var native_rotated_3d := native_3d.rotated(native_axis_3d, 0.7)
+	var native_outer_3d := native_3d.outer(native_target_3d)
+	var native_encoded_3d := native_3d.octahedron_encode()
+	var three_dimensional_passed := (
+		_components_match_approx(cross_3d_result, _v3(native_cross_3d))
+		and _components_match_approx(orthogonal_3d_result, _v3(native_orthogonal_3d))
+		and _components_match_approx(rotated_3d_result, _v3(native_rotated_3d))
+		and is_equal_approx(float(signed_angle_result), native_3d.signed_angle_to(native_target_3d, native_axis_3d))
+		and outer_result is Basis
+		and _basis_matches(outer_result, native_outer_3d)
+		and encoded_result is Vector2
+		and is_equal_approx(encoded_result.x, native_encoded_3d.x)
+		and is_equal_approx(encoded_result.y, native_encoded_3d.y)
+	)
+	return _report(
+		"VectorN and VectorNi dimension-specific 2D/3D methods match native vectors",
+		two_dimensional_passed and three_dimensional_passed
+	)
+
+
+func _basis_matches(actual: Variant, expected: Basis) -> bool:
+	if not (actual is Basis):
+		return false
+	return actual.x.is_equal_approx(expected.x) and actual.y.is_equal_approx(expected.y) and actual.z.is_equal_approx(expected.z)
 
 
 func _test_integer_methods_match_vector4i() -> bool:
@@ -289,7 +353,7 @@ func _components_match_approx(value: Variant, expected: Array) -> bool:
 
 
 func _components_match(value: Variant, expected: Array) -> bool:
-	if value == null or not value is Object or not value.has_method("get_components"):
+	if value == null or not (value is Object) or not value.has_method("get_components"):
 		return false
 	return value.call("get_components") == expected
 
