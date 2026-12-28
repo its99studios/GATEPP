@@ -5,14 +5,17 @@ extends ResourceFormatLoader
 
 const Registry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
+const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 
 
 func _get_recognized_extensions() -> PackedStringArray:
 	return PackedStringArray(["door"])
 
 
-func _get_resource_uid(_path: String) -> int:
-	return ResourceUID.INVALID_ID
+func _get_resource_uid(path: String) -> int:
+	if not Registry.is_active():
+		return ResourceUID.INVALID_ID
+	return DoorHeaderUIDManager.ensure_uid(path)
 
 
 func _handles_type(type: StringName) -> bool:
