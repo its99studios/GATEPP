@@ -98,8 +98,6 @@ FAILURES="$STATE_DIR/failures.txt"
 : > "$RESULTS"
 WORKER_ERRORS="$STATE_DIR/worker_errors.txt"
 : > "$WORKER_ERRORS"
-SCRIPT_ERRORS="$STATE_DIR/script_errors.txt"
-: > "$SCRIPT_ERRORS"
 printf '0' > "$FAILURES"
 
 PARALLEL=()
@@ -210,40 +208,7 @@ if [[ "${GATEPP_PROFILE:-0}" == "1" ]]; then
 	awk -F'|' '$1 == "TIME" { printf "%10.2f ms  %s\n", $3 / 1000, $2 }' "$RESULTS" | sort -nr
 fi
 
-if [[ -s "$SCRIPT_ERRORS" ]]; then
-	printf '\n=== Script error locations ===\n'
-	awk -F'|' '
-		{
-			message = $2
-			if (!(message in count)) order[++groups] = message
-			count[message]++
-			suite = $1
-			if ($3 != "") {
-				n = split($3, lines, ",")
-				for (i = 1; i <= n; i++) {
-					if (lines[i] != "" && !seen[message SUBSEP suite SUBSEP lines[i]]++) {
-						suite_lines[message SUBSEP suite] = suite_lines[message SUBSEP suite] (suite_lines[message SUBSEP suite] == "" ? "" : ", ") lines[i]
-					}
-				}
-			}
-			if (!suite_seen[message SUBSEP suite]++) suite_order[message] = suite_order[message] (suite_order[message] == "" ? "" : "\n") suite
-		}
-		END {
-			for (i = 1; i <= groups; i++) {
-				message = order[i]
-				printf "\n%s\n", message
-				n = split(suite_order[message], suites, "\n")
-				for (j = 1; j <= n; j++) {
-					suite = suites[j]
-					key = message SUBSEP suite
-					printf "%s", suite
-					if (suite_lines[key] != "") printf " (%s)", suite_lines[key]
-					printf "\n"
-				}
-			}
-		}' "$SCRIPT_ERRORS"
-fi
-if [[ "${GATEPP_VERBOSE_ERRORS:-0}" == "1" ]] && (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
+if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
 	printf '\n=== Verbose failure details ===\n'
 	for log in "${FAILED_WORKER_LOGS[@]}"; do
 		printf '\n--- %s ---\n' "${log##*/}"
