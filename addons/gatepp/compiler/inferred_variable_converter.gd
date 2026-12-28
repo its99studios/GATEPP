@@ -36,7 +36,7 @@ static func convert(source: String) -> String:
 static func _ensure_regex() -> void:
 	if _declaration_regex == null:
 		_declaration_regex = RegEx.create_from_string(
-			"^([ \\t]*)(let)([ \\t]+)([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=[ \\t]*"
+			"^([ \\t]*)let([ \\t]+)([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=[ \\t]*"
 		)
 	if _export_declaration_regex == null:
 		_export_declaration_regex = RegEx.create_from_string(
