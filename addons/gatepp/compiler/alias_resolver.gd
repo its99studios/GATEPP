@@ -104,7 +104,9 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 
 static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictionary, visiting: Dictionary, chain: Array) -> Dictionary:
 	if resolved.has(name):
-		return {"success": true, "target": resolved[name], "chain": chain, "chained": chain.size() > 1}
+		var resolved_chain: Array = chain.duplicate()
+		resolved_chain.append(name)
+		return {"success": true, "target": resolved[name], "chain": resolved_chain, "chained": resolved_chain.size() > 1}
 	if visiting.has(name):
 		var cycle: Array = chain.duplicate()
 		cycle.append(name)
