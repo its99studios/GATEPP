@@ -79,7 +79,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	var resolved: Dictionary = {}
 	var visiting: Dictionary = {}
 	for alias_name in aliases:
-		var result := _resolve_alias(String(alias_name), aliases, resolved, visiting, [])
+		var result := _resolve_alias(String(alias_name), aliases, alias_sources, resolved, visiting, [])
 		if not bool(result.get("success", false)):
 			return _failure(String(result.get("message", "Circular alias reference.")), int(alias_sources[alias_name].get("line", 1)))
 		resolved[alias_name] = result.get("target", "")
@@ -115,7 +115,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	}
 
 
-static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictionary, visiting: Dictionary, chain: Array) -> Dictionary:
+static func _resolve_alias(name: String, aliases: Dictionary, alias_sources: Dictionary, resolved: Dictionary, visiting: Dictionary, chain: Array) -> Dictionary:
 	if resolved.has(name):
 		var resolved_chain: Array = chain.duplicate()
 		resolved_chain.append(name)
@@ -130,8 +130,8 @@ static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictiona
 	var target := String(aliases[name]).strip_edges()
 	var next_chain: Array = chain.duplicate()
 	next_chain.append(name)
-	if _is_identifier(target) and aliases.has(target):
-		var nested := _resolve_alias(target, aliases, resolved, visiting, next_chain)
+	if _is_identifier(target) and aliases.has(target) and int(alias_sources.get(target, {}).get("line", 0)) < int(alias_sources.get(name, {}).get("line", 0)):
+		var nested := _resolve_alias(target, aliases, alias_sources, resolved, visiting, next_chain)
 		visiting.erase(name)
 		if not bool(nested.get("success", false)):
 			return nested
@@ -228,11 +228,23 @@ static func _replace_alias_references(source: String, aliases: Dictionary, alias
 	var output := ""
 	var cursor := 0
 	var quote := ""
+	var triple_quote := ""
 	var escaped := false
 	var in_comment := false
 	var line_number := 1
 	while cursor < source.length():
 		var character := source[cursor]
+		if not triple_quote.is_empty():
+			if source.substr(cursor, 3) == triple_quote:
+				output += triple_quote
+				cursor += 3
+				triple_quote = ""
+				continue
+			output += character
+			if character == "\n":
+				line_number += 1
+			cursor += 1
+			continue
 		if in_comment:
 			output += character
 			if character == "\n":
@@ -256,6 +268,12 @@ static func _replace_alias_references(source: String, aliases: Dictionary, alias
 			in_comment = true
 			output += character
 			cursor += 1
+			continue
+		var possible_triple := source.substr(cursor, 3)
+		if possible_triple == "\"\"\"" or possible_triple == "'''":
+			triple_quote = possible_triple
+			output += triple_quote
+			cursor += 3
 			continue
 		if character == "\"" or character == "'":
 			quote = character
@@ -281,13 +299,23 @@ static func _replace_alias_references(source: String, aliases: Dictionary, alias
 static func _is_direct_target(value: String) -> bool:
 	var target := value.strip_edges()
 	if target.begins_with("uid://") or target.begins_with("^uid://"):
-		return true
+		return target.find(" ") < 0 and target.find("\t") < 0 and target.find("+") < 0 and target.find("-") < 0
 	if target.begins_with("\"") or target.begins_with("'"):
-		return target.length() >= 2 and target.substr(target.length() - 1, 1) == target.substr(0, 1)
+		var quote := target[0]
+		var escaped := false
+		for index in range(1, target.length()):
+			var character: String = target[index]
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				return index == target.length() - 1
+		return false
 	if target.is_valid_int() or target.is_valid_float() or target in ["true", "false", "null"]:
 		return true
 	var reference := RegEx.new()
-	reference.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\[[A-Za-z_][A-Za-z0-9_, \t]*\\])?$")
+	reference.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\[(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)(?:,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+))*\\])?$")
 	return reference.search(target) != null
 
 
