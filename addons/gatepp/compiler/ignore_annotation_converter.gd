@@ -26,8 +26,10 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 			continue
 		var options_text := String(match_result.get_string(1)).strip_edges()
 		var options := PackedStringArray()
-		if options_text.is_empty():
+		if match_result.get_start(1) < 0:
 			options.append("warn")
+		elif options_text.is_empty():
+			return _failure(index + 1, "@ignore() requires at least one option.")
 		else:
 			for option in options_text.split(","):
 				var normalized := option.strip_edges()
