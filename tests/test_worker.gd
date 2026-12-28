@@ -144,7 +144,7 @@ func _record_script_errors(suite_path: String, output: Array) -> void:
 		return
 
 	var line_regex := RegEx.new()
-	line_regex.compile("res://tests/" + RegEx.escape(suite_path) + ":([0-9]+)")
+	line_regex.compile("res://tests/" + suite_path + ":([0-9]+)")
 	var line_numbers: Array[String] = []
 	var seen_lines := {}
 	for output_line in output:
