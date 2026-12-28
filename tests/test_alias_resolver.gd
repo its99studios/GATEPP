@@ -13,6 +13,9 @@ func run() -> int:
 	failures += int(not _test_declaration_alias())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_alias_chaining())
+	failures += int(not _test_forward_alias_is_not_resolved())
+	failures += int(not _test_rejects_string_expressions())
+	failures += int(not _test_multiline_strings_are_preserved())
 	failures += int(not _test_circular_aliases())
 	failures += int(not _test_rejects_expressions())
 	failures += int(not _test_rejects_class_collisions())
@@ -52,6 +55,23 @@ func _test_ignores_strings_and_comments() -> bool:
 func _test_alias_chaining() -> bool:
 	var result := Resolver.resolve("uid://675747 aka CurrencyUID\nCurrencyUID aka MainCurrency\nvar id = MainCurrency")
 	return _report("resolves alias chains and warns", bool(result.get("success", false)) and String(result.get("output", "")).contains("var id = uid://675747") and result.get("warnings", []).size() == 1)
+
+
+func _test_forward_alias_is_not_resolved() -> bool:
+	var result := Resolver.resolve("LaterAlias aka EarlierAlias\nuid://675747 aka LaterAlias\nvar value = EarlierAlias")
+	return _report("does not resolve aliases declared later", bool(result.get("success", false)) and String(result.get("output", "")).contains("var value = LaterAlias"))
+
+
+func _test_rejects_string_expressions() -> bool:
+	var result := Resolver.resolve("\"first\" + \"second\" aka Combined")
+	return _report("rejects string concatenation as an alias target", not bool(result.get("success", false)))
+
+
+func _test_multiline_strings_are_preserved() -> bool:
+	var source := "var text = \"\"\"\nCurrencyUID\n\"\"\"\nuid://675747 aka CurrencyUID\nvar value = CurrencyUID"
+	var result := Resolver.resolve(source)
+	var output := String(result.get("output", ""))
+	return _report("does not replace alias names inside multiline strings", bool(result.get("success", false)) and output.contains("\"\"\"\nCurrencyUID\n\"\"\"") and output.contains("var value = uid://675747"))
 
 
 func _test_circular_aliases() -> bool:
