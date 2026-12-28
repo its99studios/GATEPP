@@ -691,10 +691,7 @@ Performs cubic interpolation using sample times.""",
 	"limit_length": """### limit_length(length = 1.0)
 
 Returns a vector whose magnitude does not exceed the requested length.""",
-	"move_toward": """### move_toward(to, delta)
-
-Moves toward another vector by at most delta units.""",
-	"project": """### project(b)
+		"project": """### project(b)
 
 Projects this vector onto another vector.""",
 	"reflect": """### reflect(n)
