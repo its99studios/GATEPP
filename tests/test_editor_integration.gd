@@ -56,6 +56,7 @@ func _run() -> void:
 	_print_resource_diagnostics("after scene attachment test")
 	failures += int(not _test_direct_gatepp_assignment())
 	failures += int(not _test_bigint_end_to_end())
+	failures += int(not _test_vector_n_end_to_end())
 	_print_resource_diagnostics("after direct .gatepp assignment test")
 	failures += int(not _test_editor_source_cache_identity())
 	_print_resource_diagnostics("after editor source cache identity test")
@@ -385,6 +386,60 @@ func _test_bigint_end_to_end() -> bool:
 		and actual == "125,75,2500,4,0"
 		and comparisons == "true,false,false,true,true,false,true,false,true,true,true,true"
 	)
+
+
+func _test_vector_n_end_to_end() -> bool:
+	const source_path := "res://tests/vector_n_end_to_end.gatepp"
+	const script_path := "res://gatepp_build/tests/vector_n_end_to_end.gd"
+	_write(
+		source_path,
+		"extends RefCounted\n\n"
+		+ "func calculate() -> String:\n"
+		+ "\tvar a: VectorN = nf(1.0, 2.0, 3.0)\n"
+		+ "\tvar b: VectorN = nf(4.0, 5.0, 6.0)\n"
+		+ "\tvar sum := a + b\n"
+		+ "\tvar scaled := sum * 2.0\n"
+		+ "\tvar component: float = scaled[1]\n"
+		+ "\tvar equal: bool = sum == nf(5.0, 7.0, 9.0)\n"
+		+ "\tvar native: Vector3 = Vector3(5.0, 7.0, 9.0)\n"
+		+ "\tvar strict_equal: bool = sum === native\n"
+		+ "\tvar integers: VectorNi = ni(10, 20, 30)\n"
+		+ "\tvar remainder := integers % 7\n"
+		+ "\treturn str(component) + \", \" + str(equal) + \", \" + str(strict_equal) + \", \" + str(remainder[0])\n"
+	)
+	var gatepp_error := Builder.build_file(source_path, "res://", false)
+	if gatepp_error != OK:
+		_remove_vector_n_fixture(source_path, script_path)
+		return _report("builds a VectorN GATE++ end-to-end fixture", false)
+	var gate_builder := GateBuilder.new()
+	var gate_result := gate_builder.build("res://")
+	if int(gate_result.get("failed", 1)) > 0 or not FileAccess.file_exists(script_path):
+		_print_gate_build_failure("VectorN end-to-end fixture", gate_result, gate_builder.errors)
+		_remove_vector_n_fixture(source_path, script_path)
+		return _report("compiles VectorN operators and indexing through GATE", false)
+	var script := ResourceLoader.load(script_path, "GDScript", ResourceLoader.CACHE_MODE_IGNORE) as GDScript
+	var actual := ""
+	if script != null:
+		var instance: RefCounted = script.new()
+		actual = instance.calculate()
+		instance = null
+	_remove_vector_n_fixture(source_path, script_path)
+	return _report(
+		"compiles and executes VectorN arithmetic, comparisons, indexing, strict equality, and VectorNi remainder",
+		script != null and actual == "14.0, true, false, 3"
+	)
+
+
+func _remove_vector_n_fixture(source_path: String, script_path: String) -> void:
+	for path in [
+		source_path,
+		script_path,
+		script_path + ".uid",
+		script_path.trim_suffix(".gd") + ".gate",
+		script_path.trim_suffix(".gd") + ".gate.map"
+	]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _remove_bigint_fixture(source_path: String, script_path: String) -> void:
