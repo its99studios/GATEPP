@@ -13,7 +13,7 @@ static func validate(source: String) -> Dictionary:
 	var masked := ShorthandConverter._without_strings_and_comments(source)
 	var pattern := RegEx.new()
 	pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)\\s*([A-Za-z_][A-Za-z0-9_]*)")
-	for line_index in range(masked.split("\\n", true).size()):
+	for line_index in range(masked.split("\n", true).size()):
 		var line := String(masked.split("\\n", true)[line_index])
 		for matched in pattern.search_all(line):
 			var left := matched.get_string(1)
@@ -60,7 +60,6 @@ static func _convert_line(line: String, vector_names: Dictionary) -> String:
 		var vector_name := unary_match.get_string(2)
 		if not vector_names.has(vector_name):
 			continue
-		var operand_start := unary_match.get_start(2)
 		var operand_end := unary_match.get_end(2)
 		var prefix := unary_match.get_string(1)
 		replacements.append({
