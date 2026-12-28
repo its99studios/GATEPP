@@ -76,6 +76,12 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 			alias_sources[alias_name] = {"is_header": is_header, "line": line_index + 1}
 		output_lines[line_index] = left_with_indent + suffix if is_declaration else ""
 
+	var cycle_visited: Dictionary = {}
+	for alias_name in aliases:
+		var cycle := _find_alias_cycle(String(alias_name), aliases, {}, cycle_visited, [])
+		if not cycle.is_empty():
+			return _failure("Circular alias chain: %s." % " -> ".join(cycle), int(alias_sources[alias_name].get("line", 1)))
+
 	var resolved: Dictionary = {}
 	var visiting: Dictionary = {}
 	for alias_name in aliases:
@@ -113,6 +119,26 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		"resolved_aliases": resolved,
 		"alias_declarations": alias_declarations
 	}
+
+
+static func _find_alias_cycle(name: String, aliases: Dictionary, visiting: Dictionary, visited: Dictionary, chain: Array) -> Array:
+	if visiting.has(name):
+		var cycle: Array = chain.duplicate()
+		cycle.append(name)
+		return cycle
+	if visited.has(name) or not aliases.has(name):
+		return []
+	visiting[name] = true
+	var next_chain: Array = chain.duplicate()
+	next_chain.append(name)
+	var target := String(aliases[name]).strip_edges()
+	if _is_identifier(target) and aliases.has(target):
+		var cycle := _find_alias_cycle(target, aliases, visiting, visited, next_chain)
+		if not cycle.is_empty():
+			return cycle
+	visiting.erase(name)
+	visited[name] = true
+	return []
 
 
 static func _resolve_alias(name: String, aliases: Dictionary, alias_sources: Dictionary, resolved: Dictionary, visiting: Dictionary, chain: Array) -> Dictionary:
@@ -191,7 +217,20 @@ static func _parse_alias_line(line: String) -> Dictionary:
 
 static func _collect_class_declarations(lines: PackedStringArray) -> Dictionary:
 	var declarations: Dictionary = {}
+	var multiline_delimiter := ""
 	for line in lines:
+		if not multiline_delimiter.is_empty():
+			if line.contains(multiline_delimiter):
+				multiline_delimiter = ""
+			continue
+		var triple_double := line.find("\"\"\"")
+		var triple_single := line.find("'''")
+		if triple_double >= 0 or triple_single >= 0:
+			var delimiter := "\"\"\"" if triple_double >= 0 and (triple_single < 0 or triple_double < triple_single) else "'''"
+			var delimiter_position := triple_double if delimiter == "\"\"\"" else triple_single
+			if line.find(delimiter, delimiter_position + 3) < 0:
+				multiline_delimiter = delimiter
+			continue
 		if line.is_empty() or line.begins_with(" ") or line.begins_with("\t") or line.strip_edges().begins_with("#"):
 			continue
 		var name := _declaration_name(line.strip_edges())
