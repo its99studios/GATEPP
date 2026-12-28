@@ -29,7 +29,7 @@ func _test_complete_native_api_surfaces() -> bool:
 	var integer := VectorNiScript.new(4, [1, 2, 3, 4])
 	var float_methods := [
 		"abs", "ceil", "clamp", "clampf",
-		"cubic_interpolate", "cubic_interpolate_in_time",
+		"bezier_derivative", "bezier_interpolate", "cubic_interpolate", "cubic_interpolate_in_time",
 		"direction_to", "distance_squared_to", "distance_to", "dot",
 		"floor", "inverse", "is_equal_approx", "is_finite",
 		"is_normalized", "is_zero_approx", "length", "length_squared",
@@ -73,12 +73,20 @@ func _test_cubic_interpolation_matches_vector4() -> bool:
 	var native_cubic_time := native_a.cubic_interpolate_in_time(
 		native_b, native_pre_a, native_post_b, 0.35, 2.0, -1.0, 4.0
 	)
+	var bezier: Variant = _call(a, "bezier_interpolate", [pre_a, post_b, b, 0.35])
+	var bezier_derivative: Variant = _call(a, "bezier_derivative", [pre_a, post_b, b, 0.35])
+	var native_bezier := native_a.bezier_interpolate(native_pre_a, native_post_b, native_b, 0.35)
+	var native_bezier_derivative := native_a.bezier_derivative(native_pre_a, native_post_b, native_b, 0.35)
 	return _report(
-		"VectorN cubic interpolation methods match native Vector4",
+		"VectorN cubic and Bezier interpolation methods match native Vector4/Vector3",
 		_components_match_approx(cubic, _v4(native_cubic))
 		and _components_match_approx(cubic_time, _v4(native_cubic_time))
+		and _components_match_approx(bezier, _v4(native_bezier))
+		and _components_match_approx(bezier_derivative, _v4(native_bezier_derivative))
 		and is_instance_of(cubic, VectorNScript)
 		and is_instance_of(cubic_time, VectorNScript)
+		and is_instance_of(bezier, VectorNScript)
+		and is_instance_of(bezier_derivative, VectorNScript)
 	)
 
 
@@ -92,7 +100,7 @@ func _test_dimension_independent_geometry_matches_vector3() -> bool:
 	var limit_result: Variant = _call(a, "limit_length", [2.5])
 	var move_result: Variant = _call(a, "move_toward", [target, 1.25])
 	var project_result: Variant = _call(a, "project", [target])
-	var reflect_result: Variant = _call(a, "reflect", [native_normal])
+	var reflect_result: Variant = _call(a, "reflect", [normal])
 	var slide_result: Variant = _call(a, "slide", [normal])
 	var bounce_result: Variant = _call(a, "bounce", [normal])
 	var slerp_result: Variant = _call(a, "slerp", [target, 0.35])
