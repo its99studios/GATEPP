@@ -170,7 +170,7 @@ func _test_vector_native_api_completion() -> bool:
 	for item in integer_items:
 		integer_labels.append(String(item.get("label", "")))
 	var required_float := [
-		"abs", "ceil", "clamp", "clampf", "cubic_interpolate",
+		"abs", "bezier_derivative", "bezier_interpolate", "ceil", "clamp", "clampf", "cubic_interpolate",
 		"cubic_interpolate_in_time", "direction_to", "distance_squared_to",
 		"distance_to", "dot", "floor", "inverse", "is_equal_approx",
 		"is_finite", "is_normalized", "is_zero_approx", "length",
