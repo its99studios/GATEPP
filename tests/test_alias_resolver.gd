@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_alias_chaining())
 	failures += int(not _test_forward_alias_is_not_resolved())
 	failures += int(not _test_rejects_string_expressions())
+	failures += int(not _test_rejects_trailing_content())
 	failures += int(not _test_multiline_strings_are_preserved())
 	failures += int(not _test_circular_aliases())
 	failures += int(not _test_rejects_expressions())
@@ -65,6 +66,11 @@ func _test_forward_alias_is_not_resolved() -> bool:
 func _test_rejects_string_expressions() -> bool:
 	var result := Resolver.resolve("\"first\" + \"second\" aka Combined")
 	return _report("rejects string concatenation as an alias target", not bool(result.get("success", false)))
+
+
+func _test_rejects_trailing_content() -> bool:
+	var result := Resolver.resolve("uid://675747 aka CurrencyUID unexpected")
+	return _report("rejects unexpected content after a direct alias", not bool(result.get("success", false)))
 
 
 func _test_multiline_strings_are_preserved() -> bool:
