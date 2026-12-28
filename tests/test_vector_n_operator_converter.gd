@@ -17,6 +17,7 @@ func run() -> int:
 	failures += int(not _test_ignores_non_vector_expressions())
 	failures += int(not _test_static_dimension_validation())
 	failures += int(not _test_dimension_validation_through_aliases())
+	failures += int(not _test_mixed_vector_type_validation())
 	if failures == 0:
 		print("GATE++ VectorN operator conversion: all tests passed.")
 		return 0
@@ -72,6 +73,20 @@ func _test_dimension_validation_through_aliases() -> bool:
 		"propagates known dimensions through vector aliases",
 		not bool(result.get("success", true))
 		and int(result.get("line", 0)) == 4
+	)
+
+
+func _test_mixed_vector_type_validation() -> bool:
+	var source := (
+		"var floating: VectorN = VectorN.new(2, [1.0, 2.0])\n"
+		+ "var integer: VectorNi = VectorNi.new(2, [1, 2])\n"
+		+ "var result = floating + integer"
+	)
+	var result := Converter.validate(source)
+	return _report(
+		"rejects mixed VectorN and VectorNi operators at compile time",
+		not bool(result.get("success", true))
+		and int(result.get("line", 0)) == 3
 	)
 
 
