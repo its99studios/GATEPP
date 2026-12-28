@@ -352,6 +352,10 @@ func round() -> GATEPPVectorBase:
 
 
 func sign() -> GATEPPVectorBase:
+	if _is_integer_vector():
+		return _map_components(func(value: Variant) -> Variant:
+			return Vector4i(int(value), 0, 0, 0).sign().x
+		)
 	return _map_components(func(value: Variant) -> Variant: return sign(value))
 
 
@@ -397,11 +401,13 @@ func snapped(step: GATEPPVectorBase) -> GATEPPVectorBase:
 	var values: Array = []
 	values.resize(_dimension)
 	for index in range(_dimension):
-		var amount: float = float(step._components[index])
-		if is_zero_approx(amount):
-			values[index] = _components[index]
+		if _is_integer_vector():
+			values[index] = Vector4i(
+				int(_components[index]), 0, 0, 0
+			).snapped(Vector4i(int(step._components[index]), 1, 1, 1)).x
 		else:
-			values[index] = _snap_component(_components[index], amount)
+			var amount: float = float(step._components[index])
+			values[index] = _components[index] if is_zero_approx(amount) else _snap_component(_components[index], amount)
 	return _create_vector(values)
 
 
@@ -459,8 +465,7 @@ func is_zero_approx() -> bool:
 
 func is_zero() -> bool:
 	for value in _components:
-		var component := float(value)
-		if component < 0.0 or component > 0.0:
+		if value != 0:
 			return false
 	return true
 
