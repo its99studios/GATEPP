@@ -37,7 +37,7 @@ func _test_float_arithmetic_matches_native_vectors() -> bool:
 	var divided: Variant = a.divide(2.0)
 	var negated: Variant = a.multiply(-1.0)
 	return _report(
-		"VectorN arithmetic operators match Vector2",
+		"VectorN arithmetic methods match Vector2 results",
 		_components_match(sum, [native_a.x + native_b.x, native_a.y + native_b.y])
 		and _components_match(difference, [native_a.x - native_b.x, native_a.y - native_b.y])
 		and _components_match(product, [native_a.x * native_b.x, native_a.y * native_b.y])
@@ -53,9 +53,9 @@ func _test_integer_arithmetic_matches_native_vectors() -> bool:
 	var b := VectorNiScript.new(2, [2, 3])
 	var native_a := Vector2i(9, -8)
 	var native_b := Vector2i(2, 3)
-	var sum: Variant = a + b
-	var difference: Variant = a - b
-	var product: Variant = a * b
+	var sum: Variant = a.add(b)
+	var difference: Variant = a.subtract(b)
+	var product: Variant = a.multiply(b)
 	var quotient: Variant = a.divide(2)
 	var scaled: Variant = a.multiply(3)
 	var float_scaled: Variant = a.multiply(0.5)
@@ -64,7 +64,7 @@ func _test_integer_arithmetic_matches_native_vectors() -> bool:
 	var native_float_scaled := Vector2(native_a) * 0.5
 	var native_float_divided := Vector2(native_a) / 2.5
 	return _report(
-		"VectorNi arithmetic operators match Vector2i",
+		"VectorNi arithmetic methods match Vector2i results",
 		_components_match(sum, [native_a.x + native_b.x, native_a.y + native_b.y])
 		and _components_match(difference, [native_a.x - native_b.x, native_a.y - native_b.y])
 		and _components_match(product, [native_a.x * native_b.x, native_a.y * native_b.y])
