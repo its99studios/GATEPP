@@ -37,8 +37,8 @@ func _test_comparisons() -> bool:
 
 
 func _test_compound_assignments() -> bool:
-	var source := "var a: VectorNi\nvar b: VectorNi\na += b\na -= b\na *= b\na /= b\na %= b"
-	var expected := "var a: VectorNi\nvar b: VectorNi\na = a.add(b)\na = a.subtract(b)\na = a.multiply(b)\na = a.divide(b)\na = a.remainder(b)"
+	var source := "var a: VectorNi\nvar b: VectorNi\na += b\na -= b\na *= b\na /= b\na %= b\nvar scalar_remainder = a % 3\nvar vector_remainder = a % b"
+	var expected := "var a: VectorNi\nvar b: VectorNi\na = a.add(b)\na = a.subtract(b)\na = a.multiply(b)\na = a.divide(b)\na = a.remainder(b)\nvar scalar_remainder = a.remainder(3)\nvar vector_remainder = a.remainder(b)"
 	return _report("converts compound vector assignments", Converter.convert(source) == expected)
 
 
