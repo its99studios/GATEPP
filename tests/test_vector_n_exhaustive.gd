@@ -17,6 +17,7 @@ func run() -> int:
 	failures += int(not _test_integer_methods_match_vector4i())
 	failures += int(not _test_integer_32bit_compatibility())
 	failures += int(not _test_arithmetic_result_types())
+	failures += int(not _test_native_return_type_contracts())
 	failures += int(not _test_dimensions_and_copy_semantics())
 	failures += int(not _test_numeric_edge_cases())
 	failures += int(not _test_exact_zero_predicate())
@@ -310,6 +311,45 @@ func _test_arithmetic_result_types() -> bool:
 		and float_division.get_components() == [0.75, 1.25, 1.75]
 		and converted_float.get_components() == [5.0, 7.0, 9.0]
 		and converted_integer.get_components() == [2, 3, 4]
+	)
+
+
+func _test_native_return_type_contracts() -> bool:
+	var a := VectorNScript.new(3, [3.0, 4.0, 5.0])
+	var b := VectorNScript.new(3, [1.0, 2.0, 3.0])
+	var normal := VectorNScript.new(3, [0.0, 1.0, 0.0])
+	var step := VectorNScript.new(3, [2.0, 2.0, 2.0])
+	var float_calls := [
+		["abs", []], ["ceil", []], ["floor", []], ["round", []], ["sign", []],
+		["clamp", [normal, b]], ["clampf", [-1.0, 1.0]],
+		["min", [b]], ["max", [b]], ["minf", [0.0]], ["maxf", [0.0]],
+		["snapped", [step]], ["snappedf", [2.0]],
+		["posmod", [4.0]], ["posmodv", [step]], ["inverse", []],
+		["lerp", [b, 0.5]], ["normalized", []], ["direction_to", [b]],
+		["limit_length", [2.0]], ["move_toward", [b, 1.0]],
+		["project", [b]], ["reflect", [normal]], ["slide", [normal]],
+		["bounce", [normal]], ["slerp", [b, 0.5]],
+		["cross", [b]], ["orthogonal", []], ["rotated", [normal, 0.5]]
+	]
+	for entry in float_calls:
+		var result: Variant = _call(a, String(entry[0]), entry[1])
+		if not is_instance_of(result, VectorNScript):
+			return _report("VectorN vector-returning APIs return VectorN", false)
+	var integer := VectorNiScript.new(3, [3, -4, 5])
+	var integer_calls := [
+		["abs", []], ["clamp", [VectorNiScript.new(3, [-1, -1, -1]), VectorNiScript.new(3, [1, 1, 1])]],
+		["clampi", [-1, 1]], ["max", [VectorNiScript.new(3, [1, 2, 3])]],
+		["maxi", [2]], ["min", [VectorNiScript.new(3, [1, 2, 3])]],
+		["mini", [2]], ["sign", []],
+		["snapped", [VectorNiScript.new(3, [2, 2, 2])]], ["snappedi", [2]]
+	]
+	for entry in integer_calls:
+		var result: Variant = _call(integer, String(entry[0]), entry[1])
+		if not is_instance_of(result, VectorNiScript):
+			return _report("VectorNi vector-returning APIs return VectorNi", false)
+	return _report(
+		"VectorN and VectorNi vector-returning APIs preserve their native vector types",
+		true
 	)
 
 
