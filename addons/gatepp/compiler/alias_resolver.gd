@@ -139,8 +139,8 @@ static func _parse_alias_line(line: String) -> Dictionary:
 	var quote := ""
 	var escaped := false
 	var aka_index := -1
-	for index in range(line.length()):
-		var character: String = line[index]
+	for character_index in range(line.length()):
+		var character: String = line[character_index]
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
@@ -154,12 +154,12 @@ static func _parse_alias_line(line: String) -> Dictionary:
 		if character == "\"" or character == "'":
 			quote = character
 			continue
-		if line.substr(index, 3) == "aka":
-			var before_ok := index > 0 and line[index - 1] in [" ", "\t"]
-			var after_index := index + 3
+		if line.substr(character_index, 3) == "aka":
+			var before_ok := character_index > 0 and line[character_index - 1] in [" ", "\t"]
+			var after_index := character_index + 3
 			var after_ok := after_index >= line.length() or line[after_index] in [" ", "\t", ":", "("]
 			if before_ok and after_ok:
-				aka_index = index
+				aka_index = character_index
 				break
 	if aka_index < 0:
 		return {}
@@ -170,9 +170,9 @@ static func _parse_alias_line(line: String) -> Dictionary:
 	if alias_match == null:
 		return {}
 	var indentation := ""
-	for index in range(line.length()):
-		if line[index] in [" ", "\t"]:
-			indentation += line[index]
+	for indent_index in range(line.length()):
+		if line[indent_index] in [" ", "\t"]:
+			indentation += line[indent_index]
 		else:
 			break
 	var left := line.substr(indentation.length(), aka_index - indentation.length()).strip_edges()
