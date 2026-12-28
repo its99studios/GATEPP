@@ -276,7 +276,7 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 						var group := Builder._get_multi_group(candidate, "res://", overlays, source_index)
 						for member in group.get("files", [candidate]):
 							if not result.has(String(member)):
-							result.append(String(member))
+								result.append(String(member))
 					break
 		if not result.has(declaration_path):
 			result.append(declaration_path)
