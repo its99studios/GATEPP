@@ -66,7 +66,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 			warnings.append("GATE++: Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))])
 
 	var stripped := "\n".join(output_lines)
-	var replaced := _replace_alias_references(stripped, resolved)
+	var replaced := _replace_alias_references(stripped, resolved, alias_sources)
 	return {
 		"success": true,
 		"output": replaced,
@@ -117,18 +117,20 @@ static func _declaration_name(left: String) -> String:
 	return ""
 
 
-static func _replace_alias_references(source: String, aliases: Dictionary) -> String:
+static func _replace_alias_references(source: String, aliases: Dictionary, alias_sources: Dictionary) -> String:
 	var output := ""
 	var cursor := 0
 	var quote := ""
 	var escaped := false
 	var in_comment := false
+	var line_number := 1
 	while cursor < source.length():
 		var character := source[cursor]
 		if in_comment:
 			output += character
 			if character == "\n":
 				in_comment = false
+				line_number += 1
 			cursor += 1
 			continue
 		if not quote.is_empty():
@@ -156,10 +158,13 @@ static func _replace_alias_references(source: String, aliases: Dictionary) -> St
 			while end < source.length() and source[end] in IDENTIFIER_PART:
 				end += 1
 			var identifier := source.substr(cursor, end - cursor)
-			output += String(aliases.get(identifier, identifier))
+			var alias_line := int(alias_sources.get(identifier, {}).get("line", 0))
+			output += String(aliases.get(identifier, identifier)) if alias_line > 0 and alias_line < line_number else identifier
 			cursor = end
 			continue
 		output += character
+		if character == "\n":
+			line_number += 1
 		cursor += 1
 	return output
 
