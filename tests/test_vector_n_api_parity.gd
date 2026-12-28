@@ -135,11 +135,21 @@ func _test_integer_clamping_and_component_extrema() -> bool:
 func _test_integer_sign_and_snapping() -> bool:
 	var vector := VectorNiScript.new(4, [5, -7, 8, -10])
 	var step := VectorNiScript.new(4, [2, 3, 4, 5])
+	var sign_result: Variant = _call(vector, "sign")
+	var snapped_result: Variant = _call(vector, "snapped", [step])
+	var snappedi_result: Variant = _call(vector, "snappedi", [2])
+	var sign_passed := _components_match(sign_result, [1, -1, 1, -1])
+	var snapped_passed := _components_match(snapped_result, [6, -6, 8, -10])
+	var snappedi_passed := _components_match(snappedi_result, [6, -8, 8, -10])
+	if not sign_passed:
+		push_error("VectorNi sign mismatch: %s" % [sign_result.get_components() if sign_result != null else null])
+	if not snapped_passed:
+		push_error("VectorNi snapped mismatch: %s" % [snapped_result.get_components() if snapped_result != null else null])
+	if not snappedi_passed:
+		push_error("VectorNi snappedi mismatch: %s" % [snappedi_result.get_components() if snappedi_result != null else null])
 	return _report(
 		"VectorNi sign, snapped, and snappedi match Vector4i",
-		_components_match(_call(vector, "sign"), [1, -1, 1, -1])
-		and _components_match(_call(vector, "snapped", [step]), [6, -6, 8, -10])
-		and _components_match(_call(vector, "snappedi", [2]), [6, -8, 8, -10])
+		sign_passed and snapped_passed and snappedi_passed
 	)
 
 
