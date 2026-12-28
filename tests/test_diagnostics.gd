@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_ignore_warning_diagnostics())
+	failures += int(not _test_invalid_ignore_annotation())
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
 	failures += int(not _test_inferred_variable_explicit_diagnostic())
@@ -50,6 +51,15 @@ func _test_ignore_warning_diagnostics() -> bool:
 		"@ignore(warn) suppresses warning diagnostics without changing errors",
 		not visible.is_empty()
 		and ignored.is_empty()
+	)
+
+
+func _test_invalid_ignore_annotation() -> bool:
+	var result := Diagnostics.of_text("@ignore()\nfunc run():\n\\tpass", "res://invalid_ignore.gatepp")
+	return _report(
+		"rejects empty @ignore option lists",
+		result.size() == 1
+		and String(result[0].get("code", "")) == "GATEPP_IGNORE"
 	)
 
 
