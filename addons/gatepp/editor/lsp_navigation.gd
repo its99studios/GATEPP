@@ -150,6 +150,7 @@ static func _alias_context(source_path: String, source_text: String,
 		var origin: Dictionary = origins[line - 1] if line > 0 and line <= origins.size() and origins[line - 1] is Dictionary else {}
 		return {
 			"declaration_path": String(origin.get("source", source_path)),
+			"name": alias_name,
 			"declaration_line": int(origin.get("line", line)),
 			"is_header": String(origin.get("source", "")).ends_with(".door"),
 			"resolved_target": String(declaration.get("resolved_target", ""))
@@ -165,8 +166,20 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 		for candidate in Builder.find_gatepp_files("res://"):
 			var text := String(overlays[candidate]) if overlays.has(candidate) else FileAccess.get_file_as_string(candidate)
 			var expanded := DoorHeaders.expand(text, candidate, overlays)
-			if bool(expanded.get("success", false)) and expanded.get("dependencies", []).has(declaration_path):
-				result.append(candidate)
+			if not bool(expanded.get("success", false)) or not expanded.get("dependencies", []).has(declaration_path):
+				continue
+			var candidate_origins: Array = expanded.get("line_origins", [])
+			var candidate_aliases := Aliases.resolve(String(expanded.get("output", "")), candidate_origins)
+			if not bool(candidate_aliases.get("success", false)):
+				continue
+			for candidate_alias in candidate_aliases.get("alias_declarations", []):
+				if String(candidate_alias.get("name", "")) != String(alias_context.get("name", "")):
+					continue
+				var alias_line := int(candidate_alias.get("line", 1))
+				var alias_origin: Dictionary = candidate_origins[alias_line - 1] if alias_line > 0 and alias_line <= candidate_origins.size() and candidate_origins[alias_line - 1] is Dictionary else {}
+				if String(alias_origin.get("source", "")) == declaration_path:
+					result.append(candidate)
+					break
 		if not result.has(declaration_path):
 			result.append(declaration_path)
 	else:
