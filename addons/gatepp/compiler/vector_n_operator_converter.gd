@@ -86,7 +86,7 @@ static func _convert_line(line: String, vector_names: Dictionary) -> String:
 			"text": prefix + vector_name + ".negated()"
 		})
 	var pattern := RegEx.new()
-	pattern.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(\\+=|-=|\\*=|/=|%=|===|!==|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)[ \\t]*([A-Za-z_][A-Za-z0-9_]*|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))")
+	pattern.compile("(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))[ \\t]*(\\+=|-=|\\*=|/=|%=|===|!==|==|!=|<=|>=|<|>|\\+|-|\\*|/|%)[ \\t]*([A-Za-z_][A-Za-z0-9_]*|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))")
 	for matched in pattern.search_all(masked):
 		var left := matched.get_string(1)
 		var operator := matched.get_string(2)
