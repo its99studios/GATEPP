@@ -112,11 +112,27 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 	if alias_context.is_empty():
 		return null
 	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
-	for target_path in target_paths:
-		var target_source := String(overlays[target_path]) if overlays.has(target_path) else (
-			FileAccess.get_file_as_string(target_path) if FileAccess.file_exists(target_path) else ""
+	var validation_paths: Array[String] = []
+	if bool(alias_context.get("is_header", false)):
+		for target_path in target_paths:
+			if String(target_path).ends_with(".gatepp") and not validation_paths.has(String(target_path)):
+				validation_paths.append(String(target_path))
+	else:
+		validation_paths.append(source_path)
+	for validation_path in validation_paths:
+		var active_overlays := overlays.duplicate()
+		if overlays.has(validation_path):
+			active_overlays[validation_path] = String(overlays[validation_path])
+		var source_index := _project_source_index(active_overlays)
+		var build_source := Builder._get_build_source(validation_path, "res://", active_overlays, source_index)
+		if not bool(build_source.get("success", false)):
+			return null
+		var expanded := DoorHeaders.expand(
+			String(build_source.get("source", "")),
+			String(build_source.get("primary", validation_path)),
+			active_overlays,
+			Array(build_source.get("line_origins", []))
 		)
-		var expanded := DoorHeaders.expand(target_source, target_path, overlays)
 		if not bool(expanded.get("success", false)):
 			return null
 		var expanded_source := String(expanded.get("output", ""))
