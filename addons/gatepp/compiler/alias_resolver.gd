@@ -19,6 +19,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
+		if multiline_delimiter.is_empty() and line.strip_edges().begins_with("#"):
+			continue
 		if not multiline_delimiter.is_empty():
 			if line.contains(multiline_delimiter):
 				multiline_delimiter = ""
