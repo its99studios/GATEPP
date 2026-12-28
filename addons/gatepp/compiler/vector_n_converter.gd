@@ -150,8 +150,13 @@ static func _find_matching_parenthesis(source: String, opening: int) -> int:
 	var depth := 0
 	var quote := ""
 	var escaped := false
+	var in_comment := false
 	for index in range(opening, source.length()):
 		var character := source[index]
+		if in_comment:
+			if character == "\n":
+				in_comment = false
+			continue
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
@@ -160,7 +165,9 @@ static func _find_matching_parenthesis(source: String, opening: int) -> int:
 			elif character == quote:
 				quote = ""
 			continue
-		if character in ["\"", "'"]:
+		if character == "#":
+			in_comment = true
+		elif character in ["\"", "'"]:
 			quote = character
 		elif character == "(":
 			depth += 1
