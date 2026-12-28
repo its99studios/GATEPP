@@ -560,14 +560,14 @@ func cross(other: GATEPPVectorBase) -> Variant:
 
 func rotated(axis_or_angle: Variant, angle_value: float = 0.0) -> GATEPPVectorBase:
 	if _dimension == 2 and axis_or_angle is float or _dimension == 2 and axis_or_angle is int:
-		var result := Vector2(float(_components[0]), float(_components[1])).rotated(float(axis_or_angle))
-		return _create_vector([result.x, result.y])
+		var result_2d := Vector2(float(_components[0]), float(_components[1])).rotated(float(axis_or_angle))
+		return _create_vector([result_2d.x, result_2d.y])
 	if _dimension == 3 and axis_or_angle is GATEPPVectorBase and axis_or_angle._dimension == 3:
-		var result := Vector3(_components[0], _components[1], _components[2]).rotated(
+		var result_3d := Vector3(_components[0], _components[1], _components[2]).rotated(
 			Vector3(axis_or_angle._components[0], axis_or_angle._components[1], axis_or_angle._components[2]),
 			angle_value
 		)
-		return _create_vector([result.x, result.y, result.z])
+		return _create_vector([result_3d.x, result_3d.y, result_3d.z])
 	push_error("GATE++: rotated() requires a 2D angle or a 3D axis and angle.")
 	return _create_vector(_components.duplicate())
 
@@ -625,15 +625,15 @@ func reflect(normal_or_line: GATEPPVectorBase) -> GATEPPVectorBase:
 	if not _validate_other(normal_or_line):
 		return _create_vector(_components.duplicate())
 	if _dimension == 2:
-		var result := Vector2(_components[0], _components[1]).reflect(
+		var result_2d := Vector2(_components[0], _components[1]).reflect(
 			Vector2(normal_or_line._components[0], normal_or_line._components[1])
 		)
-		return _create_vector([result.x, result.y])
+		return _create_vector([result_2d.x, result_2d.y])
 	if _dimension == 3:
-		var result := Vector3(_components[0], _components[1], _components[2]).reflect(
+		var result_3d := Vector3(_components[0], _components[1], _components[2]).reflect(
 			Vector3(normal_or_line._components[0], normal_or_line._components[1], normal_or_line._components[2])
 		)
-		return _create_vector([result.x, result.y, result.z])
+		return _create_vector([result_3d.x, result_3d.y, result_3d.z])
 	push_error("GATE++: reflect() supports 2D and 3D vectors.")
 	return _create_vector(_components.duplicate())
 
@@ -652,18 +652,18 @@ func slerp(to: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
 	if not _validate_other(to):
 		return _create_vector(_components.duplicate())
 	if _dimension == 2:
-		var result := Vector2(_components[0], _components[1]).slerp(Vector2(to._components[0], to._components[1]), weight)
-		return _create_vector([result.x, result.y])
+		var result_2d := Vector2(_components[0], _components[1]).slerp(Vector2(to._components[0], to._components[1]), weight)
+		return _create_vector([result_2d.x, result_2d.y])
 	if _dimension == 3:
-		var result := Vector3(_components[0], _components[1], _components[2]).slerp(
+		var result_3d := Vector3(_components[0], _components[1], _components[2]).slerp(
 			Vector3(to._components[0], to._components[1], to._components[2]), weight
 		)
-		return _create_vector([result.x, result.y, result.z])
+		return _create_vector([result_3d.x, result_3d.y, result_3d.z])
 	if _dimension == 4:
-		var result := Vector4(_components[0], _components[1], _components[2], _components[3]).slerp(
+		var result_4d := Vector4(_components[0], _components[1], _components[2], _components[3]).slerp(
 			Vector4(to._components[0], to._components[1], to._components[2], to._components[3]), weight
 		)
-		return _create_vector([result.x, result.y, result.z, result.w])
+		return _create_vector([result_4d.x, result_4d.y, result_4d.z, result_4d.w])
 	return lerp(to, weight)
 
 
