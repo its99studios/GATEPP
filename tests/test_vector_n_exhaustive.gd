@@ -1,0 +1,296 @@
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
+
+const VectorNScript := preload("res://addons/gatepp/runtime/vector_n.gd")
+const VectorNiScript := preload("res://addons/gatepp/runtime/vector_ni.gd")
+
+
+func run() -> int:
+	var failures := 0
+	failures += int(not _test_complete_native_api_surfaces())
+	failures += int(not _test_cubic_interpolation_matches_vector4())
+	failures += int(not _test_dimension_independent_geometry_matches_vector3())
+	failures += int(not _test_integer_methods_match_vector4i())
+	failures += int(not _test_arithmetic_result_types())
+	failures += int(not _test_dimensions_and_copy_semantics())
+	failures += int(not _test_numeric_edge_cases())
+	failures += int(not _test_axis_indices_match_native_vectors())
+	if failures == 0:
+		print("GATE++ VectorN/VectorNi exhaustive runtime audit: all tests passed.")
+		return 0
+	push_error("GATE++ VectorN/VectorNi exhaustive runtime audit: %d test(s) failed." % failures)
+	return 1
+
+
+func _test_complete_native_api_surfaces() -> bool:
+	var floating := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
+	var integer := VectorNiScript.new(4, [1, 2, 3, 4])
+	var float_methods := [
+		"abs", "ceil", "clamp", "clampf",
+		"cubic_interpolate", "cubic_interpolate_in_time",
+		"direction_to", "distance_squared_to", "distance_to", "dot",
+		"floor", "inverse", "is_equal_approx", "is_finite",
+		"is_normalized", "is_zero_approx", "length", "length_squared",
+		"lerp", "limit_length", "max", "max_axis_index", "maxf",
+		"min", "min_axis_index", "minf", "move_toward", "normalized",
+		"posmod", "posmodv", "project", "reflect", "round", "sign",
+		"slerp", "slide", "snapped", "snappedf", "bounce", "angle_to"
+	]
+	var integer_methods := [
+		"abs", "clamp", "clampi", "distance_squared_to", "distance_to",
+		"length", "length_squared", "max", "max_axis_index", "maxi",
+		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
+	]
+	return _report(
+		"VectorN exposes the complete dimension-independent float vector API",
+		_has_methods(floating, float_methods)
+	) and _report(
+		"VectorNi exposes the complete native integer vector API",
+		_has_methods(integer, integer_methods)
+	)
+
+
+func _test_cubic_interpolation_matches_vector4() -> bool:
+	var a := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
+	var b := VectorNScript.new(4, [5.0, 6.0, 7.0, 8.0])
+	var pre_a := VectorNScript.new(4, [-2.0, -1.0, 0.0, 1.0])
+	var post_b := VectorNScript.new(4, [9.0, 10.0, 11.0, 12.0])
+	var native_a := Vector4(1.0, 2.0, 3.0, 4.0)
+	var native_b := Vector4(5.0, 6.0, 7.0, 8.0)
+	var native_pre_a := Vector4(-2.0, -1.0, 0.0, 1.0)
+	var native_post_b := Vector4(9.0, 10.0, 11.0, 12.0)
+	var cubic: Variant = _call(a, "cubic_interpolate", [b, pre_a, post_b, 0.35])
+	var native_cubic := native_a.cubic_interpolate(native_b, native_pre_a, native_post_b, 0.35)
+	var cubic_time: Variant = _call(
+		a,
+		"cubic_interpolate_in_time",
+		[b, pre_a, post_b, 0.35, 2.0, -1.0, 4.0]
+	)
+	var native_cubic_time := native_a.cubic_interpolate_in_time(
+		native_b, native_pre_a, native_post_b, 0.35, 2.0, -1.0, 4.0
+	)
+	return _report(
+		"VectorN cubic interpolation methods match native Vector4",
+		_components_match_approx(cubic, _v4(native_cubic))
+		and _components_match_approx(cubic_time, _v4(native_cubic_time))
+		and is_instance_of(cubic, VectorNScript)
+		and is_instance_of(cubic_time, VectorNScript)
+	)
+
+
+func _test_dimension_independent_geometry_matches_vector3() -> bool:
+	var a := VectorNScript.new(3, [3.0, 4.0, 1.0])
+	var target := VectorNScript.new(3, [-2.0, 5.0, 4.0])
+	var normal := VectorNScript.new(3, [0.0, 1.0, 0.0])
+	var native_a := Vector3(3.0, 4.0, 1.0)
+	var native_target := Vector3(-2.0, 5.0, 4.0)
+	var native_normal := Vector3(0.0, 1.0, 0.0)
+	var limit_result: Variant = _call(a, "limit_length", [2.5])
+	var move_result: Variant = _call(a, "move_toward", [target, 1.25])
+	var project_result: Variant = _call(a, "project", [target])
+	var reflect_result: Variant = _call(a, "reflect", [native_normal])
+	var slide_result: Variant = _call(a, "slide", [normal])
+	var bounce_result: Variant = _call(a, "bounce", [normal])
+	var slerp_result: Variant = _call(a, "slerp", [target, 0.35])
+	var angle_result: Variant = _call(a, "angle_to", [target])
+	var native_limit := native_a.limit_length(2.5)
+	var native_move := native_a.move_toward(native_target, 1.25)
+	var native_project := native_a.project(native_target)
+	var native_reflect := native_a.reflect(native_normal)
+	var native_slide := native_a.slide(native_normal)
+	var native_bounce := native_a.bounce(native_normal)
+	var native_slerp := native_a.slerp(native_target, 0.35)
+	return _report(
+		"VectorN geometry methods match native Vector3",
+		_components_match_approx(limit_result, _v3(native_limit))
+		and _components_match_approx(move_result, _v3(native_move))
+		and _components_match_approx(project_result, _v3(native_project))
+		and _components_match_approx(reflect_result, _v3(native_reflect))
+		and _components_match_approx(slide_result, _v3(native_slide))
+		and _components_match_approx(bounce_result, _v3(native_bounce))
+		and _components_match_approx(slerp_result, _v3(native_slerp))
+		and is_equal_approx(float(angle_result), native_a.angle_to(native_target))
+	)
+
+
+func _test_integer_methods_match_vector4i() -> bool:
+	var vector := VectorNiScript.new(4, [5, -7, 2, -4])
+	var other := VectorNiScript.new(4, [3, -2, 4, 0])
+	var minimum := VectorNiScript.new(4, [-3, -3, 0, -3])
+	var maximum := VectorNiScript.new(4, [3, 3, 3, 3])
+	var step := VectorNiScript.new(4, [2, 3, 4, 5])
+	var native := Vector4i(5, -7, 2, -4)
+	var native_other := Vector4i(3, -2, 4, 0)
+	var native_minimum := Vector4i(-3, -3, 0, -3)
+	var native_maximum := Vector4i(3, 3, 3, 3)
+	var native_step := Vector4i(2, 3, 4, 5)
+	var checks := [
+		_components_match(_call(vector, "abs"), _v4i(native.abs())),
+		_components_match(_call(vector, "clamp", [minimum, maximum]), _v4i(native.clamp(native_minimum, native_maximum))),
+		_components_match(_call(vector, "clampi", [-2, 2]), _v4i(native.clampi(-2, 2))),
+		int(_call(vector, "distance_squared_to", [other])) == native.distance_squared_to(native_other),
+		is_equal_approx(float(_call(vector, "distance_to", [other])), native.distance_to(native_other)),
+		is_equal_approx(float(_call(vector, "length")), native.length()),
+		int(_call(vector, "length_squared")) == native.length_squared(),
+		_components_match(_call(vector, "max", [other]), _v4i(native.max(native_other))),
+		int(_call(vector, "maxi", [2])) == 2,
+		_components_match(_call(vector, "min", [other]), _v4i(native.min(native_other))),
+		int(_call(vector, "mini", [2])) == 2,
+		_components_match(_call(vector, "sign"), _v4i(native.sign())),
+		_components_match(_call(vector, "snapped", [step]), _v4i(native.snapped(native_step))),
+		_components_match(_call(vector, "snappedi", [2]), _v4i(native.snappedi(2))),
+		int(_call(vector, "max_axis_index")) == native.max_axis_index(),
+		int(_call(vector, "min_axis_index")) == native.min_axis_index()
+	]
+	for passed in checks:
+		if not bool(passed):
+			return _report("VectorNi methods match native Vector4i", false)
+	return _report("VectorNi methods match native Vector4i", true)
+
+
+func _test_arithmetic_result_types() -> bool:
+	var floating := VectorNScript.new(3, [1.5, 2.5, 3.5])
+	var integer := VectorNiScript.new(3, [5, 7, 9])
+	var float_vector := VectorNScript.new(3, [2.0, 3.0, 4.0])
+	var integer_vector := VectorNiScript.new(3, [2, 3, 4])
+	var mixed_sum: Variant = integer.add(float_vector)
+	var integer_sum: Variant = integer.add(integer_vector)
+	var float_product: Variant = integer.multiply(0.5)
+	var integer_product: Variant = integer.multiply(2)
+	var float_quotient: Variant = integer.divide(2.5)
+	var integer_quotient: Variant = integer.divide(2)
+	var float_division: Variant = floating.divide(2)
+	return _report(
+		"VectorN and VectorNi arithmetic preserves native result-type promotion",
+		is_instance_of(mixed_sum, VectorNScript)
+		and is_instance_of(integer_sum, VectorNiScript)
+		and is_instance_of(float_product, VectorNScript)
+		and is_instance_of(integer_product, VectorNiScript)
+		and is_instance_of(float_quotient, VectorNScript)
+		and is_instance_of(integer_quotient, VectorNiScript)
+		and is_instance_of(float_division, VectorNScript)
+		and mixed_sum.get_components() == [7.0, 10.0, 13.0]
+		and integer_sum.get_components() == [7, 10, 13]
+		and float_product.get_components() == [2.5, 3.5, 4.5]
+		and integer_product.get_components() == [10, 14, 18]
+		and float_quotient.get_components() == [2.0, 2.8, 3.6]
+		and integer_quotient.get_components() == [2, 3, 4]
+		and float_division.get_components() == [0.75, 1.25, 1.75]
+	)
+
+
+func _test_dimensions_and_copy_semantics() -> bool:
+	var dimensions := [1, 2, 3, 4, 5, int(ProjectSettings.get_setting("gatepp/vectors/max_dimensions", 128))]
+	for dimension in dimensions:
+		var values: Array = []
+		for index in range(dimension):
+			values.append(float(index + 1))
+		var vector := VectorNScript.new(dimension, values)
+		if vector.dimension != dimension or vector.get_components().size() != dimension:
+			return _report("supports dimensions from one through the configured maximum", false)
+	var original := VectorNScript.new(3, [1.0, 2.0, 3.0])
+	var snapshot := original.get_components()
+	snapshot[0] = 99.0
+	var duplicate: Variant = original.duplicate_vector()
+	duplicate.set_component(1, 88.0)
+	return _report(
+		"keeps dimensions and component copies independent",
+		original.dimension == 3
+		and original.get_component(0) == 1.0
+		and original.get_component(1) == 2.0
+		and duplicate.get_component(1) == 88.0
+		and duplicate != original
+	)
+
+
+func _test_numeric_edge_cases() -> bool:
+	var finite := VectorNScript.new(4, [1.0, -2.0, 3.0, -4.0])
+	var with_nan := VectorNScript.new(3, [1.0, NAN, 3.0])
+	var with_infinity := VectorNScript.new(3, [1.0, INF, 3.0])
+	var zero := VectorNScript.new(4, [0.0, 0.0, 0.0, 0.0])
+	var unit := VectorNScript.new(3, [1.0, 0.0, 0.0])
+	var integer := VectorNiScript.new(3, [-3, 4, -5])
+	var converted: Variant = VectorNScript.new(3, [1.9, -2.9, 3.1]).to_vector_ni()
+	return _report(
+		"handles finite, NaN, infinity, zero, normalized, and truncation cases",
+		bool(_call(finite, "is_finite"))
+		and not bool(_call(with_nan, "is_finite"))
+		and not bool(_call(with_infinity, "is_finite"))
+		and bool(_call(zero, "is_zero_approx"))
+		and not bool(_call(finite, "is_zero_approx"))
+		and bool(_call(unit, "is_normalized"))
+		and not bool(_call(zero, "is_normalized"))
+		and integer.get_components() == [-3, 4, -5]
+		and converted.get_components() == [1, -2, 3]
+	)
+
+
+func _test_axis_indices_match_native_vectors() -> bool:
+	var samples := [
+		[VectorNScript.new(4, [9.0, 1.0, 3.0, 2.0]), Vector4(9.0, 1.0, 3.0, 2.0)],
+		[VectorNScript.new(4, [1.0, 9.0, 3.0, 2.0]), Vector4(1.0, 9.0, 3.0, 2.0)],
+		[VectorNScript.new(4, [1.0, 2.0, 9.0, 3.0]), Vector4(1.0, 2.0, 9.0, 3.0)],
+		[VectorNScript.new(4, [1.0, 2.0, 3.0, 9.0]), Vector4(1.0, 2.0, 3.0, 9.0)],
+		[VectorNScript.new(4, [7.0, 7.0, 7.0, 7.0]), Vector4(7.0, 7.0, 7.0, 7.0)]
+	]
+	for sample in samples:
+		var actual: Variant = sample[0]
+		var native: Vector4 = sample[1]
+		if int(_call(actual, "max_axis_index")) != native.max_axis_index():
+			return _report("axis index tie-breaking matches native Vector4", false)
+		if int(_call(actual, "min_axis_index")) != native.min_axis_index():
+			return _report("axis index tie-breaking matches native Vector4", false)
+	return _report("axis index tie-breaking matches native Vector4", true)
+
+
+func _has_methods(value: Object, methods: Array) -> bool:
+	for method_name in methods:
+		if not value.has_method(StringName(method_name)):
+			return false
+	return true
+
+
+func _call(value: Variant, method_name: String, arguments: Array = []) -> Variant:
+	if value == null or not value is Object or not value.has_method(StringName(method_name)):
+		return null
+	return value.callv(method_name, arguments)
+
+
+func _components_match_approx(value: Variant, expected: Array) -> bool:
+	if value == null or not value is Object or not value.has_method("get_components"):
+		return false
+	var actual: Array = value.call("get_components")
+	if actual.size() != expected.size():
+		return false
+	for index in range(expected.size()):
+		if not is_equal_approx(float(actual[index]), float(expected[index])):
+			return false
+	return true
+
+
+func _components_match(value: Variant, expected: Array) -> bool:
+	if value == null or not value is Object or not value.has_method("get_components"):
+		return false
+	return value.call("get_components") == expected
+
+
+func _v3(value: Vector3) -> Array:
+	return [value.x, value.y, value.z]
+
+
+func _v4(value: Vector4) -> Array:
+	return [value.x, value.y, value.z, value.w]
+
+
+func _v4i(value: Vector4i) -> Array:
+	return [value.x, value.y, value.z, value.w]
+
+
+func _report(description: String, passed: bool) -> bool:
+	if passed:
+		print("PASS: ", description)
+	else:
+		push_error("FAIL: ", description)
+	return passed
