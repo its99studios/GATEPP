@@ -1178,6 +1178,8 @@ A header can also be included by UID:
 include "uid://67676767"
 ```
 
+GATE++ automatically assigns each `.door` file a native Godot resource UID. No UID declaration or manual assignment is required. Use the quoted UID string as the include path; do not use the `^uid://` preload form.
+
 Door Headers can include other Door Headers. Include paths are resolved relative to the including file when using relative paths.
 
 A `.door` file cannot declare `extends` or `class_name`. These declarations are invalid in Door Headers.
