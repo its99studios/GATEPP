@@ -10,6 +10,7 @@ const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd"
 const VectorIndexing := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
 const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
@@ -301,7 +302,18 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	var expanded_source := text
 	var origins: Array = []
 	if not source_path.is_empty():
-		var expanded := DoorHeaders.expand(text, source_path, overlays)
+		var active_overlays := overlays.duplicate()
+		active_overlays[source_path] = text
+		var source_index := Builder._build_source_index(Builder.find_gatepp_files("res://"), active_overlays)
+		var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
+		if not bool(build_source.get("success", false)):
+			return {}
+		var expanded := DoorHeaders.expand(
+			String(build_source.get("source", text)),
+			String(build_source.get("primary", source_path)),
+			active_overlays,
+			Array(build_source.get("line_origins", []))
+		)
 		if not bool(expanded.get("success", false)):
 			return {}
 		expanded_source = String(expanded.get("output", text))
@@ -309,27 +321,22 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	var resolved := Aliases.resolve(expanded_source, origins)
 	if not bool(resolved.get("success", false)):
 		return {}
-	var visible: Dictionary = {}
-	var source_lines := text.split("\n", true)
-	var prefix_source := "\n".join(source_lines.slice(0, mini(row + 1, source_lines.size())))
-	var prefix_dependencies: Array = []
+	var current_combined_line := row + 1
 	if not source_path.is_empty():
-		var prefix_expansion := DoorHeaders.expand(prefix_source, source_path, overlays)
-		if bool(prefix_expansion.get("success", false)):
-			prefix_dependencies = prefix_expansion.get("dependencies", [])
+		current_combined_line = 0
+		for index in range(origins.size()):
+			var origin: Variant = origins[index]
+			if origin is Dictionary and String(origin.get("source", "")) == source_path and int(origin.get("line", 0)) == row + 1:
+				current_combined_line = index + 1
+				break
+		if current_combined_line == 0:
+			return {}
+	var visible: Dictionary = {}
 	for declaration in resolved.get("alias_declarations", []):
 		var declaration_line := int(declaration.get("line", 1))
-		var origin: Dictionary = origins[declaration_line - 1] if declaration_line > 0 and declaration_line <= origins.size() and origins[declaration_line - 1] is Dictionary else {}
-		var origin_path := String(origin.get("source", source_path))
-		var origin_line := int(origin.get("line", declaration_line))
-		var is_visible := origin_path == source_path and origin_line < row + 1
-		if origin_path.ends_with(".door"):
-			is_visible = prefix_dependencies.has(origin_path)
-		if is_visible:
+		if declaration_line < current_combined_line:
 			visible[String(declaration.get("name", ""))] = String(declaration.get("resolved_target", ""))
 	return visible
-
-
 
 
 static func _hover_result(lines: PackedStringArray, row: int, start: int, finish: int,
