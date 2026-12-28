@@ -9,6 +9,7 @@ const Resolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_direct_alias())
+	failures += int(not _test_declaration_order())
 	failures += int(not _test_declaration_alias())
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_alias_chaining())
@@ -25,6 +26,12 @@ func run() -> int:
 func _test_direct_alias() -> bool:
 	var result := Resolver.resolve("uid://675747 aka CurrencyUID\nvar id = CurrencyUID")
 	return _report("resolves direct UID aliases", bool(result.get("success", false)) and String(result.get("output", "")).contains('var id = uid://675747'))
+
+
+func _test_declaration_order() -> bool:
+	var result := Resolver.resolve("var before = CurrencyUID\nuid://675747 aka CurrencyUID\nvar after = CurrencyUID")
+	var output := String(result.get("output", ""))
+	return _report("does not make aliases visible before their declarations", bool(result.get("success", false)) and output.contains("var before = CurrencyUID") and output.contains("var after = uid://675747"))
 
 
 func _test_declaration_alias() -> bool:
