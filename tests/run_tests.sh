@@ -222,7 +222,7 @@ if [[ -s "$SCRIPT_ERRORS" ]]; then
 				message = order[i]
 				printf "\n[%d] %s\n    Occurrences: %d\n    Suite/source locations:%s\n", i, message, count[message], locations[message]
 			}
-		}'
+		}' "$SCRIPT_ERRORS"
 fi
 
 if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
