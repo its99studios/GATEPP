@@ -232,7 +232,16 @@ if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
 		if [[ "${GATEPP_VERBOSE_ERRORS:-0}" == "1" ]]; then
 			cat "$log"
 		else
-			sed -E '/^PASS:/d; /^=== PASS /d; /all tests passed\\.$/d; /SCRIPT ERROR:/d; /^[[:space:]]+at: /d; /^[[:space:]]+\\[[0-9]+\\] /d' "$log"
+			sed -E '
+				/^PASS:/d
+				/^=== PASS /d
+				/all tests passed\\.$/d
+				/SCRIPT ERROR:/d
+				/Failed to load script .* with error "Parse error"/d
+				/GDScript backtrace \(most recent call first\):/d
+				/^[[:space:]]+at: /d
+				/^[[:space:]]+\\[[0-9]+\\] /d
+			' "$log"
 		fi
 	done
 fi
