@@ -151,7 +151,8 @@ static func _alias_context(source_path: String, source_text: String,
 		overlays: Dictionary, alias_name: String) -> Dictionary:
 	var active_overlays := overlays.duplicate()
 	active_overlays[source_path] = source_text
-	var build_source := Builder._get_build_source(source_path, "res://", active_overlays)
+	var source_index := _project_source_index(active_overlays)
+	var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
 	if not bool(build_source.get("success", false)):
 		return {}
 	var expanded := DoorHeaders.expand(
@@ -205,7 +206,8 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 				var alias_line := int(candidate_alias.get("line", 1))
 				var alias_origin: Dictionary = candidate_origins[alias_line - 1] if alias_line > 0 and alias_line <= candidate_origins.size() and candidate_origins[alias_line - 1] is Dictionary else {}
 				if String(alias_origin.get("source", "")) == declaration_path:
-					var group := Builder._get_multi_group(candidate, "res://", overlays)
+					var source_index := _project_source_index(overlays)
+					var group := Builder._get_multi_group(candidate, "res://", overlays, source_index)
 					for member in group.get("files", [candidate]):
 						if not result.has(String(member)):
 							result.append(String(member))
@@ -213,7 +215,8 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 		if not result.has(declaration_path):
 			result.append(declaration_path)
 	else:
-		var group := Builder._get_multi_group(source_path, "res://", overlays)
+		var source_index := _project_source_index(overlays)
+		var group := Builder._get_multi_group(source_path, "res://", overlays, source_index)
 		for candidate in group.get("files", [source_path]):
 			result.append(String(candidate))
 	if not result.has(source_path):
