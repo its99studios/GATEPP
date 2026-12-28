@@ -201,9 +201,9 @@ func _basis_matches(actual: Variant, expected: Basis) -> bool:
 func _test_static_2d_and_3d_constructors() -> bool:
 	var script := GDScript.new()
 	script.source_code = (
-		"extends RefCounted\\n"
-		+ "func run():\\n"
-		+ "\treturn [VectorN.from_angle(0.7), VectorN.octahedron_decode(Vector2(0.25, -0.5))]\\n"
+		"extends RefCounted\n"
+		+ "func run():\n"
+		+ "\treturn [VectorN.from_angle(0.7), VectorN.octahedron_decode(Vector2(0.25, -0.5))]\n"
 	)
 	if script.reload() != OK:
 		return _report("VectorN static constructors compile", false)
