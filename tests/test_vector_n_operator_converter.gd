@@ -13,6 +13,7 @@ func run() -> int:
 	failures += int(not _test_compound_assignments())
 	failures += int(not _test_scalar_multiplication())
 	failures += int(not _test_unary_plus())
+	failures += int(not _test_boolean_context())
 	failures += int(not _test_ignores_non_vector_expressions())
 	failures += int(not _test_static_dimension_validation())
 	failures += int(not _test_dimension_validation_through_aliases())
@@ -51,6 +52,12 @@ func _test_unary_plus() -> bool:
 	var source := "var a: VectorN\nvar positive = +a"
 	var expected := "var a: VectorN\nvar positive = a.duplicate_vector()"
 	return _report("converts unary plus into an independent vector copy", Converter.convert(source) == expected)
+
+
+func _test_boolean_context() -> bool:
+	var source := "var a: VectorN\\nvar b: VectorNi\\nif a:\\n\\tpass\\nif not b:\\n\\tpass"
+	var expected := "var a: VectorN\\nvar b: VectorNi\\nif not a.is_zero():\\n\\tpass\\nif b.is_zero():\\n\\tpass"
+	return _report("converts vector truthiness to exact zero checks", Converter.convert(source) == expected)
 
 
 func _test_dimension_validation_through_aliases() -> bool:
