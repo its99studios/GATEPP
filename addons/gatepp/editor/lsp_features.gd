@@ -254,6 +254,10 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		return null
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
+	var aka_index := line.find("aka")
+	if aka_index >= 0 and column >= aka_index and column < aka_index + 3:
+		return _hover_result(lines, row, aka_index, aka_index + 3,
+			"**aka** — declares a private compile-time alias.\n\nSyntax: `target aka AliasName`. The alias can refer to a direct value or reference. Class aliases are private to their class; aliases in `.door` headers are shared with files using that header. Aliases are resolved at compile time and are not runtime values.", encoding)
 	if column < line.length() and line[column] == "@":
 		var annotation_end := column + 1
 		while annotation_end < line.length() and _is_identifier(line[annotation_end]):
@@ -343,9 +347,57 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	var visible: Dictionary = {}
 	for declaration in resolved.get("alias_declarations", []):
 		var declaration_line := int(declaration.get("line", 1))
-		if declaration_line < current_combined_line:
+		if declaration_line <= current_combined_line:
 			visible[String(declaration.get("name", ""))] = String(declaration.get("resolved_target", ""))
 	return visible
+
+
+static func semantic_tokens(text: String, source_path: String, overlays: Dictionary, encoding: String) -> Array:
+	var lines := Positions.lines_of(text)
+	var tokens: Array[Dictionary] = []
+	for row in range(lines.size()):
+		var line := String(lines[row])
+		var visible_aliases := _visible_aliases(text, row, source_path, overlays)
+		if visible_aliases.is_empty():
+			continue
+		var word_pattern := RegEx.new()
+		word_pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b")
+		for match in word_pattern.search_all(line):
+			var word := match.get_string()
+			if not visible_aliases.has(word):
+				continue
+			var start := match.get_start()
+			var finish := match.get_end()
+			if not _is_code_position(lines, row, start):
+				continue
+			var declaration_start := line.find("aka")
+			var is_declaration := declaration_start >= 0 and start > declaration_start + 2
+			var token_start: Dictionary = Positions.from_gate(lines, row + 1, start + 1, encoding)
+			var token_end: Dictionary = Positions.from_gate(lines, row + 1, finish + 1, encoding)
+			tokens.append({
+				"line": int(token_start.get("line", row)),
+				"character": int(token_start.get("character", start)),
+				"length": int(token_end.get("character", finish)) - int(token_start.get("character", start)),
+				"type": 0,
+				"modifiers": 1 if is_declaration else 0
+			})
+	tokens.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.line) == int(b.line):
+			return int(a.character) < int(b.character)
+		return int(a.line) < int(b.line)
+	)
+	var data: Array[int] = []
+	var previous_line := 0
+	var previous_character := 0
+	for token in tokens:
+		var token_line := int(token.line)
+		var token_character := int(token.character)
+		var delta_line := token_line - previous_line
+		var delta_character := token_character - previous_character if delta_line == 0 else token_character
+		data.append_array([delta_line, delta_character, int(token.length), int(token.type), int(token.modifiers)])
+		previous_line = token_line
+		previous_character = token_character
+	return data
 
 
 static func _is_code_position(lines: PackedStringArray, target_row: int, target_column: int) -> bool:
