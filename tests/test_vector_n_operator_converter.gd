@@ -12,8 +12,10 @@ func run() -> int:
 	failures += int(not _test_comparisons())
 	failures += int(not _test_compound_assignments())
 	failures += int(not _test_scalar_multiplication())
+	failures += int(not _test_unary_plus())
 	failures += int(not _test_ignores_non_vector_expressions())
 	failures += int(not _test_static_dimension_validation())
+	failures += int(not _test_dimension_validation_through_aliases())
 	if failures == 0:
 		print("GATE++ VectorN operator conversion: all tests passed.")
 		return 0
@@ -43,6 +45,27 @@ func _test_scalar_multiplication() -> bool:
 	var source := "var a: VectorN\nvar left = a * 2.0\nvar right = 2.0 * a\nvar quotient = a / 2.0\nvar negated = -a\nfunc invert(value: VectorN) -> VectorN:\n\treturn -value"
 	var expected := "var a: VectorN\nvar left = a.multiply(2.0)\nvar right = a.multiply(2.0)\nvar quotient = a.divide(2.0)\nvar negated = a.negated()\nfunc invert(value: VectorN) -> VectorN:\n\treturn value.negated()"
 	return _report("converts scalar multiplication and division", Converter.convert(source) == expected)
+
+
+func _test_unary_plus() -> bool:
+	var source := "var a: VectorN\\nvar positive = +a"
+	var expected := "var a: VectorN\\nvar positive = a.duplicate_vector()"
+	return _report("converts unary plus into an independent vector copy", Converter.convert(source) == expected)
+
+
+func _test_dimension_validation_through_aliases() -> bool:
+	var source := (
+		"var original: VectorN = VectorN.new(2, [1.0, 2.0])\\n"
+		+ "var alias := original\\n"
+		+ "var other: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\\n"
+		+ "var result = alias + other"
+	)
+	var result := Converter.validate(source)
+	return _report(
+		"propagates known dimensions through vector aliases",
+		not bool(result.get("success", true))
+		and int(result.get("line", 0)) == 4
+	)
 
 
 func _test_ignores_non_vector_expressions() -> bool:
