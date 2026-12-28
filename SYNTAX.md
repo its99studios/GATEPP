@@ -565,6 +565,8 @@ When `@explicit` is enabled, provide the node type as the third argument.
 
 ## Annotations
 
+GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
+
 ## Ignore
 
 The `@ignore` annotation removes selected logging output from the generated `.gate` file while leaving the original `.gatepp` source unchanged.
@@ -584,7 +586,6 @@ The `@ignore` annotation removes selected logging output from the generated `.ga
 The annotation is applied during transpilation; it does not add runtime behavior.
 
 
-GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
 
 ### Autoloads
 
