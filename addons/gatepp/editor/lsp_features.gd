@@ -254,10 +254,6 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		return null
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
-	var aka_index := line.find("aka")
-	if aka_index >= 0 and column >= aka_index and column < aka_index + 3:
-		return _hover_result(lines, row, aka_index, aka_index + 3,
-			"**aka** — declares a private compile-time alias.\n\nSyntax: `target aka AliasName`. The alias can refer to a direct value or reference. Class aliases are private to their class; aliases in `.door` headers are shared with files using that header. Aliases are resolved at compile time and are not runtime values.", encoding)
 	if column < line.length() and line[column] == "@":
 		var annotation_end := column + 1
 		while annotation_end < line.length() and _is_identifier(line[annotation_end]):
@@ -278,6 +274,9 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 	if start >= finish:
 		return null
 	var word := line.substr(start, finish - start)
+	if word == "aka":
+		return _hover_result(lines, row, start, finish,
+			"**aka** — declares a private compile-time alias.\n\nSyntax: `target aka AliasName`. The alias can refer to a direct value or reference. Class aliases are private to their class; aliases in `.door` headers are shared with files using that header. Aliases are resolved at compile time and are not runtime values.", encoding)
 	var visible_aliases := _visible_aliases(text, row, source_path, overlays)
 	if visible_aliases.has(word):
 		var target := String(visible_aliases[word])
@@ -305,8 +304,7 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 	return _hover_result(lines, row, start, finish, documentation, encoding)
 
 
-static func _visible_aliases(text: String, row: int, source_path: String,
-		overlays: Dictionary) -> Dictionary:
+static func _alias_context(text: String, source_path: String, overlays: Dictionary) -> Dictionary:
 	var expanded_source := text
 	var origins: Array = []
 	if not source_path.is_empty():
@@ -334,34 +332,53 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	var resolved := Aliases.resolve(expanded_source, origins)
 	if not bool(resolved.get("success", false)):
 		return {}
-	var current_combined_line := row + 1
-	if not source_path.is_empty():
-		current_combined_line = 0
-		for index in range(origins.size()):
-			var origin: Variant = origins[index]
-			if origin is Dictionary and String(origin.get("source", "")) == source_path and int(origin.get("line", 0)) == row + 1:
-				current_combined_line = index + 1
-				break
-		if current_combined_line == 0:
-			return {}
+	return {"resolved": resolved, "origins": origins}
+
+
+static func _combined_line_for_source_row(row: int, source_path: String, origins: Array) -> int:
+	if source_path.is_empty():
+		return row + 1
+	for index in range(origins.size()):
+		var origin: Variant = origins[index]
+		if origin is Dictionary and String(origin.get("source", "")) == source_path and int(origin.get("line", 0)) == row + 1:
+			return index + 1
+	return 0
+
+
+static func _visible_aliases(text: String, row: int, source_path: String,
+		overlays: Dictionary) -> Dictionary:
+	var context := _alias_context(text, source_path, overlays)
+	if context.is_empty():
+		return {}
+	var combined_line := _combined_line_for_source_row(row, source_path, context.get("origins", []))
+	if combined_line == 0:
+		return {}
 	var visible: Dictionary = {}
-	for declaration in resolved.get("alias_declarations", []):
-		var declaration_line := int(declaration.get("line", 1))
-		if declaration_line <= current_combined_line:
+	for declaration in context.resolved.get("alias_declarations", []):
+		if int(declaration.get("line", 1)) <= combined_line:
 			visible[String(declaration.get("name", ""))] = String(declaration.get("resolved_target", ""))
 	return visible
 
-
 static func semantic_tokens(text: String, source_path: String, overlays: Dictionary, encoding: String) -> Array:
 	var lines := Positions.lines_of(text)
+	var context := _alias_context(text, source_path, overlays)
+	if context.is_empty():
+		return []
+	var declarations: Array = context.resolved.get("alias_declarations", [])
 	var tokens: Array[Dictionary] = []
+	var word_pattern := RegEx.new()
+	word_pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b")
 	for row in range(lines.size()):
-		var line := String(lines[row])
-		var visible_aliases := _visible_aliases(text, row, source_path, overlays)
+		var combined_line := _combined_line_for_source_row(row, source_path, context.get("origins", []))
+		if combined_line == 0:
+			continue
+		var visible_aliases: Dictionary = {}
+		for declaration in declarations:
+			if int(declaration.get("line", 1)) <= combined_line:
+				visible_aliases[String(declaration.get("name", ""))] = true
 		if visible_aliases.is_empty():
 			continue
-		var word_pattern := RegEx.new()
-		word_pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b")
+		var line := String(lines[row])
 		for match in word_pattern.search_all(line):
 			var word := match.get_string()
 			if not visible_aliases.has(word):
@@ -398,7 +415,6 @@ static func semantic_tokens(text: String, source_path: String, overlays: Diction
 		previous_line = token_line
 		previous_character = token_character
 	return data
-
 
 static func _is_code_position(lines: PackedStringArray, target_row: int, target_column: int) -> bool:
 	var source := "\n".join(lines)
