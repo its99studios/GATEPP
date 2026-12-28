@@ -345,7 +345,7 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 
 static func _is_code_position(lines: PackedStringArray, target_row: int, target_column: int) -> bool:
 	var source := "\n".join(lines)
-	var target_index := target_column
+	var target_index := clampi(target_column, 0, lines[target_row].length())
 	for index in range(target_row):
 		target_index += lines[index].length() + 1
 	var cursor := 0
