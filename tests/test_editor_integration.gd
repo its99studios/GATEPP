@@ -86,8 +86,10 @@ func _test_door_header_uid_assignment() -> bool:
 	var uid_text := ResourceUID.id_to_text(assigned_uid) if assigned_uid != ResourceUID.INVALID_ID else ""
 	var sidecar_text := FileAccess.get_file_as_string(DOOR_UID_OLD_SIDECAR).strip_edges() if FileAccess.file_exists(DOOR_UID_OLD_SIDECAR) else ""
 	var stable_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_OLD_PATH)
+	SourceRegistry.set_active(true)
 	var loader := load("res://addons/gatepp/editor/door_header_resource_loader.gd").new()
 	var loader_uid := loader._get_resource_uid(DOOR_UID_OLD_PATH)
+	SourceRegistry.set_active(false)
 
 	var rename_error := DirAccess.rename_absolute(
 		ProjectSettings.globalize_path(DOOR_UID_OLD_PATH),
