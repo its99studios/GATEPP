@@ -21,6 +21,16 @@ class_name LiveOutlineTest # EXPECT SYMBOL: LiveOutlineTest
 extends Node
 
 const MAX_HEALTH: int = 100 # EXPECT SYMBOL: MAX_HEALTH
+
+# ---------------------------------------------------------------------------
+# Private alias LSP smoke tests
+# ---------------------------------------------------------------------------
+
+uid://675747 aka CurrencyUID
+var alias_health aka AliasHealth: int = 100
+func calculate_alias_damage aka AliasDamage(amount: int) -> int:
+    return amount * 2
+
 var BIG_LIMIT: BigInt = 12345678901234567890n
 
 signal health_changed(current: int, maximum: int) # EXPECT SYMBOL: health_changed
@@ -118,6 +128,7 @@ func syntax_smoke_test(delta: float) -> void: # EXPECT SYMBOL: syntax_smoke_test
 
     # Keep locals referenced so they are useful during a live parser check.
     print(local_position, local_factor, values_match, values_differ, large_value, delta)
+    print(CurrencyUID, AliasHealth, AliasDamage(5))
 
 
 # ---------------------------------------------------------------------------
