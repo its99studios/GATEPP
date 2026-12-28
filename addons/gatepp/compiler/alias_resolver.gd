@@ -16,6 +16,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	pattern.compile(ALIAS_PATTERN)
 	var output_lines := lines.duplicate()
 	var class_declarations := _collect_class_declarations(lines)
+	var warnings: Array[String] = []
+	var warning_diagnostics: Array[Dictionary] = []
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
@@ -45,11 +47,15 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 				aliases[alias_name] = target
 				alias_sources[alias_name] = {"is_header": false, "line": line_index + 1}
 			elif is_header and previous_header:
-				push_warning("GATE++: Door Header alias '%s' is shadowed by an earlier header." % alias_name)
+				var warning_message := "Door Header alias '%s' is shadowed by an earlier header." % alias_name
+				warnings.append("GATE++: " + warning_message)
+				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": warning_message})
 			elif not is_header and not previous_header:
 				return _failure("Duplicate class alias '%s'." % alias_name, line_index + 1)
 			else:
-				push_warning("GATE++: Class alias '%s' takes priority over a Door Header alias." % alias_name)
+				var warning_message := "Class alias '%s' takes priority over a Door Header alias." % alias_name
+				warnings.append("GATE++: " + warning_message)
+				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": warning_message})
 				output_lines[line_index] = ""
 				continue
 		else:
@@ -59,8 +65,6 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 
 	var resolved: Dictionary = {}
 	var visiting: Dictionary = {}
-	var warnings: Array[String] = []
-	var warning_diagnostics: Array[Dictionary] = []
 	for alias_name in aliases:
 		var result := _resolve_alias(String(alias_name), aliases, resolved, visiting, [])
 		if not bool(result.get("success", false)):
