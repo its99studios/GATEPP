@@ -143,6 +143,9 @@ func subtract(other: GATEPPVectorBase) -> GATEPPVectorBase:
 
 
 func multiply(other: Variant) -> GATEPPVectorBase:
+	if _dimension == 4 and other is Projection:
+		var result := Vector4(_components[0], _components[1], _components[2], _components[3]) * other
+		return _create_vector([result.x, result.y, result.z, result.w])
 	return _binary_operation(other, "mul")
 
 
@@ -499,6 +502,219 @@ func _snap_component(value: Variant, step: float) -> Variant:
 	if _is_integer_vector():
 		return int(round(float(value) / step) * step)
 	return Vector4(float(value), 0.0, 0.0, 0.0).snappedf(step).x
+
+
+func aspect() -> float:
+	if _dimension != 2:
+		push_error("GATE++: aspect() requires a 2D vector.")
+		return 0.0
+	return float(_components[0]) / float(_components[1])
+
+
+func angle() -> float:
+	if _dimension != 2:
+		push_error("GATE++: angle() requires a 2D vector.")
+		return 0.0
+	return Vector2(float(_components[0]), float(_components[1])).angle()
+
+
+func angle_to_point(to: GATEPPVectorBase) -> float:
+	if _dimension != 2 or to == null or to._dimension != 2:
+		push_error("GATE++: angle_to_point() requires two 2D vectors.")
+		return 0.0
+	return Vector2(float(_components[0]), float(_components[1])).angle_to_point(
+		Vector2(float(to._components[0]), float(to._components[1]))
+	)
+
+
+func angle_to(to: GATEPPVectorBase) -> float:
+	if _dimension != 3 or not _validate_other(to):
+		push_error("GATE++: angle_to() requires matching 3D vectors.")
+		return 0.0
+	return Vector3(_components[0], _components[1], _components[2]).angle_to(
+		Vector3(to._components[0], to._components[1], to._components[2])
+	)
+
+
+func orthogonal() -> GATEPPVectorBase:
+	if _dimension != 2:
+		push_error("GATE++: orthogonal() requires a 2D vector.")
+		return _create_vector(_components.duplicate())
+	var result := Vector2(float(_components[0]), float(_components[1])).orthogonal()
+	return _create_vector([result.x, result.y])
+
+
+func cross(other: GATEPPVectorBase) -> Variant:
+	if not _validate_other(other):
+		return null
+	if _dimension == 2:
+		return Vector2(_components[0], _components[1]).cross(Vector2(other._components[0], other._components[1]))
+	if _dimension == 3:
+		var result := Vector3(_components[0], _components[1], _components[2]).cross(
+			Vector3(other._components[0], other._components[1], other._components[2])
+		)
+		return _create_vector([result.x, result.y, result.z])
+	push_error("GATE++: cross() requires a 2D or 3D vector.")
+	return null
+
+
+func rotated(axis_or_angle: Variant, angle_value: float = 0.0) -> GATEPPVectorBase:
+	if _dimension == 2 and axis_or_angle is float or _dimension == 2 and axis_or_angle is int:
+		var result := Vector2(float(_components[0]), float(_components[1])).rotated(float(axis_or_angle))
+		return _create_vector([result.x, result.y])
+	if _dimension == 3 and axis_or_angle is GATEPPVectorBase and axis_or_angle._dimension == 3:
+		var result := Vector3(_components[0], _components[1], _components[2]).rotated(
+			Vector3(axis_or_angle._components[0], axis_or_angle._components[1], axis_or_angle._components[2]),
+			angle_value
+		)
+		return _create_vector([result.x, result.y, result.z])
+	push_error("GATE++: rotated() requires a 2D angle or a 3D axis and angle.")
+	return _create_vector(_components.duplicate())
+
+
+func signed_angle_to(to: GATEPPVectorBase, axis: GATEPPVectorBase) -> float:
+	if _dimension != 3 or not _validate_other(to) or not _validate_other(axis):
+		push_error("GATE++: signed_angle_to() requires matching 3D vectors.")
+		return 0.0
+	return Vector3(_components[0], _components[1], _components[2]).signed_angle_to(
+		Vector3(to._components[0], to._components[1], to._components[2]),
+		Vector3(axis._components[0], axis._components[1], axis._components[2])
+	)
+
+
+func outer(other: GATEPPVectorBase) -> Basis:
+	if _dimension != 3 or not _validate_other(other):
+		push_error("GATE++: outer() requires matching 3D vectors.")
+		return Basis()
+	return Vector3(_components[0], _components[1], _components[2]).outer(
+		Vector3(other._components[0], other._components[1], other._components[2])
+	)
+
+
+func octahedron_encode() -> Vector2:
+	if _dimension != 3:
+		push_error("GATE++: octahedron_encode() requires a 3D vector.")
+		return Vector2.ZERO
+	return Vector3(_components[0], _components[1], _components[2]).octahedron_encode()
+
+
+func limit_length(max_length: float = 1.0) -> GATEPPVectorBase:
+	var magnitude := length()
+	if magnitude > max_length and magnitude > 0.0:
+		return multiply(max_length / magnitude)
+	return _create_vector(_components.duplicate())
+
+
+func move_toward(to: GATEPPVectorBase, delta: float) -> GATEPPVectorBase:
+	if not _validate_other(to):
+		return _create_vector(_components.duplicate())
+	var difference := to.subtract(self)
+	var distance := difference.length()
+	if distance <= delta or is_zero_approx(distance):
+		return to._create_vector(to._components.duplicate())
+	return add(difference.multiply(delta / distance))
+
+
+func project(other: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(other):
+		return _create_vector(_components.duplicate())
+	return other.multiply(dot(other) / float(other.length_squared()))
+
+
+func reflect(normal_or_line: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(normal_or_line):
+		return _create_vector(_components.duplicate())
+	if _dimension == 2:
+		var result := Vector2(_components[0], _components[1]).reflect(
+			Vector2(normal_or_line._components[0], normal_or_line._components[1])
+		)
+		return _create_vector([result.x, result.y])
+	if _dimension == 3:
+		var result := Vector3(_components[0], _components[1], _components[2]).reflect(
+			Vector3(normal_or_line._components[0], normal_or_line._components[1], normal_or_line._components[2])
+		)
+		return _create_vector([result.x, result.y, result.z])
+	push_error("GATE++: reflect() supports 2D and 3D vectors.")
+	return _create_vector(_components.duplicate())
+
+
+func slide(normal: GATEPPVectorBase) -> GATEPPVectorBase:
+	if not _validate_other(normal):
+		return _create_vector(_components.duplicate())
+	return subtract(normal.multiply(dot(normal)))
+
+
+func bounce(normal: GATEPPVectorBase) -> GATEPPVectorBase:
+	return reflect(normal).negated()
+
+
+func slerp(to: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
+	if not _validate_other(to):
+		return _create_vector(_components.duplicate())
+	if _dimension == 2:
+		var result := Vector2(_components[0], _components[1]).slerp(Vector2(to._components[0], to._components[1]), weight)
+		return _create_vector([result.x, result.y])
+	if _dimension == 3:
+		var result := Vector3(_components[0], _components[1], _components[2]).slerp(
+			Vector3(to._components[0], to._components[1], to._components[2]), weight
+		)
+		return _create_vector([result.x, result.y, result.z])
+	if _dimension == 4:
+		var result := Vector4(_components[0], _components[1], _components[2], _components[3]).slerp(
+			Vector4(to._components[0], to._components[1], to._components[2], to._components[3]), weight
+		)
+		return _create_vector([result.x, result.y, result.z, result.w])
+	return lerp(to, weight)
+
+
+func bezier_interpolate(control_1: GATEPPVectorBase, control_2: GATEPPVectorBase, end: GATEPPVectorBase, t: float) -> GATEPPVectorBase:
+	if _dimension != 3 or not _validate_other(control_1) or not _validate_other(control_2) or not _validate_other(end):
+		push_error("GATE++: bezier_interpolate() requires matching 3D vectors.")
+		return _create_vector(_components.duplicate())
+	var result := Vector3(_components[0], _components[1], _components[2]).bezier_interpolate(
+		Vector3(control_1._components[0], control_1._components[1], control_1._components[2]),
+		Vector3(control_2._components[0], control_2._components[1], control_2._components[2]),
+		Vector3(end._components[0], end._components[1], end._components[2]), t
+	)
+	return _create_vector([result.x, result.y, result.z])
+
+
+func bezier_derivative(control_1: GATEPPVectorBase, control_2: GATEPPVectorBase, end: GATEPPVectorBase, t: float) -> GATEPPVectorBase:
+	if _dimension != 3 or not _validate_other(control_1) or not _validate_other(control_2) or not _validate_other(end):
+		push_error("GATE++: bezier_derivative() requires matching 3D vectors.")
+		return _create_vector(_components.duplicate())
+	var result := Vector3(_components[0], _components[1], _components[2]).bezier_derivative(
+		Vector3(control_1._components[0], control_1._components[1], control_1._components[2]),
+		Vector3(control_2._components[0], control_2._components[1], control_2._components[2]),
+		Vector3(end._components[0], end._components[1], end._components[2]), t
+	)
+	return _create_vector([result.x, result.y, result.z])
+
+
+func cubic_interpolate(b: GATEPPVectorBase, pre_a: GATEPPVectorBase, post_b: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
+	if _dimension != 4 or not _validate_other(b) or not _validate_other(pre_a) or not _validate_other(post_b):
+		push_error("GATE++: cubic_interpolate() requires matching 4D vectors.")
+		return _create_vector(_components.duplicate())
+	var result := Vector4(_components[0], _components[1], _components[2], _components[3]).cubic_interpolate(
+		Vector4(b._components[0], b._components[1], b._components[2], b._components[3]),
+		Vector4(pre_a._components[0], pre_a._components[1], pre_a._components[2], pre_a._components[3]),
+		Vector4(post_b._components[0], post_b._components[1], post_b._components[2], post_b._components[3]),
+		weight
+	)
+	return _create_vector([result.x, result.y, result.z, result.w])
+
+
+func cubic_interpolate_in_time(b: GATEPPVectorBase, pre_a: GATEPPVectorBase, post_b: GATEPPVectorBase, weight: float, b_t: float, pre_a_t: float, post_b_t: float) -> GATEPPVectorBase:
+	if _dimension != 4 or not _validate_other(b) or not _validate_other(pre_a) or not _validate_other(post_b):
+		push_error("GATE++: cubic_interpolate_in_time() requires matching 4D vectors.")
+		return _create_vector(_components.duplicate())
+	var result := Vector4(_components[0], _components[1], _components[2], _components[3]).cubic_interpolate_in_time(
+		Vector4(b._components[0], b._components[1], b._components[2], b._components[3]),
+		Vector4(pre_a._components[0], pre_a._components[1], pre_a._components[2], pre_a._components[3]),
+		Vector4(post_b._components[0], post_b._components[1], post_b._components[2], post_b._components[3]),
+		weight, b_t, pre_a_t, post_b_t
+	)
+	return _create_vector([result.x, result.y, result.z, result.w])
 
 
 func _add(other: Variant) -> Variant:
