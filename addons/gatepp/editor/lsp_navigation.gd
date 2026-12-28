@@ -27,13 +27,6 @@ static func definition(source_path: String, source_text: String,
 	var word := _word_at(lines, position, encoding)
 	if word.is_empty():
 		return null
-	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
-	if not alias_context.is_empty():
-		var visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
-		var requested_line := int(position.get("line", 0)) + 1
-		if not visible_lines.has(requested_line):
-			return null
-
 	var candidates: Array[Dictionary] = []
 	var source_index := _project_source_index(overlays)
 	var current := SymbolIndex.of_document(source_path, source_text, overlays, source_index)
@@ -52,6 +45,20 @@ static func definition(source_path: String, source_text: String,
 		if not bool(indexed.get("success", false)):
 			continue
 		_collect_named(indexed.get("symbols", []), String(word.name), candidates)
+
+	var alias_context: Dictionary = {}
+	var has_alias_candidate := false
+	for candidate in candidates:
+		if String(candidate.get("detail", "")).begins_with("Alias →"):
+			has_alias_candidate = true
+			break
+	if has_alias_candidate:
+		alias_context = _alias_context(source_path, source_text, overlays, String(word.name))
+		if not alias_context.is_empty():
+			var visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
+			var requested_line := int(position.get("line", 0)) + 1
+			if not visible_lines.has(requested_line):
+				return null
 
 	var scoped_candidates: Array[Dictionary] = []
 	for candidate in candidates:
