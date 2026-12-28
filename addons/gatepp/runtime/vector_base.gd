@@ -412,8 +412,12 @@ func snappedf(step: float) -> GATEPPVectorBase:
 
 
 func snappedi(step: int) -> GATEPPVectorBase:
+	if step == 0:
+		return _create_vector(_components.duplicate())
 	return _map_components(func(value: Variant) -> Variant:
-		return value if step == 0 else _snap_component(value, float(step))
+		if _is_integer_vector():
+			return Vector4i(int(value), 0, 0, 0).snappedi(step).x
+		return _snap_component(value, float(step))
 	)
 
 
@@ -455,7 +459,8 @@ func is_zero_approx() -> bool:
 
 func is_zero() -> bool:
 	for value in _components:
-		if value != 0:
+		var component := float(value)
+		if component < 0.0 or component > 0.0:
 			return false
 	return true
 
