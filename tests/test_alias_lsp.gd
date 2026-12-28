@@ -64,6 +64,12 @@ func _test_ignores_strings_and_comments() -> bool:
 	var string_references := Navigation.references(
 		SOURCE_PATH, source, {"line": 4, "character": 15}, overlays, Positions.UTF16, true
 	)
+	var string_hover: Variant = Features.hover(
+		source, {"line": 4, "character": 15}, Positions.UTF16, SOURCE_PATH, overlays
+	)
+	var string_completions := Features.completion(
+		source, {"line": 4, "character": 15}, Positions.UTF16, SOURCE_PATH, overlays
+	)
 	var edit: Variant = Navigation.rename(
 		SOURCE_PATH, source, {"line": 1, "character": 20}, overlays, Positions.UTF16, "MoneyUID"
 	)
@@ -72,7 +78,7 @@ func _test_ignores_strings_and_comments() -> bool:
 	var edits: Array = changes.get(uri, [])
 	return _report(
 		"ignores alias-like text in strings and comments during navigation",
-		string_references.is_empty() and edits.size() == 3
+		string_references.is_empty() and string_hover == null and string_completions.is_empty() and edits.size() == 3
 	)
 
 
