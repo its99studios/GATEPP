@@ -405,8 +405,10 @@ func _test_vector_n_end_to_end() -> bool:
 		+ "\tvar native: Vector3 = Vector3(5.0, 7.0, 9.0)\n"
 		+ "\tvar strict_equal: bool = sum === native\n"
 		+ "\tvar integers: VectorNi = ni(10, 20, 30)\n"
+		+ "\tvar native_integer: Vector3i = Vector3i(10, 20, 30)\n"
+		+ "\tvar integer_strict_equal: bool = integers === native_integer\n"
 		+ "\tvar remainder := integers % 7\n"
-		+ "\treturn str(component) + \", \" + str(equal) + \", \" + str(strict_equal) + \", \" + str(remainder[0])\n"
+		+ "\treturn str(component) + \", \" + str(equal) + \", \" + str(strict_equal) + \", \" + str(integer_strict_equal) + \", \" + str(remainder[0])\n"
 	)
 	var gatepp_error := Builder.build_file(source_path, "res://", false)
 	if gatepp_error != OK:
