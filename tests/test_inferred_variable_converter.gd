@@ -7,8 +7,8 @@ const GATEPP_REUSE_ENGINE := true
 
 
 func run() -> int:
-	var source := "let health = 100\nfunc update():\n\\tlet speed = 150.0"
-	var expected := "var health := 100\nfunc update():\n\\tvar speed := 150.0"
+	var source := "let health = 100\nfunc update():\n\tlet speed = 150.0"
+	var expected := "var health := 100\nfunc update():\n\tvar speed := 150.0"
 	var actual := Converter.convert(source)
 	if actual != expected:
 		push_error("Inferred declarations mismatch.\nExpected:\n%s\nActual:\n%s" % [expected, actual])
