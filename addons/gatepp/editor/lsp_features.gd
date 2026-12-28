@@ -177,6 +177,8 @@ static func completion(text: String, position: Dictionary, encoding: String, sou
 	var row := int(at.line) - 1
 	if row < 0 or row >= lines.size():
 		return []
+	if not _is_code_position(lines, row, int(at.col) - 1):
+		return []
 	var prefix := lines[row].substr(0, mini(int(at.col) - 1, lines[row].length())).strip_edges()
 	var candidates: Array = []
 	var current_line := String(lines[row])
@@ -247,6 +249,8 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		int(position.get("character", 0)), encoding)
 	var row := int(at.line) - 1
 	if row < 0 or row >= lines.size():
+		return null
+	if not _is_code_position(lines, row, int(at.col) - 1):
 		return null
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
@@ -337,6 +341,54 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 		if declaration_line < current_combined_line:
 			visible[String(declaration.get("name", ""))] = String(declaration.get("resolved_target", ""))
 	return visible
+
+
+static func _is_code_position(lines: PackedStringArray, target_row: int, target_column: int) -> bool:
+	var source := "\n".join(lines)
+	var target_index := target_column
+	for index in range(target_row):
+		target_index += lines[index].length() + 1
+	var cursor := 0
+	var quote := ""
+	var triple_quote := ""
+	var escaped := false
+	var in_comment := false
+	while cursor < target_index:
+		var character: String = source[cursor]
+		if not triple_quote.is_empty():
+			if source.substr(cursor, 3) == triple_quote:
+				cursor += 3
+				triple_quote = ""
+				continue
+			cursor += 1
+			continue
+		if in_comment:
+			if character == "\n":
+				in_comment = false
+			cursor += 1
+			continue
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			cursor += 1
+			continue
+		if character == "#":
+			in_comment = true
+			cursor += 1
+			continue
+		var possible_triple := source.substr(cursor, 3)
+		if possible_triple == "\"\"\"" or possible_triple == "'''":
+			triple_quote = possible_triple
+			cursor += 3
+			continue
+		if character == "\"" or character == "'":
+			quote = character
+		cursor += 1
+	return quote.is_empty() and triple_quote.is_empty() and not in_comment
 
 
 static func _hover_result(lines: PackedStringArray, row: int, start: int, finish: int,
