@@ -204,7 +204,7 @@ func _test_vector_native_api_completion() -> bool:
 			break
 	for method_name in required_static:
 		var source: String = "VectorN." + method_name
-		var hover := Features.hover(source, {"line": 0, "character": source.length()}, Positions.UTF16)
+		var hover: Variant = Features.hover(source, {"line": 0, "character": source.length()}, Positions.UTF16)
 		if not (hover is Dictionary) or String(hover.get("contents", {}).get("value", "")).is_empty():
 			all_hovers = false
 			break
