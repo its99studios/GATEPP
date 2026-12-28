@@ -3,7 +3,6 @@ class_name GATEPPAliasResolver
 extends RefCounted
 
 
-const ALIAS_PATTERN := "^(.*?\\S)\\s+aka\\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$"
 const IDENTIFIER_START := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 const IDENTIFIER_PART := IDENTIFIER_START + "0123456789"
 
@@ -12,26 +11,33 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 	var aliases: Dictionary = {}
 	var alias_sources: Dictionary = {}
 	var lines := source.split("\n", true)
-	var pattern := RegEx.new()
-	pattern.compile(ALIAS_PATTERN)
 	var output_lines := lines.duplicate()
 	var class_declarations := _collect_class_declarations(lines)
 	var warnings: Array[String] = []
 	var warning_diagnostics: Array[Dictionary] = []
+	var multiline_delimiter := ""
 
 	for line_index in range(lines.size()):
 		var line: String = lines[line_index]
-		if line.strip_edges().is_empty() or line.strip_edges().begins_with("#"):
+		if not multiline_delimiter.is_empty():
+			if line.contains(multiline_delimiter):
+				multiline_delimiter = ""
 			continue
-		var match := pattern.search(line)
-		if match == null:
+		var triple_double := line.find("\"\"\"")
+		var triple_single := line.find("'''")
+		if triple_double >= 0 or triple_single >= 0:
+			var delimiter := "\"\"\"" if triple_double >= 0 and (triple_single < 0 or triple_double < triple_single) else "'''"
+			var delimiter_position := triple_double if delimiter == "\"\"\"" else triple_single
+			if line.find(delimiter, delimiter_position + 3) < 0:
+				multiline_delimiter = delimiter
 			continue
-		var left_with_indent := String(match.get_string(1))
-		var left := left_with_indent.strip_edges()
-		var alias_name := String(match.get_string(2))
-		var suffix := String(match.get_string(3))
-		if class_declarations.has(alias_name):
-			return _failure("Alias '%s' conflicts with a declaration in this class." % alias_name, line_index + 1)
+		var parsed_alias := _parse_alias_line(line)
+		if parsed_alias.is_empty():
+			continue
+		var left_with_indent := String(parsed_alias.get("left_with_indent", ""))
+		var left := String(parsed_alias.get("left", ""))
+		var alias_name := String(parsed_alias.get("name", ""))
+		var suffix := String(parsed_alias.get("suffix", ""))
 		var declaration_name := _declaration_name(left)
 		var is_declaration := not declaration_name.is_empty()
 		var target := declaration_name if is_declaration else left
@@ -125,6 +131,55 @@ static func _resolve_alias(name: String, aliases: Dictionary, resolved: Dictiona
 		return {"success": true, "target": nested.get("target", target), "chain": nested.get("chain", next_chain), "chained": true}
 	visiting.erase(name)
 	return {"success": true, "target": target, "chain": next_chain, "chained": false}
+
+
+static func _parse_alias_line(line: String) -> Dictionary:
+	var quote := ""
+	var escaped := false
+	var aka_index := -1
+	for index in range(line.length()):
+		var character: String = line[index]
+		if not quote.is_empty():
+			if escaped:
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == quote:
+				quote = ""
+			continue
+		if character == "#":
+			break
+		if character == "\"" or character == "'":
+			quote = character
+			continue
+		if line.substr(index, 3) == "aka":
+			var before_ok := index > 0 and line[index - 1] in [" ", "\t"]
+			var after_index := index + 3
+			var after_ok := after_index < line.length() and line[after_index] in [" ", "\t"]
+			if before_ok and after_ok:
+				aka_index = index
+				break
+	if aka_index < 0:
+		return {}
+	var right := line.substr(aka_index + 3).strip_edges()
+	var alias_pattern := RegEx.new()
+	alias_pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)(.*)$")
+	var alias_match := alias_pattern.search(right)
+	if alias_match == null:
+		return {}
+	var indentation := ""
+	for index in range(line.length()):
+		if line[index] in [" ", "\t"]:
+			indentation += line[index]
+		else:
+			break
+	var left := line.substr(indentation.length(), aka_index - indentation.length()).strip_edges()
+	return {
+		"left_with_indent": indentation + left,
+		"left": left,
+		"name": alias_match.get_string(1),
+		"suffix": alias_match.get_string(2)
+	}
 
 
 static func _collect_class_declarations(lines: PackedStringArray) -> Dictionary:
