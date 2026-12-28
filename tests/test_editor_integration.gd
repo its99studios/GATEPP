@@ -7,6 +7,7 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
+const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
 
@@ -31,6 +32,10 @@ const UID_RENAME_OLD_SCRIPT := "res://gatepp_build/tests/uid_rename_old.gd"
 const UID_RENAME_NEW_SCRIPT := "res://gatepp_build/tests/uid_rename_new.gd"
 const UID_RENAME_OLD_SIDECAR := UID_RENAME_OLD_SCRIPT + ".uid"
 const UID_RENAME_NEW_SIDECAR := UID_RENAME_NEW_SCRIPT + ".uid"
+const DOOR_UID_OLD_PATH := "res://tests/door_uid_old.door"
+const DOOR_UID_NEW_PATH := "res://tests/door_uid_new.door"
+const DOOR_UID_OLD_SIDECAR := DOOR_UID_OLD_PATH + ".uid"
+const DOOR_UID_NEW_SIDECAR := DOOR_UID_NEW_PATH + ".uid"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -46,6 +51,7 @@ func _run() -> void:
 	Registry.set_active(true)
 
 	var failures := 0
+	failures += int(not _test_door_header_uid_assignment())
 	failures += int(not _test_uid_stability_across_rebuilds())
 	failures += int(not _test_uid_stability_across_renames())
 	failures += int(not _test_uid_reference())
@@ -72,6 +78,48 @@ func _run() -> void:
 	else:
 		push_error("GATE++ editor integration: %d test(s) failed." % failures)
 		quit(1)
+
+
+func _test_door_header_uid_assignment() -> bool:
+	_write(DOOR_UID_OLD_PATH, "# Door Header UID fixture\\n")
+	var assigned_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_OLD_PATH)
+	var uid_text := ResourceUID.id_to_text(assigned_uid) if assigned_uid != ResourceUID.INVALID_ID else ""
+	var sidecar_text := FileAccess.get_file_as_string(DOOR_UID_OLD_SIDECAR).strip_edges() if FileAccess.file_exists(DOOR_UID_OLD_SIDECAR) else ""
+	var stable_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_OLD_PATH)
+	var loader := load("res://addons/gatepp/editor/door_header_resource_loader.gd").new()
+	var loader_uid := loader._get_resource_uid(DOOR_UID_OLD_PATH)
+
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(DOOR_UID_OLD_PATH),
+		ProjectSettings.globalize_path(DOOR_UID_NEW_PATH)
+	)
+	var sidecar_rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(DOOR_UID_OLD_SIDECAR),
+		ProjectSettings.globalize_path(DOOR_UID_NEW_SIDECAR)
+	)
+	var renamed_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_NEW_PATH) if rename_error == OK and sidecar_rename_error == OK else ResourceUID.INVALID_ID
+	var resolved_path := ResourceUID.get_id_path(assigned_uid) if assigned_uid != ResourceUID.INVALID_ID else ""
+
+	var passed := (
+		assigned_uid != ResourceUID.INVALID_ID
+		and uid_text.begins_with("uid://")
+		and sidecar_text == uid_text
+		and stable_uid == assigned_uid
+		and loader_uid == assigned_uid
+		and rename_error == OK
+		and sidecar_rename_error == OK
+		and renamed_uid == assigned_uid
+		and resolved_path == DOOR_UID_NEW_PATH
+		and ResourceUID.ensure_path(uid_text) == DOOR_UID_NEW_PATH
+		and not FileAccess.file_exists(DOOR_UID_OLD_PATH + ".uid")
+	)
+	if assigned_uid != ResourceUID.INVALID_ID:
+		ResourceUID.remove_id(assigned_uid)
+	loader = null
+	return _report(
+		"automatically assigns, persists, resolves, and preserves Door Header UIDs across renames",
+		passed
+	)
 
 
 func _test_uid_stability_across_rebuilds() -> bool:
@@ -638,6 +686,10 @@ func _remove_fixtures() -> void:
 		UID_RENAME_NEW_SCRIPT,
 		UID_RENAME_OLD_SIDECAR,
 		UID_RENAME_NEW_SIDECAR,
+		DOOR_UID_OLD_PATH,
+		DOOR_UID_NEW_PATH,
+		DOOR_UID_OLD_SIDECAR,
+		DOOR_UID_NEW_SIDECAR,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
 		BUILD_DIR + "/scene_fixture.gd",
