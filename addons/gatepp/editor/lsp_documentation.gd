@@ -5,6 +5,33 @@ extends RefCounted
 ## Keep this resource self-contained so the LSP works offline and in packaged projects.
 
 const TOPICS := {
+	"VectorN": """### VectorN
+
+An arbitrary-dimensional floating-point vector. Its dimension is immutable after construction. Components are mutable; use zero-based indexing or x, y, z, and w for the first four components.
+
+Construct with VectorN(dimension: values...) or shorthand nf(...) / vecN(...). The n(...) shorthand infers integer or floating-point components.
+""",
+	"VectorNi": """### VectorNi
+
+An arbitrary-dimensional integer vector. Its dimension is immutable after construction. Components are mutable; use zero-based indexing or x, y, z, and w for the first four components.
+
+Construct with VectorNi(dimension: values...) or shorthand ni(...) / vecNi(...). The n(...) shorthand infers integer or floating-point components.
+""",
+	"nf": "### nf(values...)\n\nConstructs a floating-point VectorN.",
+	"ni": "### ni(values...)\n\nConstructs an integer VectorNi.",
+	"n": "### n(values...)\n\nConstructs VectorNi when all components are integers; otherwise constructs VectorN.",
+	"vecN": "### vecN(values...)\n\nConstructs a floating-point VectorN.",
+	"vecNi": "### vecNi(values...)\n\nConstructs an integer VectorNi.",
+	"dimension": "### dimension\n\nRead-only number of components in this vector.",
+	"negated": "### negated()\n\nReturns a new vector with every component negated.",
+	"remainder": "### remainder(other)\n\nReturns the component-wise integer remainder. Available on VectorNi.",
+	"compare": "### compare(other)\n\nCompares equal-dimensional vectors lexicographically. Returns -1, 0, or 1.",
+	"dot": "### dot(other)\n\nReturns the dot product of two equal-dimensional vectors.",
+	"normalized": "### normalized()\n\nReturns a floating-point vector with unit length. A zero vector remains zero.",
+	"direction_to": "### direction_to(other)\n\nReturns the normalized direction from this vector to another equal-dimensional vector.",
+	"min_vector": "### min_vector(other)\n\nReturns a vector containing the component-wise minima.",
+	"max_vector": "### max_vector(other)\n\nReturns a vector containing the component-wise maxima.",
+	"clamp_vector": "### clamp_vector(minimum, maximum)\n\nClamps each component between the corresponding components of the supplied bounds.",
 	"bump": """### bump(component?)
 
 Advances the configured default component, or the explicitly named component. Lower components reset according to their `no_reset()` rules; reaching a component limit rolls over to the component on its left.
