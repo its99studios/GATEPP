@@ -42,6 +42,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Autoload Annotation](#autoload-annotation)
   - [Var-less Export Declaration](#var-less-export-declaration)
   - [Ignore Annotation](#ignore-annotation)
+  - [Private Aliases](#private-aliases)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -759,6 +760,108 @@ push_error("Script does not work.")
 ```
 
 The `@ignore` annotation determines strips logs and/or warnings during compilation (but keeps them on the source `.gatepp`). `@ignore` defaults to strip only warnings.
+
+## Private Aliases
+```GDScript
+# UID alias
+uid://675747 aka CurrencyUID
+
+const CURRENCY: PackedScene = ^CurrencyUID
+
+# Path alias
+"res://items/currency.tscn" aka CurrencyPath
+
+const CURRENCY: PackedScene = preload(CurrencyPath)
+
+# Variable alias
+var health aka HP: int = 100
+var experience: int = 12
+
+xp aka XP
+
+HP -= 10
+experience / 2
+print(health) # 90
+print(XP)	# 6
+
+# Constant alias
+const MAX_HEALTH aka MaxHP: int = 100
+
+var health: int = MaxHP
+
+# Function alias
+func calculate_damage aka CalculateDamage(base: int, multiplier: float) -> int:
+    return int(base * multiplier)
+
+var damage := CalculateDamage(20, 1.5)
+
+# Tick function alias
+tick update aka Update(delta):
+    position += velocity * delta
+
+# Type aliases
+String aka Text
+float aka Decimal
+Vector2 aka Position2D
+
+var player_name: Text = "Mark"
+var speed: Decimal = 5.0
+var position: Position2D = Vector2.ZERO
+
+# Versioning alias
+versioning PhaseVer(P, M, m, p) aka PhaseVersion:
+    format = P.M.m.p
+
+# Class alias
+class_name Player
+
+Player aka PlayerType
+
+var player: PlayerType
+
+# Signal alias
+signal damaged(amount: int) aka OnDamaged
+
+OnDamaged.emit(10)
+
+# Features introduced in GATE
+# Struct alias
+struct PlayerData:
+    var health: int
+    var mana: int
+
+PlayerData aka CharacterData
+
+var player: CharacterData
+
+# Generic aliases
+Array[int] aka IntegerArray
+
+var inventory: IntegerArray
+
+struct Container[T]:
+    var value: T
+
+Container aka GenericContainer
+
+var numbers: GenericContainer[int]
+
+# Interface alias
+interface Damageable:
+    func take_damage(amount: int)
+
+Damageable aka CanTakeDamage
+
+class_name Enemy
+
+implements CanTakeDamage
+```
+
+The `aka` keyword allows the creation of aliases for UIDs, paths, variables, constants, functions, tick functions, types, versioning, classes, signals, structs, generics, and interfaces. **`aka` aliases are limited to the class, or if defined in a [header](#door-headers-door), the classes that use the header.** PascalCase is reccomended for aliases, but the compiler does not force it.
+
+If a declaration inside the file already has the same name as an alias, a compilation error will be thrown. **Private aliases take priority over declarations outside their scope.**
+
+NOTE: Defining an alias for a UID will not provide the same function as the [UID literal](#uid-literals). To load a UID using an alias, you must use `load(alias)` or `preload(alias)`.
 
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
