@@ -13,16 +13,6 @@ func _create_vector(values: Array) -> GATEPPVectorBase:
 	return load("res://addons/gatepp/runtime/vector_n.gd").new(_dimension, values)
 
 
-
-static func from_angle(angle: float) -> VectorN:
-	return VectorN.new(2, [cos(angle), sin(angle)])
-
-
-static func octahedron_decode(uv: Vector2) -> VectorN:
-	var decoded := Vector3.octahedron_decode(uv)
-	return VectorN.new(3, [decoded.x, decoded.y, decoded.z])
-
-
 static func from_angle(angle: float) -> VectorN:
 	var result := Vector2.from_angle(angle)
 	return VectorN.new(2, [result.x, result.y])
