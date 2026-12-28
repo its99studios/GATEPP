@@ -84,6 +84,10 @@ static func references(source_path: String, source_text: String, position: Dicti
 	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
 	if alias_context.is_empty():
 		return []
+	var requested_line := int(position.get("line", 0)) + 1
+	var current_visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
+	if not current_visible_lines.has(requested_line):
+		return []
 	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
 	var result: Array = []
 	for path in target_paths:
@@ -119,6 +123,10 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 		return null
 	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
 	if alias_context.is_empty():
+		return null
+	var requested_line := int(position.get("line", 0)) + 1
+	var current_visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
+	if not current_visible_lines.has(requested_line):
 		return null
 	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
 	var validation_paths: Array[String] = []
