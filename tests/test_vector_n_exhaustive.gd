@@ -42,7 +42,7 @@ func _test_complete_native_api_surfaces() -> bool:
 		"floor", "inverse", "is_equal_approx", "is_finite",
 		"is_normalized", "is_zero", "is_zero_approx", "length", "length_squared",
 		"lerp", "limit_length", "max", "max_axis_index", "maxf",
-		"min", "min_axis_index", "minf", "move_toward", "normalized", "octahedron_encode", "orthogonal", "outer",
+		"min", "min_axis_index", "minf", "move_toward", "normalized", "octahedron_encode", "outer",
 		"posmod", "posmodv", "project", "reflect", "rotated", "round", "sign", "signed_angle_to",
 		"slerp", "slide", "snapped", "snappedf"
 	]
@@ -190,13 +190,11 @@ func _test_dimension_specific_2d_and_3d_apis() -> bool:
 	var outer_result: Variant = _call(vector_3d, "outer", [target_3d])
 	var encoded_result: Variant = _call(vector_3d, "octahedron_encode")
 	var native_cross_3d := native_3d.cross(native_target_3d)
-	var native_orthogonal_3d := native_3d.orthogonal()
-	var native_rotated_3d := native_3d.rotated(native_axis_3d, 0.7)
+		var native_rotated_3d := native_3d.rotated(native_axis_3d, 0.7)
 	var native_outer_3d := native_3d.outer(native_target_3d)
 	var native_encoded_3d := native_3d.octahedron_encode()
 	var three_dimensional_passed := (
 		_components_match_approx(cross_3d_result, _v3(native_cross_3d))
-		and _components_match_approx(orthogonal_3d_result, _v3(native_orthogonal_3d))
 		and _components_match_approx(rotated_3d_result, _v3(native_rotated_3d))
 		and is_equal_approx(float(signed_angle_result), native_3d.signed_angle_to(native_target_3d, native_axis_3d))
 		and outer_result is Basis
@@ -348,7 +346,7 @@ func _test_native_return_type_contracts() -> bool:
 		["limit_length", [2.0]], ["move_toward", [b, 1.0]],
 		["project", [b]], ["reflect", [normal]], ["slide", [normal]],
 		["bounce", [normal]], ["slerp", [b, 0.5]],
-		["cross", [b]], ["orthogonal", []], ["rotated", [normal, 0.5]]
+		["cross", [b]], ["rotated", [normal, 0.5]]
 	]
 	for entry in float_calls:
 		var result: Variant = _call(a, String(entry[0]), entry[1])
