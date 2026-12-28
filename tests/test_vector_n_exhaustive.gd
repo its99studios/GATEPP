@@ -19,6 +19,7 @@ func run() -> int:
 	failures += int(not _test_arithmetic_result_types())
 	failures += int(not _test_dimensions_and_copy_semantics())
 	failures += int(not _test_numeric_edge_cases())
+	failures += int(not _test_exact_zero_predicate())
 	failures += int(not _test_axis_indices_match_native_vectors())
 	if failures == 0:
 		print("GATE++ VectorN/VectorNi exhaustive runtime audit: all tests passed.")
@@ -354,6 +355,21 @@ func _test_numeric_edge_cases() -> bool:
 		and not bool(_call(zero, "is_normalized"))
 		and integer.get_components() == [-3, 4, -5]
 		and converted.get_components() == [1, -2, 3]
+	)
+
+
+func _test_exact_zero_predicate() -> bool:
+	var zero_float := VectorNScript.new(3, [0.0, -0.0, 0.0])
+	var tiny_float := VectorNScript.new(3, [0.00000000000000000001, 0.0, 0.0])
+	var zero_integer := VectorNiScript.new(3, [0, 0, 0])
+	var nonzero_integer := VectorNiScript.new(3, [0, 1, 0])
+	return _report(
+		"distinguishes exact zero from approximate zero for native boolean semantics",
+		bool(_call(zero_float, "is_zero"))
+		and not bool(_call(tiny_float, "is_zero"))
+		and bool(_call(zero_integer, "is_zero"))
+		and not bool(_call(nonzero_integer, "is_zero"))
+		and bool(_call(tiny_float, "is_zero_approx"))
 	)
 
 
