@@ -28,6 +28,10 @@ func run() -> int:
 	failures += int(not _test_ignores_strings_and_comments())
 	failures += int(not _test_multi_file_alias_visibility())
 	failures += int(not _test_shared_header_alias_scope())
+	failures += int(not _test_class_alias_rename_collision())
+	failures += int(not _test_header_alias_rename_collision())
+	failures += int(not _test_unrelated_header_alias_scope())
+	failures += int(not _test_aliases_are_not_inherited())
 	if failures == 0:
 		print("GATE++ alias LSP navigation: all tests passed.")
 		return 0
@@ -231,6 +235,81 @@ func _test_alias_rename() -> bool:
 	return _report(
 		"renames alias declarations and usages",
 		edits.size() == 3 and String(edits[0].get("newText", "")) == "MoneyUID"
+	)
+
+
+func _test_class_alias_rename_collision() -> bool:
+	var source := "uid://675747 aka CurrencyUID\nvar MoneyUID: int\nvar value = CurrencyUID"
+	var overlays := {SOURCE_PATH: source}
+	var edit: Variant = Navigation.rename(
+		SOURCE_PATH, source, {"line": 2, "character": 20},
+		overlays, Positions.UTF16, "MoneyUID"
+	)
+	return _report(
+		"rejects renaming a class-private alias into a class declaration",
+		edit == null
+	)
+
+
+func _test_header_alias_rename_collision() -> bool:
+	var header := "uid://675747 aka CurrencyUID"
+	var consumer := "include \"gatepp_alias_shared.door\"\nvar MoneyUID: int\nvar value = CurrencyUID"
+	var overlays := {
+		SHARED_HEADER_PATH: header,
+		SHARED_CONSUMER_A_PATH: consumer
+	}
+	var edit: Variant = Navigation.rename(
+		SHARED_CONSUMER_A_PATH, consumer, {"line": 2, "character": 20},
+		overlays, Positions.UTF16, "MoneyUID"
+	)
+	return _report(
+		"rejects renaming a shared header alias into a consuming class declaration",
+		edit == null
+	)
+
+
+func _test_unrelated_header_alias_scope() -> bool:
+	var header := "uid://675747 aka CurrencyUID"
+	var consumer := "include \"gatepp_alias_shared.door\"\nvar value = CurrencyUID"
+	var unrelated := "uid://999 aka CurrencyUID\nvar unrelated = CurrencyUID"
+	var overlays := {
+		SHARED_HEADER_PATH: header,
+		SHARED_CONSUMER_A_PATH: consumer,
+		UNRELATED_CLASS_PATH: unrelated
+	}
+	var context := Navigation._alias_context(
+		SHARED_CONSUMER_A_PATH, consumer, overlays, "CurrencyUID"
+	)
+	var scope := Navigation._alias_scope_paths(
+		SHARED_CONSUMER_A_PATH, context, overlays
+	)
+	var edit: Variant = Navigation.rename(
+		SHARED_CONSUMER_A_PATH, consumer, {"line": 1, "character": 17},
+		overlays, Positions.UTF16, "MoneyUID"
+	)
+	var changes: Dictionary = edit.get("changes", {}) if edit is Dictionary else {}
+	var unrelated_uri := "file://" + ProjectSettings.globalize_path(UNRELATED_CLASS_PATH).replace(" ", "%20")
+	return _report(
+		"keeps same-named aliases in unrelated classes outside a Door Header rename",
+		not scope.has(UNRELATED_CLASS_PATH) and not changes.has(unrelated_uri)
+	)
+
+
+func _test_aliases_are_not_inherited() -> bool:
+	var base_path := "user://gatepp_alias_base.gatepp"
+	var derived_path := "user://gatepp_alias_derived.gatepp"
+	var base := "class_name AliasBase\nuid://675747 aka CurrencyUID"
+	var derived := "class_name AliasDerived\nextends AliasBase\nvar value = CurrencyUID"
+	var overlays := {
+		base_path: base,
+		derived_path: derived
+	}
+	var visible := Features._visible_aliases(
+		derived, 2, derived_path, overlays
+	)
+	return _report(
+		"does not inherit class-private aliases through class inheritance",
+		not visible.has("CurrencyUID")
 	)
 
 
