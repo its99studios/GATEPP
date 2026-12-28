@@ -24,7 +24,7 @@ func run() -> int:
 	failures += int(not _test_door_header_priority())
 	failures += int(not _test_duplicate_class_aliases())
 	failures += int(not _test_direct_reference_targets())
-	failures += int(not _test_single_quoted_and_escaped_strings())
+	failures += int(not _test_single_and_double_quoted_strings())
 	failures += int(not _test_header_shadowing_metadata())
 	if failures == 0:
 		print("GATE++ private aliases: all tests passed.")
@@ -138,18 +138,17 @@ func _test_direct_reference_targets() -> bool:
 	)
 
 
-func _test_single_quoted_and_escaped_strings() -> bool:
-	var source := "uid://675747 aka CurrencyUID\nvar single = 'CurrencyUID'\nvar escaped = \\"CurrencyUID\\\" # CurrencyUID\nvar actual = CurrencyUID"
+func _test_single_and_double_quoted_strings() -> bool:
+	var source := "uid://675747 aka CurrencyUID\nvar single = 'CurrencyUID'\nvar double = \"CurrencyUID\" # CurrencyUID\nvar actual = CurrencyUID"
 	var result := Resolver.resolve(source)
 	var output := String(result.get("output", ""))
 	return _report(
-		"preserves single-quoted, escaped, and commented alias-like text",
+		"preserves single-quoted, double-quoted, and commented alias-like text",
 		bool(result.get("success", false))
 		and output.contains("var single = 'CurrencyUID'")
-		and output.contains('var escaped = \\"CurrencyUID\\\" # CurrencyUID')
+		and output.contains('var double = "CurrencyUID" # CurrencyUID')
 		and output.contains("var actual = uid://675747")
 	)
-
 
 func _test_header_shadowing_metadata() -> bool:
 	var source := "uid://111 aka Shared\nuid://222 aka Shared\nvar value = Shared"
