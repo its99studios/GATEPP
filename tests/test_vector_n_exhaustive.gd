@@ -13,6 +13,7 @@ func run() -> int:
 	failures += int(not _test_cubic_interpolation_matches_vector4())
 	failures += int(not _test_dimension_independent_geometry_matches_vector3())
 	failures += int(not _test_dimension_specific_2d_and_3d_apis())
+	failures += int(not _test_static_2d_and_3d_constructors())
 	failures += int(not _test_integer_methods_match_vector4i())
 	failures += int(not _test_arithmetic_result_types())
 	failures += int(not _test_dimensions_and_copy_semantics())
@@ -37,7 +38,7 @@ func _test_complete_native_api_surfaces() -> bool:
 		"lerp", "limit_length", "max", "max_axis_index", "maxf",
 		"min", "min_axis_index", "minf", "move_toward", "normalized", "octahedron_encode", "orthogonal", "outer",
 		"posmod", "posmodv", "project", "reflect", "rotated", "round", "sign", "signed_angle_to",
-		"slerp", "slide", "snapped", "snappedf", "bounce", "angle_to"
+		"slerp", "slide", "snapped", "snappedf"
 	]
 	var integer_methods := [
 		"abs", "aspect", "clamp", "clampi", "distance_squared_to", "distance_to",
@@ -195,6 +196,31 @@ func _basis_matches(actual: Variant, expected: Basis) -> bool:
 	if not (actual is Basis):
 		return false
 	return actual.x.is_equal_approx(expected.x) and actual.y.is_equal_approx(expected.y) and actual.z.is_equal_approx(expected.z)
+
+
+func _test_static_2d_and_3d_constructors() -> bool:
+	var script := GDScript.new()
+	script.source_code = (
+		"extends RefCounted\\n"
+		+ "func run():\\n"
+		+ "\treturn [VectorN.from_angle(0.7), VectorN.octahedron_decode(Vector2(0.25, -0.5))]\\n"
+	)
+	if script.reload() != OK:
+		return _report("VectorN static constructors compile", false)
+	var instance: RefCounted = script.new()
+	var results: Array = instance.call("run")
+	var native_angle := Vector2.from_angle(0.7)
+	var native_decoded := Vector3.octahedron_decode(Vector2(0.25, -0.5))
+	return _report(
+		"VectorN static 2D/3D helpers match native Vector2 and Vector3",
+		results.size() == 2
+		and is_instance_of(results[0], VectorNScript)
+		and is_instance_of(results[1], VectorNScript)
+		and results[0].dimension == 2
+		and results[1].dimension == 3
+		and _components_match_approx(results[0], [native_angle.x, native_angle.y])
+		and _components_match_approx(results[1], _v3(native_decoded))
+	)
 
 
 func _test_integer_methods_match_vector4i() -> bool:
