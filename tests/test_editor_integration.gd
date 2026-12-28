@@ -427,7 +427,7 @@ func _test_vector_n_end_to_end() -> bool:
 	_remove_vector_n_fixture(source_path, script_path)
 	return _report(
 		"compiles and executes VectorN arithmetic, comparisons, indexing, strict equality, and VectorNi remainder",
-		script != null and actual == "14.0, true, false, 3"
+		script != null and actual == "14.0, true, false, false, 3"
 	)
 
 
