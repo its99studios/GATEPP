@@ -22,6 +22,10 @@ func run() -> int:
 	failures += int(not _test_rejects_class_collisions())
 	failures += int(not _test_detects_declarations_before_multiline_strings())
 	failures += int(not _test_door_header_priority())
+	failures += int(not _test_duplicate_class_aliases())
+	failures += int(not _test_direct_reference_targets())
+	failures += int(not _test_single_quoted_and_escaped_strings())
+	failures += int(not _test_header_shadowing_metadata())
 	if failures == 0:
 		print("GATE++ private aliases: all tests passed.")
 		return 0
@@ -113,6 +117,60 @@ func _test_door_header_priority() -> bool:
 	]
 	var result := Resolver.resolve(source, origins)
 	return _report("prioritizes class aliases, then the first Door Header", bool(result.get("success", false)) and String(result.get("output", "")).contains("var value = uid://333") and not String(result.get("output", "")).contains("aka") and result.get("warnings", []).size() == 2)
+
+
+func _test_duplicate_class_aliases() -> bool:
+	var result := Resolver.resolve("uid://111 aka Shared\nuid://222 aka Shared")
+	return _report(
+		"rejects duplicate aliases declared by the same class",
+		not bool(result.get("success", false))
+		and String(result.get("message", "")).contains("Duplicate class alias")
+	)
+
+
+func _test_direct_reference_targets() -> bool:
+	var source := "CurrencyResource.Path[0] aka ResourceEntry\nvar a = ResourceEntry"
+	var result := Resolver.resolve(source)
+	return _report(
+		"accepts direct member and indexed reference targets",
+		bool(result.get("success", false))
+		and String(result.get("output", "")).contains("var a = CurrencyResource.Path[0]")
+	)
+
+
+func _test_single_quoted_and_escaped_strings() -> bool:
+	var source := "uid://675747 aka CurrencyUID\nvar single = 'CurrencyUID'\nvar escaped = \\"CurrencyUID\\\" # CurrencyUID\nvar actual = CurrencyUID"
+	var result := Resolver.resolve(source)
+	var output := String(result.get("output", ""))
+	return _report(
+		"preserves single-quoted, escaped, and commented alias-like text",
+		bool(result.get("success", false))
+		and output.contains("var single = 'CurrencyUID'")
+		and output.contains('var escaped = \\"CurrencyUID\\\" # CurrencyUID')
+		and output.contains("var actual = uid://675747")
+	)
+
+
+func _test_header_shadowing_metadata() -> bool:
+	var source := "uid://111 aka Shared\nuid://222 aka Shared\nvar value = Shared"
+	var origins: Array = [
+		{"source": "res://first.door", "line": 4},
+		{"source": "res://second.door", "line": 9},
+		{"source": "res://class.gatepp", "line": 1}
+	]
+	var result := Resolver.resolve(source, origins)
+	var declarations: Array = result.get("alias_declarations", [])
+	var warning_diagnostics: Array = result.get("warning_diagnostics", [])
+	return _report(
+		"retains first-header alias origin and reports later-header shadowing",
+		bool(result.get("success", false))
+		and String(result.get("output", "")).contains("var value = uid://111")
+		and declarations.size() == 1
+		and int(declarations[0].get("line", 0)) == 1
+		and bool(declarations[0].get("is_header", false))
+		and warning_diagnostics.size() == 1
+		and String(warning_diagnostics[0].get("message", "")).contains("earlier header")
+	)
 
 
 func _report(description: String, passed: bool) -> bool:
