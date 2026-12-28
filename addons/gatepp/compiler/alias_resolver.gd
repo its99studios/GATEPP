@@ -219,7 +219,7 @@ static func _is_direct_target(value: String) -> bool:
 	if target.begins_with("uid://") or target.begins_with("^uid://"):
 		return true
 	if target.begins_with("\"") or target.begins_with("'"):
-		return target.length() >= 2 and target[-1] == target[0]
+		return target.length() >= 2 and target.substr(target.length() - 1, 1) == target.substr(0, 1)
 	if target.is_valid_int() or target.is_valid_float() or target in ["true", "false", "null"]:
 		return true
 	var reference := RegEx.new()
