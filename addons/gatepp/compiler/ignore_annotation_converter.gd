@@ -20,8 +20,8 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 		methods.append(method)
 	call_pattern.compile("^\\s*(?:" + "|".join(methods) + ")\\s*\\(")
 
-	for index in range(lines.size()):
-		var match_result := annotation_pattern.search(lines[index])
+	for line_index in range(lines.size()):
+		var match_result := annotation_pattern.search(lines[line_index])
 		if match_result == null:
 			continue
 		var options_text := String(match_result.get_string(1)).strip_edges()
@@ -29,15 +29,15 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 		if match_result.get_start(1) < 0:
 			options.append("warn")
 		elif options_text.is_empty():
-			return _failure(index + 1, "@ignore() requires at least one option.")
+			return _failure(line_index + 1, "@ignore() requires at least one option.")
 		else:
 			for option in options_text.split(","):
 				var normalized := option.strip_edges()
 				if normalized.is_empty() or normalized not in ["log", "warn"]:
-					return _failure(index + 1, "Invalid @ignore option: %s" % normalized)
+					return _failure(line_index + 1, "Invalid @ignore option: %s" % normalized)
 				if not options.has(normalized):
 					options.append(normalized)
-		var origin := _origin_for_line(index, line_origins)
+		var origin := _origin_for_line(line_index, line_origins)
 		var key := String(origin.get("source", "__single__"))
 		if not origin_flags.has(key):
 			origin_flags[key] = {"log": false, "warn": false}
@@ -45,7 +45,7 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 			origin_flags[key][option] = true
 		flags.log = flags.log or options.has("log")
 		flags.warn = flags.warn or options.has("warn")
-		lines[index] = ""
+		lines[line_index] = ""
 
 	var index := 0
 	while index < lines.size():
