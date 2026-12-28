@@ -55,15 +55,15 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 				aliases[alias_name] = target
 				alias_sources[alias_name] = {"is_header": false, "line": line_index + 1}
 			elif is_header and previous_header:
-				var warning_message := "Door Header alias '%s' is shadowed by an earlier header." % alias_name
-				warnings.append("GATE++: " + warning_message)
-				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": warning_message})
+				var header_warning_message := "Door Header alias '%s' is shadowed by an earlier header." % alias_name
+				warnings.append("GATE++: " + header_warning_message)
+				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": header_warning_message})
 			elif not is_header and not previous_header:
 				return _failure("Duplicate class alias '%s'." % alias_name, line_index + 1)
 			else:
-				var warning_message := "Class alias '%s' takes priority over a Door Header alias." % alias_name
-				warnings.append("GATE++: " + warning_message)
-				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": warning_message})
+				var priority_warning_message := "Class alias '%s' takes priority over a Door Header alias." % alias_name
+				warnings.append("GATE++: " + priority_warning_message)
+				warning_diagnostics.append({"name": alias_name, "line": line_index + 1, "message": priority_warning_message})
 				output_lines[line_index] = ""
 				continue
 		else:
@@ -79,12 +79,12 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 			return _failure(String(result.get("message", "Circular alias reference.")), int(alias_sources[alias_name].get("line", 1)))
 		resolved[alias_name] = result.get("target", "")
 		if bool(result.get("chained", false)):
-			var warning_message := "Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))]
-			warnings.append("GATE++: " + warning_message)
+			var chain_warning_message := "Alias '%s' targets another alias; resolved chain: %s." % [alias_name, " -> ".join(result.get("chain", []))]
+			warnings.append("GATE++: " + chain_warning_message)
 			warning_diagnostics.append({
 				"name": String(alias_name),
 				"line": int(alias_sources[alias_name].get("line", 1)),
-				"message": warning_message
+				"message": chain_warning_message
 			})
 
 	var alias_declarations: Array[Dictionary] = []
