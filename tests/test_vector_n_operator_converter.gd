@@ -40,8 +40,8 @@ func _test_compound_assignments() -> bool:
 
 
 func _test_scalar_multiplication() -> bool:
-	var source := "var a: VectorN\nvar left = a * 2.0\nvar right = 2.0 * a\nvar quotient = a / 2.0\nvar negated = -a"
-	var expected := "var a: VectorN\nvar left = a.multiply(2.0)\nvar right = a.multiply(2.0)\nvar quotient = a.divide(2.0)\nvar negated = a.negated()"
+	var source := "var a: VectorN\nvar left = a * 2.0\nvar right = 2.0 * a\nvar quotient = a / 2.0\nvar negated = -a\nfunc invert(value: VectorN) -> VectorN:\n\treturn -value"
+	var expected := "var a: VectorN\nvar left = a.multiply(2.0)\nvar right = a.multiply(2.0)\nvar quotient = a.divide(2.0)\nvar negated = a.negated()\nfunc invert(value: VectorN) -> VectorN:\n\treturn value.negated()"
 	return _report("converts scalar multiplication and division", Converter.convert(source) == expected)
 
 
