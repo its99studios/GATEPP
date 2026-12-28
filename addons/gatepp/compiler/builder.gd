@@ -416,9 +416,13 @@ static func build_file(
 			)
 		return ERR_PARSE_ERROR
 	if report_errors:
+		var ignore_source_flags: Dictionary = ignore_result.get("source_flags", {})
 		for alias_warning in alias_result.get("warning_diagnostics", []):
 			var warning_line := int(alias_warning.get("line", 1))
 			var warning_origin: Dictionary = alias_origins[warning_line - 1] if warning_line > 0 and warning_line <= alias_origins.size() and alias_origins[warning_line - 1] is Dictionary else {}
+			var warning_source := String(warning_origin.get("source", resolved_source))
+			if bool(ignore_source_flags.get(warning_source, {}).get("warn", false)):
+				continue
 			push_warning(
 				"GATE++: %s (%s:%d)"
 				% [
