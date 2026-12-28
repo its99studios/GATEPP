@@ -55,8 +55,8 @@ func _test_unary_plus() -> bool:
 
 
 func _test_boolean_context() -> bool:
-	var source := "var a: VectorN\\nvar b: VectorNi\\nif a:\\n\\tpass\\nif not b:\\n\\tpass"
-	var expected := "var a: VectorN\\nvar b: VectorNi\\nif not a.is_zero():\\n\\tpass\\nif b.is_zero():\\n\\tpass"
+	var source := "var a: VectorN\nvar b: VectorNi\nif a:\n\tpass\nif not b:\n\tpass"
+	var expected := "var a: VectorN\nvar b: VectorNi\nif not a.is_zero():\n\tpass\nif b.is_zero():\n\tpass"
 	return _report("converts vector truthiness to exact zero checks", Converter.convert(source) == expected)
 
 
