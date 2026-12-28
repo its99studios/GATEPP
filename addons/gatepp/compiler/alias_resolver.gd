@@ -3,7 +3,7 @@ class_name GATEPPAliasResolver
 extends RefCounted
 
 
-const ALIAS_PATTERN := "^[ \\t]*(.+?)\\s+aka\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:#.*)?$"
+const ALIAS_PATTERN := "^(.*?\\S)\\s+aka\\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$"
 const IDENTIFIER_START := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
 const IDENTIFIER_PART := IDENTIFIER_START + "0123456789"
 
@@ -24,12 +24,17 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		var match := pattern.search(line)
 		if match == null:
 			continue
-		var left := String(match.get_string(1)).strip_edges()
+		var left_with_indent := String(match.get_string(1))
+		var left := left_with_indent.strip_edges()
 		var alias_name := String(match.get_string(2))
+		var suffix := String(match.get_string(3))
 		var declaration_name := _declaration_name(left)
-		var target := declaration_name if not declaration_name.is_empty() else left
+		var is_declaration := not declaration_name.is_empty()
+		var target := declaration_name if is_declaration else left
 		if target.is_empty():
 			return _failure("An alias must target a direct value or reference.", line_index + 1)
+		if not is_declaration and not suffix.strip_edges().is_empty() and not suffix.strip_edges().begins_with("#"):
+			continue
 		var origin: Dictionary = line_origins[line_index] if line_index < line_origins.size() and line_origins[line_index] is Dictionary else {}
 		var is_header := String(origin.get("source", "")).ends_with(".door")
 		if aliases.has(alias_name):
@@ -47,7 +52,7 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		else:
 			aliases[alias_name] = target
 			alias_sources[alias_name] = {"is_header": is_header, "line": line_index + 1}
-		output_lines[line_index] = ""
+		output_lines[line_index] = left_with_indent + suffix if is_declaration else ""
 
 	var resolved: Dictionary = {}
 	var visiting: Dictionary = {}
