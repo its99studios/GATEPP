@@ -50,6 +50,41 @@ const VERSIONING_DECLARATION_ITEMS := [
 	{"label": "breaking_change", "detail": "Signal emitted when a breaking component changes"}
 ]
 
+const VECTOR_RUNTIME_METHODS := [
+	{"label": "get_component", "detail": "Read a zero-based vector component"},
+	{"label": "set_component", "detail": "Write a zero-based vector component"},
+	{"label": "get_dimension", "detail": "Get the immutable vector dimension"},
+	{"label": "get_components", "detail": "Get a copy of all vector components"},
+	{"label": "to_vector_n", "detail": "Convert to floating-point VectorN"},
+	{"label": "to_vector_ni", "detail": "Convert to integer VectorNi"},
+	{"label": "add", "detail": "Add another vector component-wise"},
+	{"label": "subtract", "detail": "Subtract another vector component-wise"},
+	{"label": "multiply", "detail": "Multiply by a vector or scalar"},
+	{"label": "divide", "detail": "Divide by a vector or scalar"},
+	{"label": "remainder", "detail": "Calculate integer component-wise remainder"},
+	{"label": "negated", "detail": "Return the negated vector"},
+	{"label": "dot", "detail": "Calculate the dot product"},
+	{"label": "length", "detail": "Calculate vector length"},
+	{"label": "length_squared", "detail": "Calculate squared vector length"},
+	{"label": "distance_to", "detail": "Calculate distance to another vector"},
+	{"label": "distance_squared_to", "detail": "Calculate squared distance to another vector"},
+	{"label": "normalized", "detail": "Return a normalized floating-point vector"},
+	{"label": "direction_to", "detail": "Return the normalized direction to another vector"},
+	{"label": "abs_vector", "detail": "Return component-wise absolute values"},
+	{"label": "is_equal_approx", "detail": "Compare components approximately"},
+	{"label": "compare", "detail": "Compare vectors lexicographically"},
+	{"label": "is_equal_to", "detail": "Test exact vector equality"},
+	{"label": "is_not_equal_to", "detail": "Test exact vector inequality"},
+	{"label": "is_less_than", "detail": "Test lexicographic less-than"},
+	{"label": "is_less_than_or_equal", "detail": "Test lexicographic less-than-or-equal"},
+	{"label": "is_greater_than", "detail": "Test lexicographic greater-than"},
+	{"label": "is_greater_than_or_equal", "detail": "Test lexicographic greater-than-or-equal"},
+	{"label": "min_vector", "detail": "Return component-wise minima"},
+	{"label": "max_vector", "detail": "Return component-wise maxima"},
+	{"label": "clamp_vector", "detail": "Clamp each component between vector bounds"},
+	{"label": "duplicate_vector", "detail": "Create an independent vector copy"}
+]
+
 const VERSION_RUNTIME_METHODS := [
 	{"label": "bump", "detail": "Advance the default or named version component"},
 	{"label": "set_component", "detail": "Validate and update one component"},
@@ -94,7 +129,12 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		else:
 			var parts := prefix.trim_suffix(".").split(".")
 			var receiver := String(parts[parts.size() - 1]) if not parts.is_empty() else ""
-			candidates = VERSION_RUNTIME_METHODS if _is_version_receiver(text, receiver) else TRANSFORMER_METHODS
+			if _is_vector_receiver(text, receiver):
+				candidates = VECTOR_RUNTIME_METHODS
+			elif _is_version_receiver(text, receiver):
+				candidates = VERSION_RUNTIME_METHODS
+			else:
+				candidates = TRANSFORMER_METHODS
 	elif inside_versioning and (current_line.begins_with("\t") or current_line.begins_with(" ")) and (prefix.is_empty() or prefix.ends_with(" ")):
 		candidates = VERSIONING_DECLARATION_ITEMS
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
@@ -252,3 +292,16 @@ static func _is_version_receiver(source: String, receiver: String) -> bool:
 				if declaration.contains(type_name + ".new("):
 					return true
 	return false
+
+
+static func _is_vector_receiver(source: String, receiver: String) -> bool:
+	if receiver in ["VectorN", "VectorNi"]:
+		return true
+	if receiver.is_empty():
+		return false
+	var pattern := RegEx.new()
+	pattern.compile("\\b(?:var|let)\\s+" + receiver + "\\s*:\\s*VectorN[i]?\\b")
+	if pattern.search(source) != null:
+		return true
+	pattern.compile("\\b(?:var|let)\\s+" + receiver + "\\s*(?::=|=)\\s*(?:VectorN[i]?\\.new|(?:nf|ni|n|vecN|vecNi)\\s*\\()")
+	return pattern.search(source) != null
