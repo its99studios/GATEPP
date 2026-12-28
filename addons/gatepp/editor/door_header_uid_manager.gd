@@ -2,6 +2,8 @@
 class_name GATEPPDoorHeaderUIDManager
 extends RefCounted
 
+const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+
 
 static func ensure_uid(path: String) -> int:
 	var normalized_path := path.simplify_path()
@@ -44,7 +46,7 @@ static func ensure_uid(path: String) -> int:
 static func ensure_project_uids(root: String = "res://") -> Dictionary:
 	var assigned := PackedStringArray()
 	var failed := PackedStringArray()
-	for path in _find_door_files(root):
+	for path in Builder.find_door_files(root):
 		var existed := FileAccess.file_exists(path + ".uid")
 		var uid := ensure_uid(path)
 		if uid == ResourceUID.INVALID_ID:
@@ -57,23 +59,3 @@ static func ensure_project_uids(root: String = "res://") -> Dictionary:
 		"failed": failed
 	}
 
-
-static func _find_door_files(directory_path: String) -> PackedStringArray:
-	var files := PackedStringArray()
-	var directory := DirAccess.open(directory_path)
-	if directory == null:
-		return files
-
-	directory.list_dir_begin()
-	var entry := directory.get_next()
-	while not entry.is_empty():
-		var path := directory_path.path_join(entry)
-		if directory.current_is_dir():
-			if not entry.begins_with(".") and entry not in ["addons", ".godot"] or entry == "addons":
-				files.append_array(_find_door_files(path))
-		elif entry.get_extension().to_lower() == "door":
-			files.append(path)
-		entry = directory.get_next()
-	directory.list_dir_end()
-	files.sort()
-	return files
