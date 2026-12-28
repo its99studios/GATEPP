@@ -15,6 +15,7 @@ func run() -> int:
 	failures += int(not _test_versioning_completion_and_hover())
 	failures += int(not _test_version_runtime_completion())
 	failures += int(not _test_vector_runtime_completion_and_hover())
+	failures += int(not _test_vector_native_api_completion())
 	failures += int(not _test_explicit_mode_completion())
 	failures += int(not _test_parameter_grouping_and_function_constant_hover())
 	failures += int(not _test_explicit_completion_and_hover())
@@ -149,6 +150,53 @@ func _test_vector_runtime_completion_and_hover() -> bool:
 		and shorthand_hover is Dictionary
 		and String(shorthand_hover.get("contents", {}).get("value", "")).contains("Constructs a floating-point VectorN")
 	)
+
+
+func _test_vector_native_api_completion() -> bool:
+	var float_items := Features.completion(
+		"var position: VectorN\\nposition.",
+		{"line": 1, "character": 9},
+		Positions.UTF16
+	)
+	var integer_items := Features.completion(
+		"var position: VectorNi\\nposition.",
+		{"line": 1, "character": 9},
+		Positions.UTF16
+	)
+	var float_labels: Array[String] = []
+	var integer_labels: Array[String] = []
+	for item in float_items:
+		float_labels.append(String(item.get("label", "")))
+	for item in integer_items:
+		integer_labels.append(String(item.get("label", "")))
+	var required_float := [
+		"abs", "ceil", "clamp", "clampf", "cubic_interpolate",
+		"cubic_interpolate_in_time", "direction_to", "distance_squared_to",
+		"distance_to", "dot", "floor", "inverse", "is_equal_approx",
+		"is_finite", "is_normalized", "is_zero_approx", "length",
+		"length_squared", "lerp", "limit_length", "max", "max_axis_index",
+		"maxf", "min", "min_axis_index", "minf", "move_toward",
+		"normalized", "posmod", "posmodv", "project", "reflect",
+		"round", "sign", "slerp", "slide", "snapped", "snappedf",
+		"bounce", "angle_to"
+	]
+	var required_integer := [
+		"abs", "clamp", "clampi", "distance_squared_to", "distance_to",
+		"length", "length_squared", "max", "max_axis_index", "maxi",
+		"min", "min_axis_index", "mini", "sign", "snapped", "snappedi"
+	]
+	return _report(
+		"offers native-compatible float and integer vector APIs in LSP completion",
+		_contains_all(float_labels, required_float)
+		and _contains_all(integer_labels, required_integer)
+	)
+
+
+func _contains_all(actual: Array[String], required: Array[String]) -> bool:
+	for label in required:
+		if not actual.has(label):
+			return false
+	return true
 
 
 func _test_explicit_mode_completion() -> bool:
