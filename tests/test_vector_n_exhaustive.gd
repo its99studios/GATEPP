@@ -34,7 +34,7 @@ func _test_complete_native_api_surfaces() -> bool:
 	var floating := VectorNScript.new(4, [1.0, 2.0, 3.0, 4.0])
 	var integer := VectorNiScript.new(4, [1, 2, 3, 4])
 	var float_methods := [
-		"abs", "angle", "angle_to_point", "aspect", "bounce", "ceil", "clamp", "clampf", "cross",
+		"abs", "angle", "angle_to", "angle_to_point", "aspect", "bounce", "ceil", "clamp", "clampf", "cross",
 		"bezier_derivative", "bezier_interpolate", "cubic_interpolate", "cubic_interpolate_in_time",
 		"direction_to", "distance_squared_to", "distance_to", "dot",
 		"floor", "inverse", "is_equal_approx", "is_finite",
