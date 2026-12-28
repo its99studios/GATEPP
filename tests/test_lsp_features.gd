@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_alias_completion_and_hover())
 	failures += int(not _test_transformer_completion_and_hover())
 	failures += int(not _test_versioning_completion_and_hover())
 	failures += int(not _test_version_runtime_completion())
@@ -50,6 +51,22 @@ func _test_annotation_completion() -> bool:
 		and "@export_stats" in labels
 	)
 
+
+
+
+func _test_alias_completion_and_hover() -> bool:
+	var source := "uid://675747 aka CurrencyUID\\nvar id = Cur\\nvar resource = CurrencyUID"
+	var items := Features.completion(source, {"line": 1, "character": 12}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var hover: Variant = Features.hover(source, {"line": 2, "character": 16}, Positions.UTF16)
+	return _report(
+		"offers visible private aliases and documents their original targets",
+		"CurrencyUID" in labels
+		and hover is Dictionary
+		and String(hover.get("contents", {}).get("value", "")).contains("uid://675747")
+	)
 
 
 func _test_transformer_completion_and_hover() -> bool:
