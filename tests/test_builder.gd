@@ -197,30 +197,30 @@ func _test_vector_shorthand_build() -> bool:
 func _test_vector_n_build() -> bool:
 	_write(
 		"vector_n_build.gatepp",
-		"var a: VectorN = nf(1.0, 2.0, 3.0)\\n"
-		+ "var b: VectorNi = ni(1, 2, 3)\\n"
-		+ "var first = a[0]\\n"
-		+ "a[1] += b[2]\\n"
-		+ "var sum = a + b\\n"
-		+ "var scaled = 2.0 * a\\n"
+		"var a: VectorN = nf(1.0, 2.0, 3.0)\n"
+		+ "var b: VectorNi = ni(1, 2, 3)\n"
+		+ "var first = a[0]\n"
+		+ "a[1] += b[2]\n"
+		+ "var sum = a + b\n"
+		+ "var scaled = 2.0 * a\n"
 		+ "var same = a == b"
 	)
 	var error := Builder.build_file(TEST_ROOT.path_join("vector_n_build.gatepp"), TEST_ROOT, false)
 	var output := _read(TEST_ROOT.path_join("gatepp_build/vector_n_build.gate"))
 	var expected := (
-		"var a: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\\n"
-		+ "var b: VectorNi = VectorNi.new(3, [1, 2, 3])\\n"
-		+ "var first = a.get_component(0)\\n"
-		+ "a.set_component(1, a.get_component(1) + (b.get_component(2)))\\n"
-		+ "var sum = a.add(b)\\n"
-		+ "var scaled = a.multiply(2.0)\\n"
+		"var a: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\n"
+		+ "var b: VectorNi = VectorNi.new(3, [1, 2, 3])\n"
+		+ "var first = a.get_component(0)\n"
+		+ "a.set_component(1, a.get_component(1) + (b.get_component(2)))\n"
+		+ "var sum = a.add(b)\n"
+		+ "var scaled = a.multiply(2.0)\n"
 		+ "var same = a.is_equal_to(b)"
 	)
 	var valid_build := error == OK and output == expected
 	_write(
 		"vector_n_dimension_mismatch.gatepp",
-		"var a: VectorN = nf(1.0, 2.0)\\n"
-		+ "var b: VectorN = nf(1.0, 2.0, 3.0)\\n"
+		"var a: VectorN = nf(1.0, 2.0)\n"
+		+ "var b: VectorN = nf(1.0, 2.0, 3.0)\n"
 		+ "var invalid = a + b"
 	)
 	var mismatch_error := Builder.build_file(
