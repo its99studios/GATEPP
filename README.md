@@ -744,6 +744,16 @@ extends Node
 # GATE++
 @export health: int = 3
 @export float respawn_time = 35
+
+# @export_range
+@export_range(0, 100) health: int = 100
+@export_range(0.0, 1.0, 0.01) volume: float = 0.5
+
+# @export_enum
+@export_enum("Warrior", "Mage", "Archer") character_class: int = 0
+
+# @export_flags
+@export_flags("Fire", "Ice", "Lightning") elemental_resistances: int = 0
 ```
 
 `@export` variable declarations no longer need the `var` keyword to initialize variables.
