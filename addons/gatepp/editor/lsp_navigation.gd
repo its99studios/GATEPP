@@ -25,15 +25,16 @@ static func definition(source_path: String, source_text: String,
 		position: Dictionary, overlays: Dictionary, encoding: String) -> Variant:
 	var lines := Positions.lines_of(source_text)
 	var word := _word_at(lines, position, encoding)
-\tif word.is_empty():
-\t\treturn null
-\tvar alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
-\tif not alias_context.is_empty():
-\t\tvar visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
-\t\tvar requested_line := int(position.get("line", 0)) + 1
-\t\tif not visible_lines.has(requested_line):
-\t\t\treturn null
-\n\tvar candidates: Array[Dictionary] = []
+	if word.is_empty():
+		return null
+	var alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
+	if not alias_context.is_empty():
+		var visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
+		var requested_line := int(position.get("line", 0)) + 1
+		if not visible_lines.has(requested_line):
+			return null
+
+	var candidates: Array[Dictionary] = []
 	var source_index := _project_source_index(overlays)
 	var current := SymbolIndex.of_document(source_path, source_text, overlays, source_index)
 	if bool(current.get("success", false)):
