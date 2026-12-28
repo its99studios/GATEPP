@@ -25,10 +25,15 @@ static func definition(source_path: String, source_text: String,
 		position: Dictionary, overlays: Dictionary, encoding: String) -> Variant:
 	var lines := Positions.lines_of(source_text)
 	var word := _word_at(lines, position, encoding)
-	if word.is_empty():
-		return null
-
-	var candidates: Array[Dictionary] = []
+\tif word.is_empty():
+\t\treturn null
+\tvar alias_context := _alias_context(source_path, source_text, overlays, String(word.name))
+\tif not alias_context.is_empty():
+\t\tvar visible_lines := _visible_alias_occurrence_lines(source_path, source_text, String(word.name), overlays)
+\t\tvar requested_line := int(position.get("line", 0)) + 1
+\t\tif not visible_lines.has(requested_line):
+\t\t\treturn null
+\n\tvar candidates: Array[Dictionary] = []
 	var source_index := _project_source_index(overlays)
 	var current := SymbolIndex.of_document(source_path, source_text, overlays, source_index)
 	if bool(current.get("success", false)):
@@ -86,7 +91,10 @@ static func references(source_path: String, source_text: String, position: Dicti
 		)
 		if text.is_empty():
 			continue
+		var visible_lines := _visible_alias_occurrence_lines(path, text, String(word.name), overlays)
 		for occurrence in _identifier_occurrences(text, String(word.name)):
+			if not visible_lines.has(int(occurrence.line)):
+				continue
 			if not include_declaration and path == String(alias_context.get("declaration_path", "")) and int(occurrence.line) == int(alias_context.get("declaration_line", 0)):
 				continue
 			var target_lines := Positions.lines_of(text)
@@ -151,8 +159,11 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 		if text.is_empty():
 			continue
 		var target_lines := Positions.lines_of(text)
+		var visible_lines := _visible_alias_occurrence_lines(path, text, String(word.name), overlays)
 		var edits: Array = []
 		for occurrence in _identifier_occurrences(text, String(word.name)):
+			if not visible_lines.has(int(occurrence.line)):
+				continue
 			edits.append({
 				"range": {
 					"start": Positions.from_gate(target_lines, int(occurrence.line), int(occurrence.column), encoding),
@@ -240,6 +251,47 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 	if not result.has(source_path):
 		result.append(source_path)
 	return result
+
+
+static func _visible_alias_occurrence_lines(target_path: String, target_text: String,
+		alias_name: String, overlays: Dictionary) -> Dictionary:
+	var active_overlays := overlays.duplicate()
+	var expanded: Dictionary = {}
+	if target_path.get_extension().to_lower() == "gatepp":
+		active_overlays[target_path] = target_text
+		var source_index := _project_source_index(active_overlays)
+		var build_source := Builder._get_build_source(target_path, "res://", active_overlays, source_index)
+		if not bool(build_source.get("success", false)):
+			return {}
+		expanded = DoorHeaders.expand(
+			String(build_source.get("source", "")),
+			String(build_source.get("primary", target_path)),
+			active_overlays,
+			Array(build_source.get("line_origins", []))
+		)
+	else:
+		expanded = DoorHeaders.expand(target_text, target_path, active_overlays)
+	if not bool(expanded.get("success", false)):
+		return {}
+	var origins: Array = expanded.get("line_origins", [])
+	var resolved := Aliases.resolve(String(expanded.get("output", "")), origins)
+	if not bool(resolved.get("success", false)):
+		return {}
+	var alias_line := 0
+	for declaration in resolved.get("alias_declarations", []):
+		if String(declaration.get("name", "")) == alias_name:
+			alias_line = int(declaration.get("line", 0))
+			break
+	if alias_line < 1:
+		return {}
+	var visible: Dictionary = {}
+	for index in range(origins.size()):
+		var origin: Variant = origins[index]
+		if not origin is Dictionary:
+			continue
+		if String(origin.get("source", "")) == target_path and index + 1 >= alias_line:
+			visible[int(origin.get("line", 0))] = true
+	return visible
 
 
 static func _identifier_occurrences(source: String, identifier: String) -> Array[Dictionary]:
