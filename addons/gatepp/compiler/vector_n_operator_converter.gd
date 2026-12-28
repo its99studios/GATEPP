@@ -19,21 +19,20 @@ static func validate(source: String) -> Dictionary:
 		for matched in pattern.search_all(line):
 			var left := matched.get_string(1)
 			var right := matched.get_string(2)
+			if dimensions.has(left) and dimensions.has(right):
+				var left_dimension := int(dimensions[left])
+				var right_dimension := int(dimensions[right])
+				if left_dimension != right_dimension:
+					return {
+						"success": false,
+						"line": line_index + 1,
+						"message": "Vector dimension mismatch: %s has dimension %d, but %s has dimension %d." % [left, left_dimension, right, right_dimension]
+					}
 			if types.has(left) and types.has(right) and types[left] != types[right]:
 				return {
 					"success": false,
 					"line": line_index + 1,
 					"message": "Cannot mix VectorN and VectorNi in an operator expression."
-				}
-			if not dimensions.has(left) or not dimensions.has(right):
-				continue
-			var left_dimension := int(dimensions[left])
-			var right_dimension := int(dimensions[right])
-			if left_dimension != right_dimension:
-				return {
-					"success": false,
-					"line": line_index + 1,
-					"message": "Vector dimension mismatch: %s has dimension %d, but %s has dimension %d." % [left, left_dimension, right, right_dimension]
 				}
 	return {"success": true}
 
