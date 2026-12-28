@@ -226,9 +226,11 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 	var declaration_path := String(alias_context.get("declaration_path", ""))
 	if bool(alias_context.get("is_header", false)):
 		var candidates := Builder.find_gatepp_files("res://")
+		candidates.append_array(Builder.find_door_files("res://"))
 		for overlay_path in overlays:
-			if String(overlay_path).ends_with(".gatepp") and not candidates.has(String(overlay_path)):
-				candidates.append(String(overlay_path))
+			var overlay_file := String(overlay_path)
+			if (overlay_file.ends_with(".gatepp") or overlay_file.ends_with(".door")) and not candidates.has(overlay_file):
+				candidates.append(overlay_file)
 		for candidate in candidates:
 			var text := String(overlays[candidate]) if overlays.has(candidate) else FileAccess.get_file_as_string(candidate)
 			var expanded := DoorHeaders.expand(text, candidate, overlays)
@@ -244,10 +246,14 @@ static func _alias_scope_paths(source_path: String, alias_context: Dictionary,
 				var alias_line := int(candidate_alias.get("line", 1))
 				var alias_origin: Dictionary = candidate_origins[alias_line - 1] if alias_line > 0 and alias_line <= candidate_origins.size() and candidate_origins[alias_line - 1] is Dictionary else {}
 				if String(alias_origin.get("source", "")) == declaration_path:
-					var source_index := _project_source_index(overlays)
-					var group := Builder._get_multi_group(candidate, "res://", overlays, source_index)
-					for member in group.get("files", [candidate]):
-						if not result.has(String(member)):
+					if String(candidate).ends_with(".door"):
+						if not result.has(String(candidate)):
+							result.append(String(candidate))
+					else:
+						var source_index := _project_source_index(overlays)
+						var group := Builder._get_multi_group(candidate, "res://", overlays, source_index)
+						for member in group.get("files", [candidate]):
+							if not result.has(String(member)):
 							result.append(String(member))
 					break
 		if not result.has(declaration_path):
