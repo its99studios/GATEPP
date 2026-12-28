@@ -8,6 +8,7 @@ extends RefCounted
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 const Documentation := preload("res://addons/gatepp/editor/lsp_documentation.gd")
 const VectorIndexing := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
+const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 
 const ANNOTATIONS := [
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
@@ -203,7 +204,7 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 	elif prefix == "" or prefix.ends_with(" ") or prefix in ["pub", "priv", "incomplete", "incomplete f"]:
 		candidates = MODIFIERS
 	else:
-		return []
+		candidates = []
 	var items: Array = []
 	for candidate in candidates:
 		var label := String(candidate.label)
@@ -218,6 +219,27 @@ static func completion(text: String, position: Dictionary, encoding: String) -> 
 		if not documentation.is_empty():
 			item["documentation"] = {"kind": "markdown", "value": documentation}
 		items.append(item)
+	var alias_result: Dictionary = Aliases.resolve(text)
+	if bool(alias_result.get("success", false)):
+		var typed_prefix := ""
+		var word_pattern := RegEx.new()
+		word_pattern.compile("([A-Za-z_][A-Za-z0-9_]*)$")
+		var word_match := word_pattern.search(prefix)
+		if word_match != null:
+			typed_prefix = word_match.get_string(1)
+		for alias_declaration in alias_result.get("alias_declarations", []):
+			if int(alias_declaration.get("line", 0)) >= row + 1:
+				continue
+			var alias_name := String(alias_declaration.get("name", ""))
+			if not typed_prefix.is_empty() and not alias_name.begins_with(typed_prefix):
+				continue
+			items.append({
+				"label": alias_name,
+				"kind": 13,
+				"detail": "Private alias → %s" % String(alias_declaration.get("resolved_target", "")),
+				"insertText": alias_name,
+				"filterText": alias_name
+			})
 	return items
 
 
@@ -250,6 +272,16 @@ static func hover(text: String, position: Dictionary, encoding: String) -> Varia
 	if start >= finish:
 		return null
 	var word := line.substr(start, finish - start)
+	var alias_result: Dictionary = Aliases.resolve(text)
+	if bool(alias_result.get("success", false)):
+		for alias_declaration in alias_result.get("alias_declarations", []):
+			if String(alias_declaration.get("name", "")) == word and row + 1 > int(alias_declaration.get("line", 0)):
+				var target := String(alias_declaration.get("resolved_target", ""))
+				return _hover_result(
+					lines, row, start, finish,
+					"**%s** — private compile-time alias.\n\nResolves to `%s`." % [word, target],
+					encoding
+				)
 	var topic := word
 	if start > 0 and line[start - 1] == "@":
 		topic = "@" + word
