@@ -7,7 +7,7 @@ DEFAULT_JOBS=4
 FAILURE_LIMIT=3
 
 usage() {
-	printf 'Usage: GODOT_BIN=godot-mono bash tests/run_tests.sh [jobs]\n' >&2
+	printf 'Usage: bash tests/run_tests.sh [jobs]\n' >&2
 	printf '       GATEPP_PROFILE=1 enables per-suite timing output.\n' >&2
 	printf '       jobs must be a positive integer (default: %s).\n' "$DEFAULT_JOBS" >&2
 }
