@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "30"
+const BUILD_PIPELINE_VERSION := "31"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
