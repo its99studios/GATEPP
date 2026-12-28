@@ -1,0 +1,76 @@
+@tool
+class_name GATEPPIgnoreAnnotationConverter
+extends RefCounted
+
+const LOG_METHODS := [
+	"print", "print_rich", "prints", "printt", "printraw",
+	"print_verbose", "print_debug", "print_stack"
+]
+
+
+static func convert(source: String, line_origins: Array = []) -> Dictionary:
+	var lines := source.split("\n", true)
+	var origin_flags: Dictionary = {}
+	var flags := {"log": false, "warn": false}
+	var annotation_pattern := RegEx.new()
+	annotation_pattern.compile("^\\s*@ignore(?:\\(([^)]*)\\))?\\s*(?:#.*)?$")
+	var call_pattern := RegEx.new()
+	var methods := PackedStringArray()
+	for method in LOG_METHODS:
+		methods.append(method)
+	call_pattern.compile("^\\s*(?:" + "|".join(methods) + ")\\s*\\(")
+
+	for index in range(lines.size()):
+		var match_result := annotation_pattern.search(lines[index])
+		if match_result == null:
+			continue
+		var options_text := String(match_result.get_string(1)).strip_edges()
+		var options := PackedStringArray()
+		if options_text.is_empty():
+			options.append("warn")
+		else:
+			for option in options_text.split(","):
+				var normalized := option.strip_edges()
+				if normalized.is_empty() or normalized not in ["log", "warn"]:
+					return _failure(index + 1, "Invalid @ignore option: %s" % normalized)
+				if not options.has(normalized):
+					options.append(normalized)
+		var origin := _origin_for_line(index, line_origins)
+		var key := String(origin.get("source", "__single__"))
+		if not origin_flags.has(key):
+			origin_flags[key] = {"log": false, "warn": false}
+		for option in options:
+			origin_flags[key][option] = true
+		flags.log = flags.log or options.has("log")
+		flags.warn = flags.warn or options.has("warn")
+		lines[index] = ""
+
+	for index in range(lines.size()):
+		var origin := _origin_for_line(index, line_origins)
+		var key := String(origin.get("source", "__single__"))
+		var local_flags: Dictionary = origin_flags.get(key, {})
+		if not bool(local_flags.get("log", false)):
+			continue
+		if call_pattern.search(lines[index]) != null:
+			lines[index] = ""
+
+	return {
+		"success": true,
+		"output": "\n".join(lines),
+		"flags": flags,
+		"source_flags": origin_flags
+	}
+
+
+static func _origin_for_line(index: int, origins: Array) -> Dictionary:
+	if index >= 0 and index < origins.size() and origins[index] is Dictionary:
+		return origins[index]
+	return {"source": "__single__", "line": index + 1}
+
+
+static func _failure(line: int, message: String) -> Dictionary:
+	return {
+		"success": false,
+		"line": line,
+		"message": message
+	}
