@@ -4,7 +4,6 @@ const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
 
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
-const SymbolIndex := preload("res://addons/gatepp/editor/lsp_symbol_index.gd")
 const Positions := preload("res://addons/gate/editor/lsp_positions.gd")
 
 const SOURCE_PATH := "user://gatepp_alias_lsp.gatepp"
