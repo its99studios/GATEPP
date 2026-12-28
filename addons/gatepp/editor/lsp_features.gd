@@ -373,9 +373,14 @@ static func semantic_tokens(text: String, source_path: String, overlays: Diction
 		if combined_line == 0:
 			continue
 		var visible_aliases: Dictionary = {}
+		var declaration_names: Dictionary = {}
 		for declaration in declarations:
-			if int(declaration.get("line", 1)) <= combined_line:
-				visible_aliases[String(declaration.get("name", ""))] = true
+			var declaration_line := int(declaration.get("line", 1))
+			var declaration_name := String(declaration.get("name", ""))
+			if declaration_line <= combined_line:
+				visible_aliases[declaration_name] = true
+			if declaration_line == combined_line:
+				declaration_names[declaration_name] = true
 		if visible_aliases.is_empty():
 			continue
 		var line := String(lines[row])
@@ -387,8 +392,7 @@ static func semantic_tokens(text: String, source_path: String, overlays: Diction
 			var finish := match.get_end()
 			if not _is_code_position(lines, row, start):
 				continue
-			var declaration_start := line.find("aka")
-			var is_declaration := declaration_start >= 0 and start > declaration_start + 2
+			var is_declaration := declaration_names.has(word)
 			var token_start: Dictionary = Positions.from_gate(lines, row + 1, start + 1, encoding)
 			var token_end: Dictionary = Positions.from_gate(lines, row + 1, finish + 1, encoding)
 			tokens.append({
