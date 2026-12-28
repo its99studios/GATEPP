@@ -223,21 +223,22 @@ static func _collect_class_declarations(lines: PackedStringArray) -> Dictionary:
 			if line.contains(multiline_delimiter):
 				multiline_delimiter = ""
 			continue
+		var declaration_line := line
 		var triple_double := line.find("\"\"\"")
 		var triple_single := line.find("'''")
 		if triple_double >= 0 or triple_single >= 0:
 			var delimiter := "\"\"\"" if triple_double >= 0 and (triple_single < 0 or triple_double < triple_single) else "'''"
 			var delimiter_position := triple_double if delimiter == "\"\"\"" else triple_single
+			declaration_line = line.substr(0, delimiter_position)
 			if line.find(delimiter, delimiter_position + 3) < 0:
 				multiline_delimiter = delimiter
+		if declaration_line.is_empty() or declaration_line.begins_with(" ") or declaration_line.begins_with("\t") or declaration_line.strip_edges().begins_with("#"):
 			continue
-		if line.is_empty() or line.begins_with(" ") or line.begins_with("\t") or line.strip_edges().begins_with("#"):
-			continue
-		var name := _declaration_name(line.strip_edges())
+		var name := _declaration_name(declaration_line.strip_edges())
 		if name.is_empty():
 			var class_name_pattern := RegEx.new()
 			class_name_pattern.compile("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
-			var class_name_match := class_name_pattern.search(line)
+			var class_name_match := class_name_pattern.search(declaration_line)
 			if class_name_match != null:
 				name = class_name_match.get_string(1)
 		if not name.is_empty():
