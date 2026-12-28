@@ -433,6 +433,16 @@ func _test_exact_zero_predicate() -> bool:
 	var zero_integer_exact := bool(_call(zero_integer, "is_zero"))
 	var nonzero_integer_exact := bool(_call(nonzero_integer, "is_zero"))
 	var tiny_float_approx := bool(_call(tiny_float, "is_zero_approx"))
+	var tiny_component: float = tiny_float.get_component(0)
+	var literal: float = 0.00000000000000000001
+
+	print("TINY LITERAL: ", "%0.20e" % literal)
+	print("TINY STORED: ", "%0.20e" % tiny_component)
+	print("LITERAL BYTES: ", PackedFloat64Array([literal]).to_byte_array())
+	print("STORED BYTES: ", PackedFloat64Array([tiny_component]).to_byte_array())
+	print("ZERO BYTES: ", PackedFloat64Array([0.0]).to_byte_array())
+	print("SERIALIZED LITERAL: ", var_to_bytes(literal))
+	print("SERIALIZED ZERO: ", var_to_bytes(0.0))
 	if not zero_float_exact or tiny_float_exact or not zero_integer_exact or nonzero_integer_exact or not tiny_float_approx:
 		push_error(
 			"Vector exact-zero diagnostics: float_zero=%s tiny_exact=%s integer_zero=%s nonzero_integer=%s tiny_approx=%s"
