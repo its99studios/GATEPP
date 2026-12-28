@@ -144,7 +144,7 @@ func subtract(other: GATEPPVectorBase) -> GATEPPVectorBase:
 
 func multiply(other: Variant) -> GATEPPVectorBase:
 	if _dimension == 4 and other is Projection:
-		var result := Vector4(_components[0], _components[1], _components[2], _components[3]) * other
+		var result: Vector4 = Vector4(_components[0], _components[1], _components[2], _components[3]) * other
 		return _create_vector([result.x, result.y, result.z, result.w])
 	return _binary_operation(other, "mul")
 
@@ -659,12 +659,7 @@ func slerp(to: GATEPPVectorBase, weight: float) -> GATEPPVectorBase:
 			Vector3(to._components[0], to._components[1], to._components[2]), weight
 		)
 		return _create_vector([result_3d.x, result_3d.y, result_3d.z])
-	if _dimension == 4:
-		var result_4d := Vector4(_components[0], _components[1], _components[2], _components[3]).slerp(
-			Vector4(to._components[0], to._components[1], to._components[2], to._components[3]), weight
-		)
-		return _create_vector([result_4d.x, result_4d.y, result_4d.z, result_4d.w])
-	return lerp(to, weight)
+	return self.lerp(to, weight)
 
 
 func bezier_interpolate(control_1: GATEPPVectorBase, control_2: GATEPPVectorBase, end: GATEPPVectorBase, t: float) -> GATEPPVectorBase:
