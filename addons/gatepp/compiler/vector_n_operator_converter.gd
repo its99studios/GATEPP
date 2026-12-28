@@ -43,7 +43,7 @@ static func _collect_vector_dimensions(source: String) -> Dictionary:
 	var changed := true
 	while changed:
 		changed = false
-		for line_variant in masked.split("\\n", true):
+		for line_variant in masked.split("\n", true):
 			var declaration := declaration_pattern.search(String(line_variant))
 			if declaration == null or dimensions.has(declaration.get_string(1)):
 				continue
