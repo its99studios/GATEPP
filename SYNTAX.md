@@ -19,6 +19,7 @@ GATE++ supports Godot 4.8 and later.
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
+  - [Ignore](#ignore)
   - [Autoloads](#autoloads)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Explicit Declaration](#explicit-declaration)
@@ -561,6 +562,24 @@ Equivalent GDScript:
 The second argument is the node path relative to the current node. A path may include multiple path segments. A leading `$` is optional.
 
 When `@explicit` is enabled, provide the node type as the third argument.
+
+## Ignore
+
+The `@ignore` annotation removes selected logging output from the generated `.gate` file while leaving the original `.gatepp` source unchanged.
+
+```GDScript
+@ignore(log, warn)
+```
+
+- `@ignore` defaults to `warn`.
+- `@ignore(log)` strips ordinary logging calls.
+- `@ignore(warn)` suppresses warning diagnostics for that source file in the GATE++ LSP.
+- `@ignore(log, warn)` combines both options. Multiple `@ignore` annotations in one file combine their options.
+- Logging calls that print warnings or errors, such as `push_warn()` and `push_error()`, are preserved.
+- In an `@multi` class, each contributor is handled independently. An annotation affects only the file that declares it.
+- Unknown or empty options are compilation errors.
+
+The annotation is applied during transpilation; it does not add runtime behavior.
 
 ## Annotations
 
