@@ -118,7 +118,7 @@ static func rename(source_path: String, source_text: String, position: Dictionar
 	var alias_data := Aliases.resolve(expanded_source, expanded.get("line_origins", []))
 	if not bool(alias_data.get("success", false)) or alias_data.get("aliases", {}).has(new_name):
 		return null
-	if Aliases._collect_class_declarations(expanded_source.split("\\n", true)).has(new_name):
+	if Aliases._collect_class_declarations(expanded_source.split("\n", true)).has(new_name):
 		return null
 	var target_paths: Array[String] = _alias_scope_paths(source_path, alias_context, overlays)
 	var changes: Dictionary = {}
