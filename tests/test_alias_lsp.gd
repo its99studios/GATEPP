@@ -132,6 +132,9 @@ func _test_shared_header_alias_scope() -> bool:
 	var header_uri := "file://" + ProjectSettings.globalize_path(SHARED_HEADER_PATH).replace(" ", "%20")
 	var a_uri := "file://" + ProjectSettings.globalize_path(SHARED_CONSUMER_A_PATH).replace(" ", "%20")
 	var b_uri := "file://" + ProjectSettings.globalize_path(SHARED_CONSUMER_B_PATH).replace(" ", "%20")
+	var header_edits: Array = changes.get(header_uri, [])
+	var a_edits: Array = changes.get(a_uri, [])
+	var b_edits: Array = changes.get(b_uri, [])
 	return _report(
 		"shares Door Header aliases across every including class",
 		visible.get("CurrencyUID", "") == "uid://675747"
@@ -139,9 +142,9 @@ func _test_shared_header_alias_scope() -> bool:
 		and scope.has(SHARED_HEADER_PATH)
 		and scope.has(SHARED_CONSUMER_A_PATH)
 		and scope.has(SHARED_CONSUMER_B_PATH)
-		and Array(changes.get(header_uri, [])).size() == 1
-		and Array(changes.get(a_uri, [])).size() == 1
-		and Array(changes.get(b_uri, [])).size() == 1
+		and header_edits.size() == 1
+		and a_edits.size() == 1
+		and b_edits.size() == 1
 	)
 
 
