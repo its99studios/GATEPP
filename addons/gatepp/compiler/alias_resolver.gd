@@ -31,8 +31,8 @@ static func resolve(source: String, line_origins: Array = []) -> Dictionary:
 		var declaration_name := _declaration_name(left)
 		var is_declaration := not declaration_name.is_empty()
 		var target := declaration_name if is_declaration else left
-		if target.is_empty():
-			return _failure("An alias must target a direct value or reference.", line_index + 1)
+		if target.is_empty() or (not is_declaration and not _is_direct_target(target)):
+			return _failure("An alias must target a direct value or reference, not an expression.", line_index + 1)
 		if not is_declaration and not suffix.strip_edges().is_empty() and not suffix.strip_edges().begins_with("#"):
 			continue
 		var origin: Dictionary = line_origins[line_index] if line_index < line_origins.size() and line_origins[line_index] is Dictionary else {}
@@ -162,6 +162,19 @@ static func _replace_alias_references(source: String, aliases: Dictionary) -> St
 		output += character
 		cursor += 1
 	return output
+
+
+static func _is_direct_target(value: String) -> bool:
+	var target := value.strip_edges()
+	if target.begins_with("uid://") or target.begins_with("^uid://"):
+		return true
+	if target.begins_with("\\\"") or target.begins_with("'"):
+		return target.length() >= 2 and target[-1] == target[0]
+	if target.is_valid_int() or target.is_valid_float() or target in ["true", "false", "null"]:
+		return true
+	var reference := RegEx.new()
+	reference.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\\\[[A-Za-z_][A-Za-z0-9_, \\t]*\\\\])?$")
+	return reference.search(target) != null
 
 
 static func _is_identifier(value: String) -> bool:
