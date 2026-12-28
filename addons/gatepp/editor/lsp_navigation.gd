@@ -202,7 +202,7 @@ static func _identifier_occurrences(source: String, identifier: String) -> Array
 	while cursor < source.length():
 		var character := source[cursor]
 		if in_comment:
-			if character == "\\n":
+			if character == "\n":
 				in_comment = false
 				line += 1
 				column = 1
@@ -213,11 +213,11 @@ static func _identifier_occurrences(source: String, identifier: String) -> Array
 		if not quote.is_empty():
 			if escaped:
 				escaped = false
-			elif character == "\\\\":
+			elif character == "\\":
 				escaped = true
 			elif character == quote:
 				quote = ""
-			if character == "\\n":
+			if character == "\n":
 				line += 1
 				column = 1
 			else:
@@ -243,7 +243,7 @@ static func _identifier_occurrences(source: String, identifier: String) -> Array
 				cursor += identifier.length()
 				column += identifier.length()
 				continue
-		if character == "\\n":
+		if character == "\n":
 			line += 1
 			column = 1
 		else:
