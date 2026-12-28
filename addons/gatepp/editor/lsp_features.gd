@@ -308,16 +308,21 @@ static func _visible_aliases(text: String, row: int, source_path: String,
 	if not source_path.is_empty():
 		var active_overlays := overlays.duplicate()
 		active_overlays[source_path] = text
-		var source_index := Builder._build_source_index(Builder.find_gatepp_files("res://"), active_overlays)
-		var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
-		if not bool(build_source.get("success", false)):
-			return {}
-		var expanded := DoorHeaders.expand(
-			String(build_source.get("source", text)),
-			String(build_source.get("primary", source_path)),
-			active_overlays,
-			Array(build_source.get("line_origins", []))
-		)
+		var declarations := Builder._read_multi_declarations(text)
+		var expanded: Dictionary = {}
+		if String(declarations.get("class_name", "")).is_empty():
+			expanded = DoorHeaders.expand(text, source_path, active_overlays)
+		else:
+			var source_index := Builder._build_source_index(Builder.find_gatepp_files("res://"), active_overlays)
+			var build_source := Builder._get_build_source(source_path, "res://", active_overlays, source_index)
+			if not bool(build_source.get("success", false)):
+				return {}
+			expanded = DoorHeaders.expand(
+				String(build_source.get("source", text)),
+				String(build_source.get("primary", source_path)),
+				active_overlays,
+				Array(build_source.get("line_origins", []))
+			)
 		if not bool(expanded.get("success", false)):
 			return {}
 		expanded_source = String(expanded.get("output", text))
