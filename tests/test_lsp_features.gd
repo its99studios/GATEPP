@@ -214,7 +214,7 @@ func _test_vector_native_api_completion() -> bool:
 	)
 
 
-func _contains_all(actual: Array[String], required: Array[String]) -> bool:
+func _contains_all(actual: Array, required: Array) -> bool:
 	for label in required:
 		if not actual.has(label):
 			return false
