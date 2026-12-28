@@ -252,6 +252,12 @@ func _test_integer_methods_match_vector4i() -> bool:
 	var native_step := Vector4i(2, 3, 4, 5)
 	var integer_tie := VectorNiScript.new(4, [7, 7, 1, 1])
 	var native_integer_tie := Vector4i(7, 7, 1, 1)
+	var check_names := [
+		"abs", "clamp", "clampi", "distance_squared_to", "distance_to", "length",
+		"length_squared", "max", "maxi", "min", "mini", "sign", "snapped",
+		"snappedi", "max_axis_index", "min_axis_index", "max_axis_index tie",
+		"min_axis_index tie"
+	]
 	var checks := [
 		_components_match(_call(vector, "abs"), _v4i(native.abs())),
 		_components_match(_call(vector, "clamp", [minimum, maximum]), _v4i(native.clamp(native_minimum, native_maximum))),
@@ -272,8 +278,9 @@ func _test_integer_methods_match_vector4i() -> bool:
 		int(_call(integer_tie, "max_axis_index")) == native_integer_tie.max_axis_index(),
 		int(_call(integer_tie, "min_axis_index")) == native_integer_tie.min_axis_index()
 	]
-	for passed in checks:
-		if not bool(passed):
+	for index in range(checks.size()):
+		if not bool(checks[index]):
+			push_error("VectorNi native parity mismatch: %s" % check_names[index])
 			return _report("VectorNi methods match native Vector4i", false)
 	return _report("VectorNi methods match native Vector4i", true)
 
@@ -421,13 +428,20 @@ func _test_exact_zero_predicate() -> bool:
 	var tiny_float := VectorNScript.new(3, [0.00000000000000000001, 0.0, 0.0])
 	var zero_integer := VectorNiScript.new(3, [0, 0, 0])
 	var nonzero_integer := VectorNiScript.new(3, [0, 1, 0])
+	var zero_float_exact := bool(_call(zero_float, "is_zero"))
+	var tiny_float_exact := bool(_call(tiny_float, "is_zero"))
+	var zero_integer_exact := bool(_call(zero_integer, "is_zero"))
+	var nonzero_integer_exact := bool(_call(nonzero_integer, "is_zero"))
+	var tiny_float_approx := bool(_call(tiny_float, "is_zero_approx"))
+	if not zero_float_exact or tiny_float_exact or not zero_integer_exact or nonzero_integer_exact or not tiny_float_approx:
+		push_error(
+			"Vector exact-zero diagnostics: float_zero=%s tiny_exact=%s integer_zero=%s nonzero_integer=%s tiny_approx=%s"
+			% [zero_float_exact, tiny_float_exact, zero_integer_exact, nonzero_integer_exact, tiny_float_approx]
+		)
 	return _report(
 		"distinguishes exact zero from approximate zero for native boolean semantics",
-		_call(zero_float, "is_zero")
-		and not _call(tiny_float, "is_zero")
-		and _call(zero_integer, "is_zero")
-		and not _call(nonzero_integer, "is_zero")
-		and _call(tiny_float, "is_zero_approx")
+		zero_float_exact and not tiny_float_exact and zero_integer_exact
+		and not nonzero_integer_exact and tiny_float_approx
 	)
 
 
