@@ -206,11 +206,34 @@ if [[ "${GATEPP_PROFILE:-0}" == "1" ]]; then
 	awk -F'|' '$1 == "TIME" { printf "%10.2f ms  %s\n", $3 / 1000, $2 }' "$RESULTS" | sort -nr
 fi
 
+if [[ -s "$SCRIPT_ERRORS" ]]; then
+	printf '\n=== Grouped script errors ===\n'
+	awk -F'|' '
+		{
+			message = $2
+			if (!(message in count)) order[++groups] = message
+			count[message]++
+			entry = $1
+			if ($3 != "") entry = entry " [" $3 "]"
+			if (!seen[message SUBSEP entry]++) locations[message] = locations[message] sprintf("\n      - %s", entry)
+		}
+		END {
+			for (i = 1; i <= groups; i++) {
+				message = order[i]
+				printf "\n[%d] %s\n    Occurrences: %d\n    Suite/source locations:%s\n", i, message, count[message], locations[message]
+			}
+		}'
+fi
+
 if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
 	printf '\n=== Failure details ===\n'
 	for log in "${FAILED_WORKER_LOGS[@]}"; do
 		printf '\n--- %s ---\n' "${log##*/}"
-		sed -E '/^PASS:/d; /^=== PASS /d; /all tests passed\.$/d' "$log"
+		if [[ "${GATEPP_VERBOSE_ERRORS:-0}" == "1" ]]; then
+			cat "$log"
+		else
+			sed -E '/^PASS:/d; /^=== PASS /d; /all tests passed\\.$/d; /SCRIPT ERROR:/d; /^[[:space:]]+at: /d; /^[[:space:]]+\\[[0-9]+\\] /d' "$log"
+		fi
 	done
 fi
 
