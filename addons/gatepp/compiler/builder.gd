@@ -688,7 +688,7 @@ static func build_file(
 		# GATE's export plugin recompiles files containing @if directives. This always-true
 		# guard makes it recompile the platform-filtered .gate output for the export preset,
 		# even when the file contains no other GATE conditional code.
-		output = "@if DEBUG || RELEASE\\n@endif\\n" + output
+		output = "@if DEBUG || RELEASE\n@endif\n" + output
 		line_origins.insert(0, null)
 		line_origins.insert(1, null)
 
