@@ -1,0 +1,5 @@
+class_name IgnoreLiveDemo
+
+
+func run_multi_isolation() -> void:
+	print("[@MULTI NORMAL CONTRIBUTOR] This print must remain visible.")
