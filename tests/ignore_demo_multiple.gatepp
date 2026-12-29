@@ -4,7 +4,7 @@ class_name IgnoreLiveDemo
 @ignore(log, log)
 
 
-uid://675747 aka MultiAnnotationAlias
+"ignore-demo" aka MultiAnnotationAlias
 MultiAnnotationAlias aka MultiAnnotationAliasChain
 var _multi_annotation_alias_probe = MultiAnnotationAliasChain
 
