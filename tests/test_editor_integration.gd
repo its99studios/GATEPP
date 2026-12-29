@@ -535,16 +535,20 @@ func _test_editor_source_cache_identity() -> bool:
 	var source_saver := SourceSaver.new()
 	ResourceSaver.add_resource_format_saver(source_saver, true)
 
-	var cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var source_cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var executable_cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SCRIPT_PATH) == runtime_script
 	var save_error := ResourceSaver.save(source_script, DIRECT_SOURCE)
-	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var source_cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var executable_cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SCRIPT_PATH) == runtime_script
 	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
 	ResourceSaver.remove_resource_format_saver(source_saver)
 
 	print("EDITOR SOURCE CACHE DIAGNOSTICS:")
-	print("  cache_before_save=", cache_before_save)
+	print("  source_cache_before_save=", source_cache_before_save)
+	print("  executable_cache_before_save=", executable_cache_before_save)
 	print("  save_error=", error_string(save_error), " (", save_error, ")")
-	print("  cache_after_save=", cache_after_save)
+	print("  source_cache_after_save=", source_cache_after_save)
+	print("  executable_cache_after_save=", executable_cache_after_save)
 	print("  saved_source_matches=", saved_source_matches)
 	print("  source_script_class=", source_script.get_class())
 	print("  source_script_attached_script_matches=", source_script.get_script() == SourceScript)
@@ -557,7 +561,12 @@ func _test_editor_source_cache_identity() -> bool:
 
 	return _report(
 		"keeps the editor-only source script separate from the executable resource cache",
-		cache_before_save and save_error == OK and cache_after_save and saved_source_matches
+		not source_cache_before_save
+		and executable_cache_before_save
+		and save_error == OK
+		and not source_cache_after_save
+		and executable_cache_after_save
+		and saved_source_matches
 	)
 
 
