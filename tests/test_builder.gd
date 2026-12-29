@@ -69,7 +69,7 @@ func _test_platform_annotation_build_and_cache() -> bool:
 	var source_path := platform_root.path_join("platform.gatepp")
 	_write(
 		"platforms/platform.gatepp",
-		"extends RefCounted\n@win\nprivate func windows_only() -> void:\n\tpass\n@linux\nprivate func linux_only() -> void:\n\tpass"
+		"extends RefCounted\n@win\npriv void func windows_only() {\n\tpass\n}\n@linux\npriv void func linux_only() {\n\tpass\n}"
 	)
 
 	var windows_result := Builder.build_all(platform_root, false, "win")
