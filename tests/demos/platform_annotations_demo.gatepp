@@ -51,7 +51,7 @@ func _build_interface() -> void:
 
 func _run_platform_checks() -> void:
 	var host_name := OS.get_name()
-	var compiled_platform := _selected_platform_name()
+	var compiled_platform := selected_platform_name()
 	var passed := compiled_platform == _expected_platform_for_host(host_name)
 
 	_status_label.text = "PASS — platform-specific function selected" if passed else "FAIL — unexpected platform function"
@@ -86,25 +86,25 @@ func _expected_platform_for_host(host_name: String) -> String:
 
 
 @win
-private func _selected_platform_name() -> String:
+private func selected_platform_name() -> String:
 	return "Windows"
 
 
 @mac
-private func _selected_platform_name() -> String:
+private func selected_platform_name() -> String:
 	return "macOS"
 
 
 @linux
-private func _selected_platform_name() -> String:
+private func selected_platform_name() -> String:
 	return "Linux"
 
 
 @android
-private func _selected_platform_name() -> String:
+private func selected_platform_name() -> String:
 	return "Android"
 
 
 @ios
-private func _selected_platform_name() -> String:
+private func selected_platform_name() -> String:
 	return "iOS"
