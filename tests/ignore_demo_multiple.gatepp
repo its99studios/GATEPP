@@ -1,0 +1,9 @@
+class_name IgnoreLiveDemo
+@ignore(warn)
+@ignore(log)
+@ignore(log, log)
+
+
+func run_multiple_annotations() -> void:
+	print("[MULTIPLE ANNOTATIONS] Combined annotations must strip this print.")
+	push_warn("[MULTIPLE ANNOTATIONS] Runtime warnings must remain visible.")
