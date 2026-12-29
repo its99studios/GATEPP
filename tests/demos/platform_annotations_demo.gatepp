@@ -44,33 +44,55 @@ func _build_interface() -> void:
 	content.add_child(_details_label)
 
 	var note := Label.new()
-	note.text = "This first pass verifies host-OS fallback. Export-preset target selection and cross-platform generated output will be tested separately."
+	note.text = "The selected Target Platform controls editor builds. Automatic uses the host OS; export builds use the export preset target."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)
 
 
 func _run_platform_checks() -> void:
-	var host_name := OS.get_name()
+	var host_platform := _platform_for_host(OS.get_name())
+	var configured_target := _configured_target_platform()
+	var expected_platform := host_platform if configured_target == "Automatic" else configured_target
 	var compiled_platform := selected_platform_name()
-	var passed := compiled_platform == _expected_platform_for_host(host_name)
+	var passed := compiled_platform == expected_platform
 
-	_status_label.text = "PASS — platform-specific function selected" if passed else "FAIL — unexpected platform function"
-	_details_label.text = "Godot host: %s\nCompiled function: %s\nExpected function: %s" % [
-		host_name,
-		compiled_platform,
-		_expected_platform_for_host(host_name)
+	_status_label.text = "PASS — %s implementation selected" % compiled_platform if passed else "FAIL — unexpected platform implementation"
+	_details_label.text = "Godot host: %s\nConfigured target: %s\nExpected implementation: %s\nCompiled implementation: %s" % [
+		OS.get_name(),
+		configured_target,
+		expected_platform,
+		compiled_platform
 	]
 
 	if passed:
-		print("GATE++ platform annotations demo: PASS (%s)" % compiled_platform)
+		print("GATE++ platform annotations demo: PASS (target: %s, host: %s)" % [
+			expected_platform,
+			OS.get_name()
+		])
 	else:
-		push_error("GATE++ platform annotations demo: expected %s, got %s." % [
-			_expected_platform_for_host(host_name),
+		push_error("GATE++ platform annotations demo: target %s expected %s, got %s." % [
+			configured_target,
+			expected_platform,
 			compiled_platform
 		])
 
 
-func _expected_platform_for_host(host_name: String) -> String:
+func _configured_target_platform() -> String:
+	match int(ProjectSettings.get_setting("gatepp/platform/target_platform", 0)):
+		1:
+			return "Windows"
+		2:
+			return "macOS"
+		3:
+			return "Linux"
+		4:
+			return "Android"
+		5:
+			return "iOS"
+	return "Automatic"
+
+
+func _platform_for_host(host_name: String) -> String:
 	match host_name.to_lower():
 		"windows":
 			return "Windows"
