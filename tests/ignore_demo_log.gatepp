@@ -1,0 +1,18 @@
+class_name IgnoreLiveDemo
+@ignore(log)
+
+
+func run_log_only() -> void:
+	print("[LOG ONLY] This print must be stripped.")
+	print_rich("[LOG ONLY] This rich print must be stripped.")
+	prints("[LOG ONLY] This prints call must be stripped.")
+	printt("[LOG ONLY] This printt call must be stripped.")
+	printraw("[LOG ONLY] This raw print must be stripped.")
+	print_verbose("[LOG ONLY] This verbose print must be stripped.")
+	print_debug("[LOG ONLY] This debug print must be stripped.")
+	print_stack()
+	print(
+		"[LOG ONLY] This multiline print must also be stripped."
+	)
+	push_warn("[LOG ONLY] Explicit push_warn must survive @ignore(log).")
+	push_error("[LOG ONLY] Explicit push_error must survive @ignore(log).")
