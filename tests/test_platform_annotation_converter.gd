@@ -143,31 +143,31 @@ func _test_function_filtering() -> bool:
 
 func _test_statement_and_block_filtering() -> bool:
 	var statement_source := (
-		"private func configure() -> void:\n"
-		"\t@win\n"
-		"\tprint(\"windows statement\")\n"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tprint(\"windows statement\")\n" +
 		"\tprint(\"shared statement\")"
 	)
 	var statement_result := PlatformAnnotations.convert(statement_source, "linux")
 
 	var block_source := (
-		"private func configure() -> void:\n"
-		"\t@win\n"
-		"\tif enabled:\n"
-		"\t\tprint(\"windows branch\")\n"
-		"\telse:\n"
-		"\t\tprint(\"other branch\")\n"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tif enabled:\n" +
+		"\t\tprint(\"windows branch\")\n" +
+		"\telse:\n" +
+		"\t\tprint(\"other branch\")\n" +
 		"\tprint(\"shared statement\")"
 	)
 	var block_result := PlatformAnnotations.convert(block_source, "linux")
 
 	var match_source := (
-		"private func match_example(value: int) -> void:\n"
-		"\tmatch value:\n"
-		"\t\t@win\n"
-		"\t\t1:\n"
-		"\t\t\tprint(\"windows match branch\")\n"
-		"\t\t2:\n"
+		"private func match_example(value: int) -> void:\n" +
+		"\tmatch value:\n" +
+		"\t\t@win\n" +
+		"\t\t1:\n" +
+		"\t\t\tprint(\"windows match branch\")\n" +
+		"\t\t2:\n" +
 		"\t\t\tprint(\"shared match branch\")"
 	)
 	var match_result := PlatformAnnotations.convert(match_source, "linux")
@@ -223,8 +223,8 @@ func _test_private_member_requirement() -> bool:
 
 func _test_local_declarations() -> bool:
 	var source := (
-		"private func configure() -> void:\n"
-		"\t@win\n"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
 		"\tvar local_value: int = 1"
 	)
 	var result := PlatformAnnotations.convert(source, "win")
@@ -318,10 +318,10 @@ func _test_door_header_uses_consumer_scope() -> bool:
 
 func _test_ignores_comments_and_strings() -> bool:
 	var source := (
-		"var text := \"\"\"\n"
-		"@win\n"
-		"\"\"\"\n"
-		"# @linux\n"
+		"var text := \"\"\"\n" +
+		"@win\n" +
+		"\"\"\"\n" +
+		"# @linux\n" +
 		"private var shared_value: int = 1"
 	)
 	var result := PlatformAnnotations.convert(source, "ios")
@@ -334,8 +334,8 @@ func _test_ignores_comments_and_strings() -> bool:
 
 func _test_empty_block_repair() -> bool:
 	var source := (
-		"private func configure() -> void:\n"
-		"\t@win\n"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
 		"\tprint(\"only statement\")"
 	)
 	var filtered := PlatformAnnotations.convert(source, "linux")
