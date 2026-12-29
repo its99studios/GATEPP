@@ -95,6 +95,13 @@ func _test_function_filtering() -> bool:
 		"\\tpass"
 	)
 	var curly_linux := PlatformAnnotations.convert(curly_source, "linux")
+	var tick_source := (
+		"@win\\n"
+		"@tick_cycle(0.1, \"fast\")\\n"
+		"priv tick fast_cycle(delta):\n"
+		"\\tpass"
+	)
+	var tick_result := PlatformAnnotations.convert(tick_source, "win")
 	return _report(
 		"removes a nonmatching function and its complete body",
 		bool(linux.get("success", false))
@@ -105,6 +112,9 @@ func _test_function_filtering() -> bool:
 		and not String(curly_linux.get("output", "")).contains("curly_windows_only")
 		and not String(curly_linux.get("output", "")).contains("windows curly body")
 		and String(curly_linux.get("output", "")).contains("shared")
+		and bool(tick_result.get("success", false))
+		and String(tick_result.get("output", "")).contains("@tick_cycle")
+		and String(tick_result.get("output", "")).contains("fast_cycle")
 	)
 
 
