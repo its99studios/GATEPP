@@ -1,9 +1,9 @@
 # GATE++ @ignore live test scene
 class_name IgnoreLiveDemo
 extends Control
+@multi
 
 const IGNORE_CONVERTER = preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
-@multi
 
 var _status: Label
 
@@ -92,9 +92,9 @@ func _set_status(message: String) -> void:
 
 func _run_invalid_annotations() -> void:
 	var empty_result: Dictionary = IGNORE_CONVERTER.convert("@ignore()\nfunc test():\n\tpass")
-	var unknown_result: Dictionary = IgnoreConverter.convert("@ignore(trace)\nfunc test():\n\tpass")
-	var empty_option_result: Dictionary = IgnoreConverter.convert("@ignore(log, )\nfunc test():\n\tpass")
-	var duplicate_result: Dictionary = IgnoreConverter.convert("@ignore(log, log)\nprint(\"hidden\")")
+	var unknown_result: Dictionary = IGNORE_CONVERTER.convert("@ignore(trace)\nfunc test():\n\tpass")
+	var empty_option_result: Dictionary = IGNORE_CONVERTER.convert("@ignore(log, )\nfunc test():\n\tpass")
+	var duplicate_result: Dictionary = IGNORE_CONVERTER.convert("@ignore(log, log)\nprint(\"hidden\")")
 	assert(not bool(empty_result.get("success", false)), "Empty @ignore() must fail.")
 	assert(not bool(unknown_result.get("success", false)), "Unknown @ignore options must fail.")
 	assert(not bool(empty_option_result.get("success", false)), "Empty entries in @ignore options must fail.")
