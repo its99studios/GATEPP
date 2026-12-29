@@ -112,7 +112,8 @@ transformer part String rarity -> int: # EXPECT SYMBOL: rarity
 # Versioning
 # ---------------------------------------------------------------------------
 
-versioning PhaseVer(P, M, m, p): # EXPECT SYMBOL: PhaseVer
+# EXPECT SYMBOL: PhaseVer
+versioning PhaseVer(P, M, m, p):
     format = P.M.m.p
     P.limit(a, b).then_remove()
     p.is_bump()
