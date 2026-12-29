@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_ignore_warning_diagnostics())
+	failures += int(not _test_platform_private_declaration_diagnostic())
 	failures += int(not _test_ignore_warning_multi_scope())
 	failures += int(not _test_invalid_ignore_annotation())
 	failures += int(not _test_explicit_diagnostic())
@@ -52,6 +53,19 @@ func _test_ignore_warning_diagnostics() -> bool:
 		"@ignore(warn) suppresses warning diagnostics without changing errors",
 		not visible.is_empty()
 		and ignored.is_empty()
+	)
+
+
+func _test_platform_private_declaration_diagnostic() -> bool:
+	var diagnostics := Diagnostics.of_text(
+		"@win\\nfunc visible_method() -> void:\\n\\tpass",
+		"res://platform_diagnostics.gatepp"
+	)
+	return _report(
+		"reports non-private platform-specific member declarations",
+		diagnostics.size() == 1
+		and String(diagnostics[0].get("code", "")) == "GATEPP_PLATFORM"
+		and String(diagnostics[0].get("message", "")).contains("must be private")
 	)
 
 
