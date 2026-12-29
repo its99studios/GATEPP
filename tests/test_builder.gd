@@ -20,6 +20,7 @@ func _run() -> void:
 	failures += int(not _test_file_discovery())
 	failures += int(not _test_ignore_file())
 	failures += int(not _test_ignore_annotation_build())
+	failures += int(not _test_ignore_empty_function_body())
 	failures += int(not _test_ignore_annotation_multi_scope())
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_has_no_uid_sidecar())
@@ -856,4 +857,22 @@ func _test_source_map_generated_helpers() -> bool:
 	return _report(
 		"generated multi-value Dictionary helpers are unmapped",
 		error == OK and helpers_are_unmapped
+	)
+
+func _test_ignore_empty_function_body() -> bool:
+	_write(
+		"ignore_empty_function.gatepp",
+		"@ignore(log)\\nfunc debug_only() {\\n\\t# This comment must not count as a function body.\\n\\tprint(\\"hidden\\")\\n}\\nfunc next_function() {\\n\\tpass\\n}"
+	)
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("ignore_empty_function.gatepp"),
+		TEST_ROOT
+	)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_empty_function.gate"))
+	return _report(
+		"@ignore(log) preserves syntactically valid empty function bodies",
+		error == OK
+		and output.contains("func debug_only():\\n\\tpass")
+		and output.contains("func next_function():\\n\\tpass")
+		and not output.contains('print("hidden")')
 	)
