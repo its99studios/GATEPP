@@ -2,6 +2,10 @@ class_name IgnoreLiveDemo
 @ignore(log, warn)
 
 
+uid://675747 aka CombinedAlias
+CombinedAlias aka CombinedAliasChain
+var _combined_alias_probe = CombinedAliasChain
+
 func run_combined() -> void:
 	print("[COMBINED] This print must be stripped.")
 	push_warn("[COMBINED] Explicit runtime warnings must survive.")
