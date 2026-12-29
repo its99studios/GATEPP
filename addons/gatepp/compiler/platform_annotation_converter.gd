@@ -3,7 +3,6 @@ class_name GATEPPPlatformAnnotationConverter
 extends RefCounted
 
 
-const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const GateCompilerScript := preload("res://addons/gate/compiler/compiler.gd")
 
 const PLATFORMS := ["win", "mac", "linux", "android", "ios"]
@@ -54,9 +53,10 @@ static func convert(
 
 	var lines := source.split("\n", true)
 	var inside_strings: Dictionary = GateCompilerScript.lines_inside_strings(source)
+	# Keep structural lines index-aligned with the original source. BlockConverter
+	# can change line counts while normalizing curly blocks, which breaks the
+	# annotation-to-declaration mapping. Curly blocks are handled by _curly_block_end.
 	var structure_lines := _make_structure_lines(lines, inside_strings)
-	var structure_source := BlockConverter.new().convert("\n".join(structure_lines))
-	structure_lines = structure_source.split("\n", true)
 	var output_origins := line_origins.duplicate(true)
 
 	var pending_groups: Array[PackedStringArray] = []
