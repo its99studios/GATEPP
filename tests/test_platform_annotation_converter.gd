@@ -15,6 +15,7 @@ func run() -> int:
 
 	var failures := 0
 	failures += int(not _test_platform_normalization())
+	failures += int(not _test_editor_target_selection())
 	failures += int(not _test_all_platform_targets())
 	failures += int(not _test_same_line_or())
 	failures += int(not _test_stacked_last_annotation_wins())
@@ -45,6 +46,18 @@ func _test_platform_normalization() -> bool:
 		and PlatformAnnotations.normalize_platform("Linux") == "linux"
 		and PlatformAnnotations.normalize_platform("Android") == "android"
 		and PlatformAnnotations.normalize_platform("iOS") == "ios"
+	)
+
+
+func _test_editor_target_selection() -> bool:
+	return _report(
+		"resolves the editor target platform setting",
+		PlatformAnnotations.editor_target_platform(0) == PlatformAnnotations.host_platform()
+		and PlatformAnnotations.editor_target_platform(1) == "win"
+		and PlatformAnnotations.editor_target_platform(2) == "mac"
+		and PlatformAnnotations.editor_target_platform(3) == "linux"
+		and PlatformAnnotations.editor_target_platform(4) == "android"
+		and PlatformAnnotations.editor_target_platform(5) == "ios"
 	)
 
 
