@@ -291,6 +291,9 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		var annotation_documentation := Documentation.get_topic(annotation_topic)
 		if not annotation_documentation.is_empty():
 			return _hover_result(lines, row, column, annotation_end, annotation_documentation, encoding)
+	var special_documentation := _special_topic_at(line, column)
+	if not special_documentation.is_empty():
+		return _hover_result(lines, row, column, mini(column + 1, line.length()), special_documentation, encoding)
 	var start := column
 	while start > 0 and _is_identifier(line[start - 1]):
 		start -= 1
