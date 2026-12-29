@@ -1,6 +1,8 @@
 # GATE++ @ignore live test scene
 class_name IgnoreLiveDemo
 extends Control
+
+const IgnoreConverter = preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
 @multi
 
 var _status: Label
@@ -41,6 +43,7 @@ func _build_interface() -> void:
 	_add_button(layout, "5. Bare @ignore (defaults to warn)", run_bare)
 	_add_button(layout, "6. Multiple @ignore declarations", run_multiple_annotations)
 	_add_button(layout, "7. @multi contributor isolation", run_multi_isolation)
+	_add_button(layout, "8. Invalid annotation validation", _run_invalid_annotations)
 
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -70,6 +73,7 @@ func _run_all() -> void:
 	run_bare()
 	run_multiple_annotations()
 	run_multi_isolation()
+	_run_invalid_annotations()
 	print("========== @ignore LIVE TEST: END ==========")
 
 
@@ -84,3 +88,15 @@ func push_warn(message: String) -> void:
 
 func _set_status(message: String) -> void:
 	_status.text = message
+
+
+func _run_invalid_annotations() -> void:
+	var empty_result: Dictionary = IgnoreConverter.convert("@ignore()\nfunc test():\n\tpass")
+	var unknown_result: Dictionary = IgnoreConverter.convert("@ignore(trace)\nfunc test():\n\tpass")
+	var empty_option_result: Dictionary = IgnoreConverter.convert("@ignore(log, )\nfunc test():\n\tpass")
+	var duplicate_result: Dictionary = IgnoreConverter.convert("@ignore(log, log)\nprint(\"hidden\")")
+	assert(not bool(empty_result.get("success", false)), "Empty @ignore() must fail.")
+	assert(not bool(unknown_result.get("success", false)), "Unknown @ignore options must fail.")
+	assert(not bool(empty_option_result.get("success", false)), "Empty entries in @ignore options must fail.")
+	assert(bool(duplicate_result.get("success", false)), "Duplicate @ignore options must be accepted.")
+	print("[VALIDATION] Empty, unknown, and empty-list options rejected; duplicate options accepted.")
