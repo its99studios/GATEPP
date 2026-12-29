@@ -187,6 +187,10 @@ func _test_private_member_requirement() -> bool:
 		"@win\n@export\npriv var health: int = 100",
 		"win"
 	)
+	var alias_result := PlatformAnnotations.convert(
+		"@win\n\\"ignore-demo\\" aka WindowsAlias",
+		"win"
+	)
 	return _report(
 		"requires private members and supports explicit private export declarations",
 		not bool(public_result.get("success", true))
@@ -197,6 +201,7 @@ func _test_private_member_requirement() -> bool:
 		and not bool(export_shorthand_result.get("success", true))
 		and String(export_shorthand_result.get("message", "")).contains("own line")
 		and bool(explicit_export_result.get("success", false))
+		and bool(alias_result.get("success", false))
 	)
 
 
