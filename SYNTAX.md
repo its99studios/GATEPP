@@ -25,6 +25,7 @@ GATE++ supports Godot 4.8 and later.
   - [Explicit Declaration](#explicit-declaration)
   - [Automatic `_init()` Generation](#automatic-_init-generation)
   - [Export Stats](#export-stats)
+  - [Platform-Specific Code](#platform-specific-code)
 - [Classes and Members](#classes-and-members)
   - [Access Modifiers](#access-modifiers)
   - [Private Aliases](#private-aliases)
@@ -779,6 +780,59 @@ print(get_stat(2))  # Returns the stat at index 2.
 ```
 
 The values are available through `get_stats()` and `get_stat(index)`.
+
+### Platform-Specific Code
+
+Use platform annotations to include code only when transpiling for a matching export target.
+
+| Annotation | Target |
+|---|---|
+| `@win` | Windows |
+| `@mac` | macOS |
+| `@linux` | Linux |
+| `@android` | Android |
+| `@ios` | iOS |
+
+The export target determines which platform-specific code is included. The operating system running the Godot editor does not determine the selected target. GATE++ removes nonmatching code during transpilation; it does not insert runtime platform checks.
+
+An annotation applies to the **next code construct only**. It can target declarations, statements, or a complete block:
+
+```gdscript
+@win
+private func void windows_damage():
+    health -= 1
+
+func void configure():
+    @win
+    print("Windows-specific statement")
+
+    @android @ios
+    enable_touch_controls()
+```
+
+Declarations with platform annotations must be declared `private`. This visibility requirement applies to platform-specific declarations such as variables, constants, and functions. Statements do not have access modifiers.
+
+Multiple platform annotations written on the **same line** use OR logic. The following variable is included when the target is either Windows or macOS:
+
+```gdscript
+@win @mac
+private var desktop_value: int = 10
+```
+
+Stacked annotations do not combine. Only the last annotation immediately preceding a construct applies to it:
+
+```gdscript
+@win
+@linux
+private func void linux_only():
+    pass
+```
+
+In this example, `linux_only()` is Linux-specific; the preceding `@win` has no declaration to annotate.
+
+In an `@multi` class, platform annotations are evaluated independently for each contributing file. An annotation in one contributor does not change the platform selection of another contributor.
+
+Only the five platform annotations listed above are supported.
 
 ## Classes and Members
 
