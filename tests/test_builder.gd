@@ -132,6 +132,7 @@ func _test_ignore_annotation_multi_scope() -> bool:
 		error == OK
 		and output.contains("print(\"primary visible\")")
 		and not output.contains("print(\"secondary hidden\")")
+		and output.contains("func debug():\n\tpass")
 		and output.contains("print(\"other contributor visible\")")
 	)
 
