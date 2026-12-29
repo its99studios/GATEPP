@@ -336,6 +336,11 @@ static func _find_target(
 
 			var remainder := String(annotation.get("remainder", ""))
 			if not _is_blank_or_comment(remainder):
+				if annotation_name.begins_with("export") and _has_access_prefix(remainder):
+					return _failure(
+						_line_for_origin(start_index, line_origins),
+						"Put export annotations on their own line before a private var; platform-gated export shorthand cannot be private."
+					)
 				code_index = cursor
 				code = remainder
 				break
@@ -736,6 +741,16 @@ static func _is_block_header(line: String) -> bool:
 		or trimmed.begins_with("transformer ")
 		or trimmed.begins_with("versioning ")
 		or _return_type_function_regex.search(trimmed) != null
+	)
+
+
+static func _has_access_prefix(code: String) -> bool:
+	var trimmed := code.strip_edges()
+	return (
+		trimmed.begins_with("private ")
+		or trimmed.begins_with("priv ")
+		or trimmed.begins_with("public ")
+		or trimmed.begins_with("pub ")
 	)
 
 
