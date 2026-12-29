@@ -163,6 +163,8 @@ static func convert(
 					lines[remove_index] = ""
 				removed_construct = true
 			else:
+				for annotation_index in pending_indices:
+					lines[annotation_index] = ""
 				var pending_remainders: Dictionary = pending_target.get("platform_remainders", {})
 				for annotation_index in pending_target.get("platform_indices", []):
 					var platform_index := int(annotation_index)
