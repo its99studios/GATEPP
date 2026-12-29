@@ -42,6 +42,21 @@ static func host_platform() -> String:
 	return normalize_platform(OS.get_name())
 
 
+static func editor_target_platform(selection: int) -> String:
+	match selection:
+		1:
+			return "win"
+		2:
+			return "mac"
+		3:
+			return "linux"
+		4:
+			return "android"
+		5:
+			return "ios"
+	return host_platform()
+
+
 static func convert(
 	source: String,
 	target_platform: String = "",
