@@ -51,7 +51,7 @@ func _test_platform_normalization() -> bool:
 func _test_all_platform_targets() -> bool:
 	var passed := true
 	for platform in PlatformAnnotations.PLATFORMS:
-		var source := "@%s\\nprivate func %s_only():\\n\\tpass" % [platform, platform]
+		var source := "@%s\nprivate func %s_only():\n\tpass" % [platform, platform]
 		for target in PlatformAnnotations.PLATFORMS:
 			var result := PlatformAnnotations.convert(source, target)
 			var included := String(result.get("output", "")).contains(platform + "_only")
@@ -60,11 +60,11 @@ func _test_all_platform_targets() -> bool:
 
 
 func _test_same_line_or() -> bool:
-	var source := "@win @mac\\nprivate func desktop_only() -> void:\\n\\tpass"
+	var source := "@win @mac\nprivate func desktop_only() -> void:\n\tpass"
 	var windows := PlatformAnnotations.convert(source, "win")
 	var macos := PlatformAnnotations.convert(source, "mac")
 	var linux := PlatformAnnotations.convert(source, "linux")
-	var inline_source := "@win @mac private func inline_desktop() -> void:\\n\\tpass"
+	var inline_source := "@win @mac private func inline_desktop() -> void:\n\tpass"
 	var inline_windows := PlatformAnnotations.convert(inline_source, "win")
 	var inline_macos := PlatformAnnotations.convert(inline_source, "mac")
 	var inline_linux := PlatformAnnotations.convert(inline_source, "linux")
@@ -84,7 +84,7 @@ func _test_same_line_or() -> bool:
 
 
 func _test_stacked_last_annotation_wins() -> bool:
-	var source := "@win\\n@linux\\nprivate func linux_only() -> void:\\n\\tpass"
+	var source := "@win\n@linux\nprivate func linux_only() -> void:\n\tpass"
 	var windows := PlatformAnnotations.convert(source, "win")
 	var linux := PlatformAnnotations.convert(source, "linux")
 	return _report(
@@ -98,25 +98,25 @@ func _test_stacked_last_annotation_wins() -> bool:
 
 func _test_adjacent_platform_functions() -> bool:
 	var source := (
-		"@win\\n" +
-		"private func selected_platform_name() -> String:\\n" +
-		"\\treturn \\"Windows\\"\\n" +
-		"\\n\\n\\n" +
-		"@mac\\n" +
-		"private func selected_platform_name() -> String:\\n" +
-		"\\treturn \\"macOS\\"\\n" +
-		"\\n\\n\\n" +
-		"@linux\\n" +
-		"private func selected_platform_name() -> String:\\n" +
-		"\\treturn \\"Linux\\"\\n" +
-		"\\n\\n\\n" +
-		"@android\\n" +
-		"private func selected_platform_name() -> String:\\n" +
-		"\\treturn \\"Android\\"\\n" +
-		"\\n\\n\\n" +
-		"@ios\\n" +
-		"private func selected_platform_name() -> String:\\n" +
-		"\\treturn \\"iOS\\""
+		"@win\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Windows\"\n" +
+		"\n\n\n" +
+		"@mac\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"macOS\"\n" +
+		"\n\n\n" +
+		"@linux\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Linux\"\n" +
+		"\n\n\n" +
+		"@android\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Android\"\n" +
+		"\n\n\n" +
+		"@ios\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"iOS\""
 	)
 	var passed := true
 	for platform in PlatformAnnotations.PLATFORMS:
@@ -143,28 +143,28 @@ func _test_adjacent_platform_functions() -> bool:
 
 func _test_function_filtering() -> bool:
 	var source := (
-		"@win\\n"+
-		"private func windows_only() -> void:\\n"+
-		"\\tprint(\\"windows\\")\\n"+
-		"\\n"+
-		"private func shared() -> void:\\n"+
-		"\\tpass"
+		"@win\n"+
+		"private func windows_only() -> void:\n"+
+		"\tprint(\"windows\")\n"+
+		"\n"+
+		"private func shared() -> void:\n"+
+		"\tpass"
 	)
 	var linux := PlatformAnnotations.convert(source, "linux")
 	var curly_source := (
-		"@win\\n"+
-		"priv void func curly_windows_only() {\\n"+
-		"\\tprint(\\"windows curly body\\")\\n"+
-		"}\\n"+
-		"private func shared() -> void:\\n"+
-		"\\tpass"
+		"@win\n"+
+		"priv void func curly_windows_only() {\n"+
+		"\tprint(\"windows curly body\")\n"+
+		"}\n"+
+		"private func shared() -> void:\n"+
+		"\tpass"
 	)
 	var curly_linux := PlatformAnnotations.convert(curly_source, "linux")
 	var tick_source := (
-		"@win\\n"+
-		"@tick_cycle(0.1, \\"fast\\")\\n"+
-		"priv tick fast_cycle(delta):\\n"+
-		"\\tpass"
+		"@win\n"+
+		"@tick_cycle(0.1, \"fast\")\n"+
+		"priv tick fast_cycle(delta):\n"+
+		"\tpass"
 	)
 	var tick_result := PlatformAnnotations.convert(tick_source, "win")
 	var nonmatching_tick_result := PlatformAnnotations.convert(tick_source, "linux")
@@ -189,32 +189,32 @@ func _test_function_filtering() -> bool:
 
 func _test_statement_and_block_filtering() -> bool:
 	var statement_source := (
-		"private func configure() -> void:\\n" +
-		"\\t@win\\n" +
-		"\\tprint(\\"windows statement\\")\\n" +
-		"\\tprint(\\"shared statement\\")"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tprint(\"windows statement\")\n" +
+		"\tprint(\"shared statement\")"
 	)
 	var statement_result := PlatformAnnotations.convert(statement_source, "linux")
 
 	var block_source := (
-		"private func configure() -> void:\\n" +
-		"\\t@win\\n" +
-		"\\tif enabled:\\n" +
-		"\\t\\tprint(\\"windows branch\\")\\n" +
-		"\\telse:\\n" +
-		"\\t\\tprint(\\"other branch\\")\\n" +
-		"\\tprint(\\"shared statement\\")"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tif enabled:\n" +
+		"\t\tprint(\"windows branch\")\n" +
+		"\telse:\n" +
+		"\t\tprint(\"other branch\")\n" +
+		"\tprint(\"shared statement\")"
 	)
 	var block_result := PlatformAnnotations.convert(block_source, "linux")
 
 	var match_source := (
-		"private func match_example(value: int) -> void:\\n" +
-		"\\tmatch value:\\n" +
-		"\\t\\t@win\\n" +
-		"\\t\\t1:\\n" +
-		"\\t\\t\\tprint(\\"windows match branch\\")\\n" +
-		"\\t\\t2:\\n" +
-		"\\t\\t\\tprint(\\"shared match branch\\")"
+		"private func match_example(value: int) -> void:\n" +
+		"\tmatch value:\n" +
+		"\t\t@win\n" +
+		"\t\t1:\n" +
+		"\t\t\tprint(\"windows match branch\")\n" +
+		"\t\t2:\n" +
+		"\t\t\tprint(\"shared match branch\")"
 	)
 	var match_result := PlatformAnnotations.convert(match_source, "linux")
 	return _report(
@@ -233,24 +233,24 @@ func _test_statement_and_block_filtering() -> bool:
 
 
 func _test_private_member_requirement() -> bool:
-	var public_source := "@win\\nfunc visible_method() -> void:\\n\\tpass"
-	var private_source := "@win\\nprivate func hidden_method() -> void:\\n\\tpass"
-	var return_type_public_source := "@win\\npub void func visible_action():\\n\\tpass"
-	var return_type_private_source := "@win\\npriv void func hidden_action():\\n\\tpass"
+	var public_source := "@win\nfunc visible_method() -> void:\n\tpass"
+	var private_source := "@win\nprivate func hidden_method() -> void:\n\tpass"
+	var return_type_public_source := "@win\npub void func visible_action():\n\tpass"
+	var return_type_private_source := "@win\npriv void func hidden_action():\n\tpass"
 	var public_result := PlatformAnnotations.convert(public_source, "win")
 	var private_result := PlatformAnnotations.convert(private_source, "win")
 	var return_type_public_result := PlatformAnnotations.convert(return_type_public_source, "win")
 	var return_type_private_result := PlatformAnnotations.convert(return_type_private_source, "win")
 	var export_shorthand_result := PlatformAnnotations.convert(
-		"@win\\npriv @export health: int = 100",
+		"@win\npriv @export health: int = 100",
 		"win"
 	)
 	var explicit_export_result := PlatformAnnotations.convert(
-		"@win\\n@export\\npriv var health: int = 100",
+		"@win\n@export\npriv var health: int = 100",
 		"win"
 	)
 	var alias_result := PlatformAnnotations.convert(
-		"@win\\n\\"ignore-demo\\" aka WindowsAlias",
+		"@win\n\"ignore-demo\" aka WindowsAlias",
 		"win"
 	)
 	return _report(
@@ -269,9 +269,9 @@ func _test_private_member_requirement() -> bool:
 
 func _test_local_declarations() -> bool:
 	var source := (
-		"private func configure() -> void:\\n" +
-		"\\t@win\\n" +
-		"\\tvar local_value: int = 1"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tvar local_value: int = 1"
 	)
 	var result := PlatformAnnotations.convert(source, "win")
 	return _report(
@@ -285,11 +285,11 @@ func _test_multi_contributor_isolation() -> bool:
 	var source_lines := PackedStringArray([
 		"@win",
 		"private func windows_only() -> void:",
-		"\\tpass",
+		"\tpass",
 		"",
 		"@linux",
 		"private func linux_only() -> void:",
-		"\\tpass"
+		"\tpass"
 	])
 	var origins: Array = [
 		{"source": "res://primary.gatepp", "line": 1, "scope": "res://primary.gatepp"},
@@ -300,7 +300,7 @@ func _test_multi_contributor_isolation() -> bool:
 		{"source": "res://secondary.gatepp", "line": 2, "scope": "res://secondary.gatepp"},
 		{"source": "res://secondary.gatepp", "line": 3, "scope": "res://secondary.gatepp"}
 	]
-	var result := PlatformAnnotations.convert("\\n".join(source_lines), "linux", origins)
+	var result := PlatformAnnotations.convert("\n".join(source_lines), "linux", origins)
 	var output := String(result.get("output", ""))
 	return _report(
 		"evaluates platform annotations independently for each @multi contributor",
@@ -312,7 +312,7 @@ func _test_multi_contributor_isolation() -> bool:
 
 
 func _test_contributor_boundary() -> bool:
-	var source := "@win\\nprivate func secondary() -> void:\\n\\tpass"
+	var source := "@win\nprivate func secondary() -> void:\n\tpass"
 	var origins: Array = [
 		{"source": "res://primary.gatepp", "line": 1, "scope": "res://primary.gatepp"},
 		{"source": "res://secondary.gatepp", "line": 1, "scope": "res://secondary.gatepp"},
@@ -331,10 +331,10 @@ func _test_door_header_uses_consumer_scope() -> bool:
 	var consumer_path := TEST_ROOT.path_join("consumer.gatepp")
 	_write(
 		"platform_header.door",
-		"@win\\nprivate func header_only() -> void:\\n\\tpass"
+		"@win\nprivate func header_only() -> void:\n\tpass"
 	)
 	var expanded := DoorHeaderProcessor.expand(
-		"include \\"platform_header.door\\"",
+		"include \"platform_header.door\"",
 		consumer_path
 	)
 	var origins: Array = expanded.get("line_origins", [])
@@ -364,10 +364,10 @@ func _test_door_header_uses_consumer_scope() -> bool:
 
 func _test_ignores_comments_and_strings() -> bool:
 	var source := (
-		"var text := \"\"\"\\n" +
-		"@win\\n" +
-		"\"\"\"\\n" +
-		"# @linux\\n" +
+		"var text := \"\"\"\n" +
+		"@win\n" +
+		"\"\"\"\n" +
+		"# @linux\n" +
 		"private var shared_value: int = 1"
 	)
 	var result := PlatformAnnotations.convert(source, "ios")
@@ -380,16 +380,16 @@ func _test_ignores_comments_and_strings() -> bool:
 
 func _test_empty_block_repair() -> bool:
 	var source := (
-		"private func configure() -> void:\\n" +
-		"\\t@win\\n" +
-		"\\tprint(\\"only statement\\")"
+		"private func configure() -> void:\n" +
+		"\t@win\n" +
+		"\tprint(\"only statement\")"
 	)
 	var filtered := PlatformAnnotations.convert(source, "linux")
 	var repaired := PlatformAnnotations.ensure_block_bodies(String(filtered.get("output", "")))
 	return _report(
 		"inserts pass when platform filtering empties a function body",
 		bool(filtered.get("success", false))
-		and String(repaired.get("output", "")).contains("\\tpass")
+		and String(repaired.get("output", "")).contains("\tpass")
 	)
 
 
