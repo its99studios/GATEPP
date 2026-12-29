@@ -331,7 +331,7 @@ static func _find_target(
 			if annotation_name in SCOPE_ANNOTATIONS:
 				return _failure(
 					_line_for_origin(start_index, line_origins),
-					"Platform annotations cannot target file-wide annotations such as @%s." % annotation_name
+					"Platform annotations cannot target scope-level annotations such as @%s." % annotation_name
 				)
 
 			var remainder := String(annotation.get("remainder", ""))
