@@ -13,6 +13,11 @@ const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 
 const ANNOTATIONS := [
+	{"label": "@win", "detail": "Include the next construct only in Windows builds"},
+	{"label": "@mac", "detail": "Include the next construct only in macOS builds"},
+	{"label": "@linux", "detail": "Include the next construct only in Linux builds"},
+	{"label": "@android", "detail": "Include the next construct only in Android builds"},
+	{"label": "@ios", "detail": "Include the next construct only in iOS builds"},
 	{"label": "@multi", "detail": "Contribute to a multi-file class"},
 	{"label": "@explicit", "detail": "Require explicit variable, parameter, and return types"},
 	{"label": "@autoinit", "detail": "Generate an initializer"},
