@@ -2,6 +2,10 @@ class_name IgnoreLiveDemo
 @ignore(warn)
 
 
+uid://675747 aka WarnAlias
+WarnAlias aka WarnAliasChain
+var _warn_alias_probe = WarnAliasChain
+
 func run_warn_only() -> void:
 	print("[WARN ONLY] This print must remain visible.")
 	push_warn("[WARN ONLY] Runtime warnings must remain visible.")
