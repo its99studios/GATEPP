@@ -392,7 +392,7 @@ static func _matching_parenthesis_in_lines(
 	lines: PackedStringArray,
 	start_line: int,
 	open_column: int
-) -> Vector2i:
+) -> Dictionary:
 	var depth := 0
 	var quote := ""
 	var escaped := false
@@ -404,14 +404,14 @@ static func _matching_parenthesis_in_lines(
 			if not quote.is_empty():
 				if escaped:
 					escaped = false
-				elif character == "\\":
+				elif character == "\\\\":
 					escaped = true
 				elif character == quote:
 					quote = ""
 				continue
 			if character == "#":
 				break
-			if character in ["'", "\""]:
+			if character in ["'", "\\\""]:
 				quote = character
 			elif character == "(":
 				depth += 1
@@ -420,7 +420,6 @@ static func _matching_parenthesis_in_lines(
 				if depth == 0:
 					return {"line": line_index, "remainder": line.substr(column + 1)}
 	return {"line": -1, "remainder": ""}
-
 
 static func _validate_target_declaration(
 	code: String,
@@ -682,40 +681,44 @@ static func _strip_access_modifier(line: String) -> String:
 
 
 static func _strip_leading_annotation(code: String) -> String:
-	var trimmed := code.strip_edges()
-	if not trimmed.begins_with("@"):
-		return code
-	var cursor := 1
-	while cursor < trimmed.length():
-		var character := trimmed[cursor]
-		if not (character.is_valid_identifier() or character.is_valid_int()):
-			break
-		cursor += 1
-	if cursor < trimmed.length() and trimmed[cursor] == "(":
-		var depth := 0
-		var quote := ""
-		var escaped := false
-		for column in range(cursor, trimmed.length()):
-			var character := trimmed[column]
-			if not quote.is_empty():
-				if escaped:
-					escaped = false
-				elif character == "\\":
-					escaped = true
-				elif character == quote:
-					quote = ""
-				continue
-			if character in ["'", "\""]:
-				quote = character
-			elif character == "(":
-				depth += 1
-			elif character == ")":
-				depth -= 1
-				if depth == 0:
-					return trimmed.substr(column + 1).strip_edges()
-		return ""
-	return trimmed.substr(cursor).strip_edges()
-
+	var remaining := code.strip_edges()
+	while remaining.begins_with("@"):
+		var cursor := 1
+		while cursor < remaining.length():
+			var character := remaining[cursor]
+			if not (character.is_valid_identifier() or character.is_valid_int()):
+				break
+			cursor += 1
+		if cursor < remaining.length() and remaining[cursor] == "(":
+			var depth := 0
+			var quote := ""
+			var escaped := false
+			var found_close := false
+			for column in range(cursor, remaining.length()):
+				var character := remaining[column]
+				if not quote.is_empty():
+					if escaped:
+						escaped = false
+					elif character == "\\\\":
+						escaped = true
+					elif character == quote:
+						quote = ""
+					continue
+				if character in ["'", "\\\""]:
+					quote = character
+				elif character == "(":
+					depth += 1
+				elif character == ")":
+					depth -= 1
+					if depth == 0:
+						remaining = remaining.substr(column + 1).strip_edges()
+						found_close = true
+						break
+			if not found_close:
+				return ""
+		else:
+			remaining = remaining.substr(cursor).strip_edges()
+	return remaining
 
 static func _scope_for_line(index: int, line_origins: Array) -> String:
 	if line_origins.is_empty():
