@@ -27,7 +27,7 @@ var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
 var _new_script_context_menu: EditorContextMenuPlugin
 var _error_annotation_export_plugin: EditorExportPlugin
-var _platform_export_plugin: EditorExportPlugin
+var _platform_export_plugin
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
