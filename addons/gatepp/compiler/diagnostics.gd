@@ -50,7 +50,12 @@ static func of_text(
 ) -> Array[Dictionary]:
 	var diagnostics: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for platform in ["win", "mac", "linux", "android", "ios"]:
+	var platforms: Array[String] = [PlatformAnnotationConverter.host_platform()]
+	for annotation in PlatformAnnotationConverter.PLATFORMS:
+		if source_text.contains("@" + String(annotation)):
+			platforms = ["win", "mac", "linux", "android", "ios"]
+			break
+	for platform in platforms:
 		var variant_diagnostics := _of_text_for_platform(
 			source_text,
 			source_path,
