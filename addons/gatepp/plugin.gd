@@ -144,6 +144,13 @@ func _edit(object: Object) -> void:
 
 
 func _register_settings() -> void:
+	# Remove the obsolete project-independent setting from earlier GATE++ versions.
+	# Auto-explicit is now configured per project through ProjectSettings.
+	var editor_settings := EditorInterface.get_editor_settings()
+	for obsolete_setting in ["gatepp/auto_explicit", "gatepp/features/auto_explicit"]:
+		if editor_settings.has_setting(obsolete_setting):
+			editor_settings.erase(obsolete_setting)
+
 	const enabled_setting := "gatepp/lsp/enabled"
 	const default_enabled := false
 	if not ProjectSettings.has_setting(enabled_setting):
