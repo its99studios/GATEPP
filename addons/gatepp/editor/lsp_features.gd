@@ -252,6 +252,9 @@ static func completion(text: String, position: Dictionary, encoding: String, sou
 		if not documentation.is_empty():
 			item["documentation"] = {"kind": "markdown", "value": documentation}
 		items.append(item)
+	var special := _special_topic_at(line, column)
+	if not special.is_empty():
+		return _hover_result(lines, row, column, column + 1, special, encoding)
 	var visible_aliases := _visible_aliases(text, row, source_path, overlays)
 	var typed_prefix := ""
 	var word_pattern := RegEx.new()
@@ -291,9 +294,6 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		var annotation_documentation := Documentation.get_topic(annotation_topic)
 		if not annotation_documentation.is_empty():
 			return _hover_result(lines, row, column, annotation_end, annotation_documentation, encoding)
-	var special := _special_topic_at(line, column)
-	if not special.is_empty():
-		return _hover_result(lines, row, column, column + 1, special, encoding)
 	var start := column
 	while start > 0 and _is_identifier(line[start - 1]):
 		start -= 1
