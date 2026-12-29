@@ -38,6 +38,7 @@ var _lsp_server: Node
 var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
+var _last_editor_target_platform := ""
 var _initial_build_complete := false
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
@@ -223,6 +224,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
 
+	const target_platform_setting := "gatepp/platform/target"
+	const default_target_platform := 0
+	if not ProjectSettings.has_setting(target_platform_setting):
+		ProjectSettings.set_setting(target_platform_setting, default_target_platform)
+	ProjectSettings.set_initial_value(target_platform_setting, default_target_platform)
+	ProjectSettings.add_property_info({
+		"name": target_platform_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_ENUM,
+		"hint_string": "Automatic,Windows,macOS,Linux,Android,iOS"
+	})
+	ProjectSettings.set_as_basic(target_platform_setting, true)
+
 	const auto_explicit_setting := "gatepp/features/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
@@ -241,6 +255,10 @@ func _register_settings() -> void:
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
 	if not _initial_build_complete:
+		_build_project()
+		return
+	var current_target_platform := _get_editor_target_platform()
+	if current_target_platform != _last_editor_target_platform:
 		_build_project()
 		return
 	_poll_elapsed += delta
@@ -316,14 +334,22 @@ func _restore_host_platform_build() -> void:
 		_build_project()
 
 
+func _get_editor_target_platform() -> String:
+	return PlatformAnnotationConverter.editor_target_platform(
+		int(ProjectSettings.get_setting("gatepp/platform/target", 0))
+	)
+
+
 func _build_project() -> void:
 	if _compiling:
 		return
 
 	_ensure_door_header_uids()
 	_compiling = true
-	var result: Dictionary = Builder.build_all("res://", false)
+	var target_platform := _get_editor_target_platform()
+	var result: Dictionary = Builder.build_all("res://", false, target_platform)
 	_compiling = false
+	_last_editor_target_platform = target_platform
 	_refresh_generated_diagnostic_targets(result)
 	_last_source_snapshot = _source_snapshot(result.get("files", PackedStringArray()))
 	_initial_build_complete = true
@@ -422,7 +448,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 			return
 		var platform_result: Dictionary = PlatformAnnotationConverter.convert(
 			String(door_result.get("output", source)),
-			PlatformAnnotationConverter.host_platform(),
+			_get_editor_target_platform(),
 			door_result.get("line_origins", [])
 		)
 		if not bool(platform_result.get("success", false)):
