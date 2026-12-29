@@ -116,9 +116,10 @@ static func convert(
 			if inline_matches:
 				for annotation_index in pending_indices:
 					lines[annotation_index] = ""
+				var inline_remainders: Dictionary = inline_target.get("platform_remainders", {})
 				for annotation_index in inline_target.get("platform_indices", []):
-					lines[int(annotation_index)] = ""
-				lines[index] = remainder
+					var platform_index := int(annotation_index)
+					lines[platform_index] = String(inline_remainders.get(platform_index, ""))
 			else:
 				for remove_index in range(target_start, int(inline_target["end_line"]) + 1):
 					lines[remove_index] = ""
@@ -158,8 +159,10 @@ static func convert(
 				for remove_index in range(pending_indices[0], int(pending_target["end_line"]) + 1):
 					lines[remove_index] = ""
 			else:
+				var pending_remainders: Dictionary = pending_target.get("platform_remainders", {})
 				for annotation_index in pending_target.get("platform_indices", []):
-					lines[int(annotation_index)] = ""
+					var platform_index := int(annotation_index)
+					lines[platform_index] = String(pending_remainders.get(platform_index, ""))
 				removed_construct = true
 			changed = true
 			pending_groups.clear()
@@ -291,6 +294,7 @@ static func _find_target(
 	var code := initial_code
 	var effective_platforms := initial_platforms.duplicate()
 	var platform_indices: Array[int] = []
+	var platform_remainders: Dictionary = {}
 
 	while cursor < lines.size():
 		if _scope_for_line(cursor, line_origins) != scope:
@@ -310,7 +314,9 @@ static func _find_target(
 				effective_platforms = platform_prefix.get("platforms", effective_platforms)
 				platform_indices.append(cursor)
 				candidate = String(platform_prefix.get("remainder", ""))
-				if _is_blank_or_comment(candidate):
+				if not _is_blank_or_comment(candidate):
+					platform_remainders[cursor] = candidate
+				else:
 					cursor += 1
 					continue
 
@@ -362,7 +368,8 @@ static func _find_target(
 		"code_index": code_index,
 		"end_line": end_line,
 		"platforms": effective_platforms,
-		"platform_indices": platform_indices
+		"platform_indices": platform_indices,
+		"platform_remainders": platform_remainders
 	}
 
 
