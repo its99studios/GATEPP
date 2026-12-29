@@ -902,7 +902,7 @@ static func _ensure_regexes() -> void:
 		)
 	if _alias_declaration_regex == null:
 		_alias_declaration_regex = RegEx.create_from_string(
-			"\\\\s+aka\\\\s+[A-Za-z_][A-Za-z0-9_]*$"
+			"\\s+aka\\s+[A-Za-z_][A-Za-z0-9_]*$"
 		)
 	
 
