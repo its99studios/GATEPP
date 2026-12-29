@@ -9,11 +9,7 @@ class_name GATEPPResourceLoader
 const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
-var _diagnostic_events: Dictionary = {}
-
-
 func _get_recognized_extensions() -> PackedStringArray:
-	_log_once("extensions", "RECOGNIZED EXTENSIONS | gatepp")
 	return PackedStringArray(["gatepp"])
 
 
@@ -36,12 +32,6 @@ func _handles_type(type: StringName) -> bool:
 	]
 	if Engine.is_editor_hint() and not Registry.is_active():
 		handled = false
-	_log_once("handles_type:" + String(type), "HANDLES TYPE | requested='%s' | result=%s | editor=%s | registry_active=%s" % [
-		String(type),
-		str(handled),
-		str(Engine.is_editor_hint()),
-		str(Registry.is_active())
-	])
 	return handled
 
 
@@ -53,13 +43,6 @@ func _recognize_path(path: String, type: StringName) -> bool:
 	]
 	if Engine.is_editor_hint() and not Registry.is_active():
 		recognized = false
-	_log_once("recognize:" + path + ":" + String(type), "RECOGNIZE PATH | path='%s' | requested_type='%s' | result=%s | editor=%s | registry_active=%s" % [
-		path,
-		String(type) if not type.is_empty() else "<empty>",
-		str(recognized),
-		str(Engine.is_editor_hint()),
-		str(Registry.is_active())
-	])
 	return recognized
 
 
@@ -67,47 +50,26 @@ func _get_resource_type(path: String) -> String:
 	if path.get_extension().to_lower() != "gatepp":
 		return ""
 	if Engine.is_editor_hint() and not Registry.is_active():
-		_log_once("resource_type_inactive:" + path, "RESOURCE TYPE REJECTED | path='%s' | reason=editor registry inactive" % path)
 		return ""
 
 	if Engine.is_editor_hint():
-		_log_once("resource_type_editor:" + path, "RESOURCE TYPE | path='%s' | result=GATEPPScript (editor)" % path)
 		return "GATEPPScript"
 
 	var compiled_path := _compiled_script_path(path)
 	var exists := not compiled_path.is_empty() and ResourceLoader.exists(compiled_path, "GDScript")
-	_log_once("resource_type_runtime:" + path, "RESOURCE TYPE | path='%s' | generated_script='%s' | resource_exists=%s | result='%s'" % [
-		path,
-		compiled_path if not compiled_path.is_empty() else "<empty>",
-		str(exists),
-		"GDScript" if exists else "<empty>"
-	])
 	return "GDScript" if exists else ""
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
-	_log_once("load:" + path, "LOAD REQUEST | path='%s' | editor=%s | cache_mode=%d" % [
-		path,
-		str(Engine.is_editor_hint()),
-		cache_mode
-	])
 	if Engine.is_editor_hint() and not Registry.is_active():
-		_log_once("load_inactive:" + path, "LOAD FAILED | path='%s' | reason=editor registry inactive | error=%s" % [path, error_string(ERR_UNAVAILABLE)])
 		return ERR_UNAVAILABLE
 
 	var compiled_script_path := _compiled_script_path(path)
 	if compiled_script_path.is_empty():
-		_log_once("load_empty:" + path, "LOAD FAILED | path='%s' | reason=path resolver returned an empty path | error=%s" % [path, error_string(ERR_INVALID_PARAMETER)])
 		return ERR_INVALID_PARAMETER
 
 	var generated_resource_exists := ResourceLoader.exists(compiled_script_path, "GDScript")
-	_log_once("load_resolved:" + path, "LOAD RESOLVED | source='%s' | generated_script='%s' | resource_exists=%s" % [
-		path,
-		compiled_script_path,
-		str(generated_resource_exists)
-	])
 	if not generated_resource_exists:
-		_log_once("load_missing:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=generated GDScript resource is unavailable | error=%s" % [path, compiled_script_path, error_string(ERR_FILE_NOT_FOUND)])
 		return ERR_FILE_NOT_FOUND
 
 	# Load through Godot instead of reading the .gd file directly. During export,
@@ -119,21 +81,10 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 		cache_mode
 	)
 	if generated_resource == null:
-		_log_once("load_failed:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=Godot ResourceLoader could not load the generated GDScript" % [path, compiled_script_path])
 		return ERR_CANT_OPEN
 	if not generated_resource is GDScript:
-		_log_once("load_wrong_type:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=unexpected resource type '%s'" % [
-			path,
-			compiled_script_path,
-			generated_resource.get_class()
-		])
 		return ERR_FILE_UNRECOGNIZED
 
-	_log_once("load_success:" + path, "LOAD SUCCESS | source='%s' | generated_script='%s' | resource_type=%s" % [
-		path,
-		compiled_script_path,
-		generated_resource.get_class()
-	])
 	return generated_resource
 
 
@@ -143,9 +94,3 @@ func _compiled_script_path(source_path: String) -> String:
 		return ""
 	return gate_path.get_basename() + ".gd"
 
-
-func _log_once(event_key: String, message: String) -> void:
-	if _diagnostic_events.has(event_key):
-		return
-	_diagnostic_events[event_key] = true
-	print("[GATE++ Runtime Loader] " + message)
