@@ -25,7 +25,7 @@ func _export_begin(
 	if preset != null and export_platform != null:
 		target_platform = PlatformAnnotationConverter.normalize_platform(export_platform.get_os_name())
 
-	var result: Dictionary = Builder.build_all("res://", false, target_platform)
+	var result: Dictionary = Builder.build_all("res://", true, target_platform)
 	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 	if failed.is_empty():
 		return
