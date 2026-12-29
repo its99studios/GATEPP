@@ -683,6 +683,15 @@ static func build_file(
 	var valid_output := "\n".join(output_lines)
 	line_origins = _remap_line_origins(output, valid_output, line_origins)
 	output = valid_output
+
+	if bool(platform_result.get("changed", false)):
+		# GATE's export plugin recompiles files containing @if directives. This always-true
+		# guard makes it recompile the platform-filtered .gate output for the export preset,
+		# even when the file contains no other GATE conditional code.
+		output = "@if DEBUG || RELEASE\\n@endif\\n" + output
+		line_origins.insert(0, null)
+		line_origins.insert(1, null)
+
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
