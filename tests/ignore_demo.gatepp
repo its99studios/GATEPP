@@ -30,7 +30,7 @@ func _build_interface() -> void:
 	layout.add_child(title)
 
 	var explanation := Label.new()
-	explanation.text = "Open the Godot Output panel, then run each test. Compare visible logs with the expected results below."
+	explanation.text = "Run each test and compare runtime logs in Godot Output. Check GATE++ compiler warnings in the VS Code Problems panel."
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(explanation)
 
@@ -49,7 +49,7 @@ func _build_interface() -> void:
 	layout.add_child(_status)
 
 	var note := Label.new()
-	note.text = "Also inspect the editor Problems panel and GATE++ LSP diagnostics: @ignore(warn) suppresses compiler warnings for its own source file, but does not suppress errors or runtime warnings."
+	note.text = "In Problems, alias-chain warnings should remain for the @ignore(log) and unfiltered contributors only. @ignore(warn), bare @ignore, and combined annotations suppress warnings only in their own files. Explicit runtime warnings and errors remain visible in Output."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(note)
 
