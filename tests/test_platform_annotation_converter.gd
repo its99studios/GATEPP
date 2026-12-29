@@ -51,6 +51,10 @@ func _test_same_line_or() -> bool:
 	var windows := PlatformAnnotations.convert(source, "win")
 	var macos := PlatformAnnotations.convert(source, "mac")
 	var linux := PlatformAnnotations.convert(source, "linux")
+	var inline_source := "@win @mac private func inline_desktop() -> void:\n\tpass"
+	var inline_windows := PlatformAnnotations.convert(inline_source, "win")
+	var inline_macos := PlatformAnnotations.convert(inline_source, "mac")
+	var inline_linux := PlatformAnnotations.convert(inline_source, "linux")
 	return _report(
 		"uses OR logic for same-line platform annotations",
 		bool(windows.get("success", false))
@@ -60,6 +64,9 @@ func _test_same_line_or() -> bool:
 		and String(macos.get("output", "")).contains("desktop_only")
 		and not String(linux.get("output", "")).contains("desktop_only")
 		and not String(windows.get("output", "")).contains("@win")
+		and String(inline_windows.get("output", "")).contains("inline_desktop")
+		and String(inline_macos.get("output", "")).contains("inline_desktop")
+		and not String(inline_linux.get("output", "")).contains("inline_desktop")
 	)
 
 
