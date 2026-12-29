@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_annotation_completion())
+	failures += int(not _test_platform_annotation_completion_and_hover())
 	failures += int(not _test_export_annotation_completion_and_hover())
 	failures += int(not _test_alias_completion_and_hover())
 	failures += int(not _test_transformer_completion_and_hover())
@@ -53,6 +54,33 @@ func _test_annotation_completion() -> bool:
 	)
 
 
+
+
+func _test_platform_annotation_completion_and_hover() -> bool:
+	var expected := ["@win", "@mac", "@linux", "@android", "@ios"]
+	var items := Features.completion("@", {"line": 0, "character": 1}, Positions.UTF16)
+	var labels: Array[String] = []
+	for item in items:
+		labels.append(String(item.get("label", "")))
+	var completions_ok := _contains_all(labels, expected)
+	var hovers_ok := true
+	for annotation in expected:
+		var hover: Variant = Features.hover(
+			annotation + " private func void platform_only():",
+			{"line": 0, "character": 2},
+			Positions.UTF16
+		)
+		if not (hover is Dictionary):
+			hovers_ok = false
+			break
+		var documentation := String(hover.get("contents", {}).get("value", ""))
+		if not documentation.contains("target platform") or not documentation.contains("transpilation"):
+			hovers_ok = false
+			break
+	return _report(
+		"completes and documents all five platform annotations",
+		completions_ok and hovers_ok
+	)
 
 
 func _test_export_annotation_completion_and_hover() -> bool:
