@@ -18,7 +18,11 @@ static func get_output_path(source_path: String, project_root: String = "res://"
 
 	var source_text := _read_source(resolved_source)
 	if source_text.is_empty():
-		return ""
+		# Exported PCKs may omit custom .gatepp source files after their
+		# generated scripts have been included. Ordinary sources still have
+		# a deterministic one-to-one output path, so do not require the
+		# original source text just to resolve them at runtime.
+		return _output_path_for_source(resolved_source, project_root)
 
 	var source_info := _read_multi_declarations(source_text)
 	var class_name_value := String(source_info.get("class_name", ""))
