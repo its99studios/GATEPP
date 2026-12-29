@@ -77,6 +77,18 @@ func _test_platform_annotation_completion_and_hover() -> bool:
 		if not documentation.contains("target platform") or not documentation.contains("transpilation"):
 			hovers_ok = false
 			break
+	if not completions_ok:
+		for annotation in expected:
+			if not labels.has(annotation):
+				print("MISSING PLATFORM COMPLETION: ", annotation)
+	if not hovers_ok:
+		for annotation in expected:
+			var detail: Variant = Features.hover(
+				annotation + " private func void platform_only():",
+				{"line": 0, "character": 2},
+				Positions.UTF16
+			)
+			print("PLATFORM HOVER ", annotation, ": ", detail)
 	return _report(
 		"completes and documents all five platform annotations",
 		completions_ok and hovers_ok
