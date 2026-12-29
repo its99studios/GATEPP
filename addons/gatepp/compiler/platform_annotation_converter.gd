@@ -404,7 +404,7 @@ static func _matching_parenthesis_in_lines(
 			if not quote.is_empty():
 				if escaped:
 					escaped = false
-				elif character == "\\\\":
+				elif character == "\\":
 					escaped = true
 				elif character == quote:
 					quote = ""
@@ -699,7 +699,7 @@ static func _strip_leading_annotation(code: String) -> String:
 				if not quote.is_empty():
 					if escaped:
 						escaped = false
-					elif character == "\\\\":
+					elif character == "\\":
 						escaped = true
 					elif character == quote:
 						quote = ""
