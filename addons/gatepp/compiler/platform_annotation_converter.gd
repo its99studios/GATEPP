@@ -720,6 +720,7 @@ static func _is_match_case_header(
 
 
 static func _is_block_header(line: String) -> bool:
+	_ensure_regexes()
 	var trimmed := _strip_access_modifier(line).strip_edges()
 	return (
 		trimmed.begins_with("func ")
