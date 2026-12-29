@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "32"
+const BUILD_PIPELINE_VERSION := "33"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
@@ -397,7 +397,7 @@ static func build_file(
 			push_error("GATE++: %s (line %d)" % [String(ignore_result.get("message", "Invalid @ignore annotation.")), int(ignore_result.get("line", 1))])
 		return ERR_PARSE_ERROR
 	var ignore_output := String(ignore_result.get("output", source))
-	line_origins = _remap_line_origins(source, ignore_output, line_origins)
+	line_origins = ignore_result.get("line_origins", line_origins)
 	source = ignore_output
 
 	var alias_origins: Array = line_origins.duplicate()
