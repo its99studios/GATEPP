@@ -60,11 +60,13 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 			lines[remove_index] = ""
 		index = end_line + 1
 
-	_ensure_function_bodies(lines)
+	var output_origins := line_origins.duplicate(true)
+	_ensure_function_bodies(lines, output_origins)
 
 	return {
 		"success": true,
 		"output": "\n".join(lines),
+		"line_origins": output_origins,
 		"flags": flags,
 		"source_flags": origin_flags
 	}
@@ -115,7 +117,7 @@ static func _failure(line: int, message: String) -> Dictionary:
 	}
 
 
-static func _ensure_function_bodies(lines: PackedStringArray) -> void:
+static func _ensure_function_bodies(lines: PackedStringArray, line_origins: Array = []) -> void:
 	var function_pattern := RegEx.new()
 	function_pattern.compile("^(\\s*)(?:static\\s+)?func\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\(")
 
@@ -142,6 +144,8 @@ static func _ensure_function_bodies(lines: PackedStringArray) -> void:
 
 		if not has_body:
 			lines.insert(index + 1, "\t".repeat(function_indent + 1) + "pass")
+			if line_origins.size() == lines.size() - 1:
+				line_origins.insert(index + 1, null)
 			index += 2
 		else:
 			index += 1
