@@ -134,8 +134,8 @@ func _test_multi_compiled_path_mapping() -> bool:
 			secondary_file.close()
 		return _report("maps @multi contributors to their primary generated script", false)
 
-	primary_file.store_string("@multi\\nclass_name RuntimePathResolverFixture\\nextends RefCounted\\n")
-	secondary_file.store_string("class_name RuntimePathResolverFixture\\n")
+	primary_file.store_string("@multi\nclass_name RuntimePathResolverFixture\nextends RefCounted\n")
+	secondary_file.store_string("class_name RuntimePathResolverFixture\n")
 	primary_file.close()
 	secondary_file.close()
 
