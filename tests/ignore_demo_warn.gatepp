@@ -4,7 +4,6 @@ class_name IgnoreLiveDemo
 
 "ignore-demo" aka WarnAlias
 WarnAlias aka WarnAliasChain
-var _warn_alias_probe = WarnAliasChain
 
 func run_warn_only() -> void:
 	print("[WARN ONLY] This print must remain visible.")
