@@ -117,12 +117,12 @@ func _test_statement_and_block_filtering() -> bool:
 
 	var match_source := (
 		"private func match_example(value: int) -> void:\n"
-		"\\tmatch value:\\n"
-		"\\t\\t@win\\n"
-		"\\t\\t1:\\n"
-		"\\t\\t\\tprint(\"windows match branch\")\\n"
-		"\\t\\t2:\\n"
-		"\\t\\t\\tprint(\"shared match branch\")"
+		"\tmatch value:\n"
+		"\t\t@win\n"
+		"\t\t1:\n"
+		"\t\t\tprint(\"windows match branch\")\n"
+		"\t\t2:\n"
+		"\t\t\tprint(\"shared match branch\")"
 	)
 	var match_result := PlatformAnnotations.convert(match_source, "linux")
 	return _report(
