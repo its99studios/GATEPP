@@ -18,6 +18,7 @@ func run() -> int:
 	failures += int(not _test_all_platform_targets())
 	failures += int(not _test_same_line_or())
 	failures += int(not _test_stacked_last_annotation_wins())
+	failures += int(not _test_adjacent_platform_functions())
 	failures += int(not _test_function_filtering())
 	failures += int(not _test_statement_and_block_filtering())
 	failures += int(not _test_private_member_requirement())
@@ -92,6 +93,52 @@ func _test_stacked_last_annotation_wins() -> bool:
 		and bool(linux.get("success", false))
 		and not String(windows.get("output", "")).contains("linux_only")
 		and String(linux.get("output", "")).contains("linux_only")
+	)
+
+
+
+func _test_adjacent_platform_functions() -> bool:
+	var source := (
+		"@win\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Windows\"\n" +
+		"\n\n\n" +
+		"@mac\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"macOS\"\n" +
+		"\n\n\n" +
+		"@linux\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Linux\"\n" +
+		"\n\n\n" +
+		"@android\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"Android\"\n" +
+		"\n\n\n" +
+		"@ios\n" +
+		"private func selected_platform_name() -> String:\n" +
+		"\treturn \"iOS\""
+	)
+	var passed := true
+	for platform in PlatformAnnotations.PLATFORMS:
+		var result := PlatformAnnotations.convert(source, platform)
+		var output := String(result.get("output", ""))
+		var expected := {
+			"win": "Windows",
+			"mac": "macOS",
+			"linux": "Linux",
+			"android": "Android",
+			"ios": "iOS"
+		}[platform]
+		var count := 0
+		for value in ["Windows", "macOS", "Linux", "Android", "iOS"]:
+			if output.contains('return "%s"' % value):
+				count += 1
+		passed = passed and bool(result.get("success", false))
+		passed = passed and count == 1 and output.contains('return "%s"' % expected)
+	return _report(
+		"filters five adjacent platform-specific overloads with blank-line separation",
+		passed
 	)
 
 
