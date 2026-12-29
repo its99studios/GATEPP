@@ -69,14 +69,16 @@ func _test_platform_annotation_build_and_cache() -> bool:
 	var source_path := platform_root.path_join("platform.gatepp")
 	_write(
 		"platforms/platform.gatepp",
-		"extends RefCounted\\n@win\\nprivate func windows_only() -> void:\\n\\tpass\\n@linux\\nprivate func linux_only() -> void:\\n\\tpass"
+		"extends RefCounted\n@win\nprivate func windows_only() -> void:\n\tpass\n@linux\nprivate func linux_only() -> void:\n\tpass"
 	)
 
 	var windows_result := Builder.build_all(platform_root, false, "win")
+	var windows_built: PackedStringArray = windows_result.get("built", PackedStringArray())
 	var windows_output_path := platform_root.path_join("gatepp_build/platform.gate")
 	var windows_output := FileAccess.get_file_as_string(windows_output_path) if FileAccess.file_exists(windows_output_path) else ""
 
 	var linux_result := Builder.build_all(platform_root, false, "linux")
+	var linux_built: PackedStringArray = linux_result.get("built", PackedStringArray())
 	var linux_output_path := platform_root.path_join("gatepp_build/platform.gate")
 	var linux_output := FileAccess.get_file_as_string(linux_output_path) if FileAccess.file_exists(linux_output_path) else ""
 
@@ -84,8 +86,8 @@ func _test_platform_annotation_build_and_cache() -> bool:
 		"builds the selected platform variant and invalidates the cache when the target changes",
 		bool(windows_result.get("success", false))
 		and bool(linux_result.get("success", false))
-		and (windows_result.get("built", PackedStringArray()) as PackedStringArray).has(source_path)
-		and (linux_result.get("built", PackedStringArray()) as PackedStringArray).has(source_path)
+		and windows_built.has(source_path)
+		and linux_built.has(source_path)
 		and windows_output.contains("windows_only")
 		and not windows_output.contains("linux_only")
 		and linux_output.contains("linux_only")
