@@ -245,7 +245,12 @@ static func _make_structure_lines(
 		if not inside_strings.has(index):
 			var prefix := _parse_platform_prefix(line)
 			if bool(prefix.get("found", false)):
-				line = String(prefix.get("remainder", ""))
+				var remainder := String(prefix.get("remainder", ""))
+				# Keep standalone platform annotations visible to block-boundary
+				# detection. Stripping them to blank lines makes the preceding
+				# function appear to own the next annotated declaration.
+				if not _is_blank_or_comment(remainder):
+					line = remainder
 			line = _strip_access_modifier(line)
 			line = _normalize_function_header_for_structure(line)
 			var trimmed := line.strip_edges()
