@@ -366,32 +366,43 @@ var direction = a.direction_to(b)
 `VectorN()` and `VectorNi()` allow Vectors of any positive dimensions. A variables total dimensions cannot be changed after declaration. The shorthands for VectorN/Ni are: `nf()` (float vector), `ni()` (integer vector), and `n()` (inferred type vector).
 
 ## OS-Specific Code
-```GDScript
+
+GATE++ provides five platform annotations: `@win`, `@mac`, `@linux`, `@android`, and `@ios`. They conditionally include code for the selected export target.
+
+```gdscript
 var health: int = 1
 
-@win	# All code below runs on Windows only
-
-private func void damage():	# All OS-specific functions and variables must be declared as private
-	health -= 1
-
-@mac	# All code below runs on MacOS only
-
+@win
 private func void damage():
-	health -= randi_range(0, 3)
+    health -= 1
 
-@linux	# All code runs on Linux only
-
-private var enemy_type: String
-
+@mac
 private func void damage():
-	health -= 3 if enemy_type = "expert" else health -= 1
+    health -= randi_range(0, 3)
 
-@win @mac	# All code below runs on only Windows or MacOS
+@linux
+private var enemy_type: String = "normal"
 
-private var age: float = 0
+@linux
+private func void damage_linux():
+    if enemy_type == "expert":
+        health -= 3
+    else:
+        health -= 1
+
+@android
+private var touch_controls_enabled: bool = true
+
+@ios
+private var touch_controls_enabled: bool = true
+
+@win @mac
+private var desktop_age: float = 0.0
 ```
 
-Any code beneath `@win`, `@mac`, `@linux`, `@android`, and/or `@ios` in a file only work for those operating systems. All OS-specific functions and variables must be declared as private.
+Platform annotations apply to the next code construct only, not to every line beneath them. Multiple annotations on the same line use OR logic: `@win @mac` includes the following construct for either Windows or macOS. A declaration annotated for a platform must be `private`.
+
+Platform-specific code is selected during transpilation using the export target, not the operating system running the editor. Code for other platforms is omitted from that generated output. Platform annotations can target declarations and statements; see [Platform-Specific Code](SYNTAX.md#platform-specific-code) for the full rules.
 
 ## Return-type First Functions
 ```GDScript
