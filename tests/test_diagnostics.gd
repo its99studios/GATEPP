@@ -11,6 +11,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_ignore_warning_diagnostics())
+	failures += int(not _test_ignore_warning_multi_scope())
 	failures += int(not _test_invalid_ignore_annotation())
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
@@ -52,6 +53,78 @@ func _test_ignore_warning_diagnostics() -> bool:
 		not visible.is_empty()
 		and ignored.is_empty()
 	)
+
+
+func _test_ignore_warning_multi_scope() -> bool:
+	var source_lines := PackedStringArray()
+	var origins: Array = []
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_log.gatepp",
+		"@ignore(log)\nfunc debug_only() {\n\tprint(\"stripped\")\n}\n\"ignore-demo\" aka LogAlias\nLogAlias aka LogAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_warn.gatepp",
+		"@ignore(warn)\n\"ignore-demo\" aka WarnAlias\nWarnAlias aka WarnAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_both.gatepp",
+		"@ignore(log, warn)\nfunc debug_only() {\n\tprint(\"stripped\")\n}\n\"ignore-demo\" aka BothAlias\nBothAlias aka BothAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_bare.gatepp",
+		"@ignore\n\"ignore-demo\" aka BareAlias\nBareAlias aka BareAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_multiple.gatepp",
+		"@ignore(warn)\n@ignore(log)\n\"ignore-demo\" aka MultipleAlias\nMultipleAlias aka MultipleAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_unfiltered.gatepp",
+		"\"ignore-demo\" aka NormalAlias\nNormalAlias aka NormalAliasChain"
+	)
+
+	var diagnostics := Diagnostics.of_text(
+		"\\n".join(source_lines),
+		"res://ignore_primary.gatepp",
+		origins
+	)
+	var visible_paths := PackedStringArray()
+	for diagnostic in diagnostics:
+		if String(diagnostic.get("code", "")) == "GATEPP_ALIAS_WARNING":
+			visible_paths.append(String(diagnostic.get("path", "")))
+
+	return _report(
+		"@ignore(warn) filters only its own @multi contributor after generated pass insertion",
+		visible_paths.size() == 2
+		and visible_paths.has("res://ignore_log.gatepp")
+		and visible_paths.has("res://ignore_unfiltered.gatepp")
+	)
+
+
+func _append_ignore_fixture(
+	source_lines: PackedStringArray,
+	origins: Array,
+	path: String,
+	fixture: String
+) -> void:
+	var fixture_lines := fixture.split("\\n", true)
+	for line_index in range(fixture_lines.size()):
+		source_lines.append(fixture_lines[line_index])
+		origins.append({"source": path, "line": line_index + 1})
+	source_lines.append("")
+	origins.append(null)
 
 
 func _test_invalid_ignore_annotation() -> bool:
