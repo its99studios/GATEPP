@@ -98,7 +98,7 @@ static func convert(
 					)
 				target_start = pending_indices[0]
 
-			var target := _find_target(
+			var inline_target := _find_target(
 				lines,
 				structure_lines,
 				index,
@@ -106,22 +106,22 @@ static func convert(
 				scope,
 				line_origins
 			)
-			if not bool(target.get("success", false)):
-				return target
+			if not bool(inline_target.get("success", false)):
+				return inline_target
 
-			var matches := annotation_platforms.has(platform)
-			if matches:
+			var inline_matches := annotation_platforms.has(platform)
+			if inline_matches:
 				for annotation_index in pending_indices:
 					lines[annotation_index] = ""
 				lines[index] = remainder
 			else:
-				for remove_index in range(target_start, int(target["end_line"]) + 1):
+				for remove_index in range(target_start, int(inline_target["end_line"]) + 1):
 					lines[remove_index] = ""
 			changed = true
 			pending_groups.clear()
 			pending_indices.clear()
 			pending_scope = ""
-			index = int(target["end_line"]) + 1
+			index = int(inline_target["end_line"]) + 1
 			continue
 
 		if not pending_indices.is_empty():
@@ -134,7 +134,7 @@ static func convert(
 				index += 1
 				continue
 
-			var target := _find_target(
+			var pending_target := _find_target(
 				lines,
 				structure_lines,
 				index,
@@ -142,19 +142,19 @@ static func convert(
 				scope,
 				line_origins
 			)
-			if not bool(target.get("success", false)):
-				return target
+			if not bool(pending_target.get("success", false)):
+				return pending_target
 
 			var selected_group := pending_groups.back()
-			var matches := selected_group.has(platform)
-			if not matches:
-				for remove_index in range(pending_indices[0], int(target["end_line"]) + 1):
+			var pending_matches := selected_group.has(platform)
+			if not pending_matches:
+				for remove_index in range(pending_indices[0], int(pending_target["end_line"]) + 1):
 					lines[remove_index] = ""
 			changed = true
 			pending_groups.clear()
 			pending_indices.clear()
 			pending_scope = ""
-			index = int(target["end_line"]) + 1
+			index = int(pending_target["end_line"]) + 1
 			continue
 
 		index += 1
@@ -189,7 +189,7 @@ static func ensure_block_bodies(source: String, line_origins: Array = []) -> Dic
 
 		var base_indent := _indent_width(lines[index])
 		var indentation := lines[index].left(base_indent)
-		var indent_unit := "\t" if indentation.is_empty() or indentation.begins_with("\t") else "    "
+		var indent_unit := GateCompilerScript.indent_of(source)
 		var next_index := index + 1
 		while next_index < lines.size():
 			var candidate := lines[next_index]
