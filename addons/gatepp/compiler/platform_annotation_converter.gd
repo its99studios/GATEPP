@@ -105,15 +105,19 @@ static func convert(
 				index,
 				remainder,
 				scope,
-				line_origins
+				line_origins,
+				annotation_platforms
 			)
 			if not bool(inline_target.get("success", false)):
 				return inline_target
 
-			var inline_matches := annotation_platforms.has(platform)
+			var inline_platforms: PackedStringArray = inline_target.get("platforms", annotation_platforms)
+			var inline_matches := inline_platforms.has(platform)
 			if inline_matches:
 				for annotation_index in pending_indices:
 					lines[annotation_index] = ""
+				for annotation_index in inline_target.get("platform_indices", []):
+					lines[int(annotation_index)] = ""
 				lines[index] = remainder
 			else:
 				for remove_index in range(target_start, int(inline_target["end_line"]) + 1):
@@ -142,16 +146,20 @@ static func convert(
 				index,
 				lines[index],
 				scope,
-				line_origins
+				line_origins,
+				pending_groups.back()
 			)
 			if not bool(pending_target.get("success", false)):
 				return pending_target
 
-			var selected_group := pending_groups.back()
+			var selected_group: PackedStringArray = pending_target.get("platforms", pending_groups.back())
 			var pending_matches := selected_group.has(platform)
 			if not pending_matches:
 				for remove_index in range(pending_indices[0], int(pending_target["end_line"]) + 1):
 					lines[remove_index] = ""
+			else:
+				for annotation_index in pending_target.get("platform_indices", []):
+					lines[int(annotation_index)] = ""
 				removed_construct = true
 			changed = true
 			pending_groups.clear()
@@ -275,11 +283,14 @@ static func _find_target(
 	start_index: int,
 	initial_code: String,
 	scope: String,
-	line_origins: Array
+	line_origins: Array,
+	initial_platforms: PackedStringArray
 ) -> Dictionary:
 	var cursor := start_index
 	var code_index := -1
 	var code := initial_code
+	var effective_platforms := initial_platforms.duplicate()
+	var platform_indices: Array[int] = []
 
 	while cursor < lines.size():
 		if _scope_for_line(cursor, line_origins) != scope:
@@ -293,9 +304,18 @@ static func _find_target(
 			cursor += 1
 			continue
 
+		if cursor != start_index:
+			var platform_prefix := _parse_platform_prefix(candidate)
+			if bool(platform_prefix.get("found", false)):
+				effective_platforms = platform_prefix.get("platforms", effective_platforms)
+				platform_indices.append(cursor)
+				candidate = String(platform_prefix.get("remainder", ""))
+				if _is_blank_or_comment(candidate):
+					cursor += 1
+					continue
+
 		var annotation_lines := lines.duplicate()
-		if cursor == start_index:
-			annotation_lines[cursor] = candidate
+		annotation_lines[cursor] = candidate
 		var annotation := _parse_annotation_line(annotation_lines, cursor)
 		if bool(annotation.get("found", false)):
 			var annotation_name := String(annotation.get("name", ""))
@@ -340,7 +360,9 @@ static func _find_target(
 	return {
 		"success": true,
 		"code_index": code_index,
-		"end_line": end_line
+		"end_line": end_line,
+		"platforms": effective_platforms,
+		"platform_indices": platform_indices
 	}
 
 
