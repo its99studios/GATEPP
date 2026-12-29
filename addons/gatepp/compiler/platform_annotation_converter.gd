@@ -62,6 +62,7 @@ static func convert(
 	var pending_scope := ""
 	var index := 0
 	var changed := false
+	var removed_construct := false
 
 	while index < lines.size():
 		if inside_strings.has(index):
@@ -117,6 +118,7 @@ static func convert(
 			else:
 				for remove_index in range(target_start, int(inline_target["end_line"]) + 1):
 					lines[remove_index] = ""
+				removed_construct = true
 			changed = true
 			pending_groups.clear()
 			pending_indices.clear()
@@ -150,6 +152,7 @@ static func convert(
 			if not pending_matches:
 				for remove_index in range(pending_indices[0], int(pending_target["end_line"]) + 1):
 					lines[remove_index] = ""
+				removed_construct = true
 			changed = true
 			pending_groups.clear()
 			pending_indices.clear()
@@ -171,6 +174,7 @@ static func convert(
 		"line_origins": output_origins,
 		"platform": platform,
 		"changed": changed,
+		"removed_construct": removed_construct,
 		"line": 0,
 		"message": ""
 	}
