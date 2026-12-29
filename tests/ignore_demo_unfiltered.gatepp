@@ -1,7 +1,7 @@
 class_name IgnoreLiveDemo
 
 
-uid://675747 aka NormalAlias
+"ignore-demo" aka NormalAlias
 NormalAlias aka NormalAliasChain
 var _normal_alias_probe = NormalAliasChain
 
