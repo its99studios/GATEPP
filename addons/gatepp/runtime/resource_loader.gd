@@ -75,8 +75,8 @@ func _get_resource_type(path: String) -> String:
 		return "GATEPPScript"
 
 	var compiled_path := _compiled_script_path(path)
-	var exists := not compiled_path.is_empty() and FileAccess.file_exists(compiled_path)
-	_log_once("resource_type_runtime:" + path, "RESOURCE TYPE | path='%s' | generated_script='%s' | exists=%s | result='%s'" % [
+	var exists := not compiled_path.is_empty() and ResourceLoader.exists(compiled_path, "GDScript")
+	_log_once("resource_type_runtime:" + path, "RESOURCE TYPE | path='%s' | generated_script='%s' | resource_exists=%s | result='%s'" % [
 		path,
 		compiled_path if not compiled_path.is_empty() else "<empty>",
 		str(exists),
@@ -96,40 +96,45 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 		return ERR_UNAVAILABLE
 
 	var compiled_script_path := _compiled_script_path(path)
-	_log_once("load_resolved:" + path, "LOAD RESOLVED | source='%s' | generated_script='%s' | exists=%s" % [
-		path,
-		compiled_script_path if not compiled_script_path.is_empty() else "<empty>",
-		str(not compiled_script_path.is_empty() and FileAccess.file_exists(compiled_script_path))
-	])
 	if compiled_script_path.is_empty():
 		_log_once("load_empty:" + path, "LOAD FAILED | path='%s' | reason=path resolver returned an empty path | error=%s" % [path, error_string(ERR_INVALID_PARAMETER)])
 		return ERR_INVALID_PARAMETER
-	if not FileAccess.file_exists(compiled_script_path):
-		_log_once("load_missing:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=file missing | error=%s" % [path, compiled_script_path, error_string(ERR_FILE_NOT_FOUND)])
+
+	var generated_resource_exists := ResourceLoader.exists(compiled_script_path, "GDScript")
+	_log_once("load_resolved:" + path, "LOAD RESOLVED | source='%s' | generated_script='%s' | resource_exists=%s" % [
+		path,
+		compiled_script_path,
+		str(generated_resource_exists)
+	])
+	if not generated_resource_exists:
+		_log_once("load_missing:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=generated GDScript resource is unavailable | error=%s" % [path, compiled_script_path, error_string(ERR_FILE_NOT_FOUND)])
 		return ERR_FILE_NOT_FOUND
 
-	var source_file := FileAccess.open(compiled_script_path, FileAccess.READ)
-	if source_file == null:
-		_log_once("load_open_failed:" + path, "LOAD FAILED | generated_script='%s' | reason=open failed | error=%s" % [compiled_script_path, error_string(ERR_CANT_OPEN)])
+	# Load through Godot instead of reading the .gd file directly. During export,
+	# Godot may replace the source with compiled .gdc bytecode and a .gd.remap
+	# entry. ResourceLoader resolves that exported representation transparently.
+	var generated_resource := ResourceLoader.load(
+		compiled_script_path,
+		"GDScript",
+		cache_mode
+	)
+	if generated_resource == null:
+		_log_once("load_failed:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=Godot ResourceLoader could not load the generated GDScript" % [path, compiled_script_path])
 		return ERR_CANT_OPEN
-
-	var script := GDScript.new()
-	script.set_path_cache(compiled_script_path)
-	script.source_code = source_file.get_as_text()
-	source_file.close()
-
-	var reload_error := script.reload()
-	if reload_error != OK:
-		_log_once("load_parse_failed:" + path, "LOAD FAILED | generated_script='%s' | reason=GDScript reload failed | error=%s (%d)" % [
+	if not generated_resource is GDScript:
+		_log_once("load_wrong_type:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=unexpected resource type '%s'" % [
+			path,
 			compiled_script_path,
-			error_string(reload_error),
-			reload_error
+			generated_resource.get_class()
 		])
-		return reload_error
+		return ERR_FILE_UNRECOGNIZED
 
-	script.set_path_cache("")
-	_log_once("load_success:" + path, "LOAD SUCCESS | source='%s' | generated_script='%s'" % [path, compiled_script_path])
-	return script
+	_log_once("load_success:" + path, "LOAD SUCCESS | source='%s' | generated_script='%s' | resource_type=%s" % [
+		path,
+		compiled_script_path,
+		generated_resource.get_class()
+	])
+	return generated_resource
 
 
 func _compiled_script_path(source_path: String) -> String:
