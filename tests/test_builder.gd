@@ -69,7 +69,7 @@ func _test_platform_annotation_build_and_cache() -> bool:
 	var source_path := platform_root.path_join("platform.gatepp")
 	_write(
 		"platforms/platform.gatepp",
-		"extends RefCounted\n@win\npriv void func windows_only() {\n\tpass\n}\n@linux\npriv void func linux_only() {\n\tpass\n}"
+		"extends RefCounted\n@win\npriv void func windows_only() {\n\tpass\n}\n@win\npriv let windows_health = 100\n@linux\npriv void func linux_only() {\n\tpass\n}\n@linux\npriv let linux_health = 100"
 	)
 
 	var windows_result := Builder.build_all(platform_root, false, "win")
@@ -90,10 +90,14 @@ func _test_platform_annotation_build_and_cache() -> bool:
 		and linux_built.has(source_path)
 		and windows_output.contains("@if DEBUG || RELEASE")
 		and windows_output.contains("windows_only")
+		and windows_output.contains("windows_health")
 		and not windows_output.contains("linux_only")
+		and not windows_output.contains("linux_health")
 		and linux_output.contains("@if DEBUG || RELEASE")
 		and linux_output.contains("linux_only")
+		and linux_output.contains("linux_health")
 		and not linux_output.contains("windows_only")
+		and not linux_output.contains("windows_health")
 	)
 
 
