@@ -646,7 +646,7 @@ static func _multiline_statement_end(
 
 
 static func _is_block_header(line: String) -> bool:
-	var trimmed := line.strip_edges()
+	var trimmed := _strip_access_modifier(line).strip_edges()
 	return (
 		trimmed.begins_with("func ")
 		or trimmed.begins_with("static func ")
