@@ -9,6 +9,7 @@ const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_regi
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const PlatformAnnotationConverter := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
 const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
@@ -407,10 +408,22 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	var runtime_cycles: Dictionary = {}
 	var runtime_scripts: Dictionary = {}
 	for source_path in source_index.get("files", PackedStringArray()):
-		var source := String(source_index.get("texts", {}).get(source_path, ""))
+				var source := String(source_index.get("texts", {}).get(source_path, ""))
+		var door_result: Dictionary = DoorHeaderProcessor.expand(source, String(source_path))
+		if not bool(door_result.get("success", false)):
+			push_error(
+				"GATE++: %s (line %d) in %s"
+				% [
+					String(door_result.get("message", "Door Header expansion failed.")),
+					int(door_result.get("line", 0)),
+					String(door_result.get("source", source_path))
+				]
+			)
+			return
 		var platform_result: Dictionary = PlatformAnnotationConverter.convert(
-			source,
-			PlatformAnnotationConverter.host_platform()
+			String(door_result.get("output", source)),
+			PlatformAnnotationConverter.host_platform(),
+			door_result.get("line_origins", [])
 		)
 		if not bool(platform_result.get("success", false)):
 			push_error(
@@ -422,9 +435,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 				]
 			)
 			return
-		source = String(platform_result.get("output", source))
-
-		var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
+		source = String(platform_result.get("output", source))var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
 		if not bool(parsed.get("success", false)):
 			push_error(
 				"GATE++: %s (line %d) in %s"
