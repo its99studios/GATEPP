@@ -16,6 +16,7 @@ const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd"
 const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
+const PlatformExportPlugin := preload("res://addons/gatepp/editor/platform_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
 const SOURCE_POLL_INTERVAL := 1.0
@@ -26,6 +27,7 @@ var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
 var _new_script_context_menu: EditorContextMenuPlugin
 var _error_annotation_export_plugin: EditorExportPlugin
+var _platform_export_plugin: EditorExportPlugin
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
@@ -59,6 +61,9 @@ func _enter_tree() -> void:
 	_install_tick_scheduler_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
+	_platform_export_plugin = PlatformExportPlugin.new()
+	_platform_export_plugin.restore_callback = Callable(self, "_restore_host_platform_build")
+	add_export_plugin(_platform_export_plugin)
 
 	_new_script_context_menu = NewScriptContextMenu.new()
 	_new_script_context_menu.integration = _source_editor_integration
@@ -98,6 +103,9 @@ func _exit_tree() -> void:
 	if _source_editor_integration != null:
 		_source_editor_integration.detach()
 		_source_editor_integration = null
+	if _platform_export_plugin != null:
+		remove_export_plugin(_platform_export_plugin)
+		_platform_export_plugin = null
 	if _error_annotation_export_plugin != null:
 		remove_export_plugin(_error_annotation_export_plugin)
 		_error_annotation_export_plugin = null
@@ -299,6 +307,11 @@ func _on_filesystem_changed() -> void:
 		return
 
 	_build_project()
+
+
+func _restore_host_platform_build() -> void:
+	if is_inside_tree():
+		_build_project()
 
 
 func _build_project() -> void:
