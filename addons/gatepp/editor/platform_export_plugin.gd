@@ -24,7 +24,7 @@ func _export_begin(
 	_build_failed = false
 	var preset := get_export_preset()
 	var export_platform := get_export_platform()
-	_preset_name = String(preset.get_name()) if preset != null else "<unavailable>"
+	_preset_name = String(preset.get_preset_name()) if preset != null else "<unavailable>"
 	var export_platform_name := String(export_platform.get_os_name()) if export_platform != null else ""
 
 	_export_target_platform = PlatformAnnotationConverter.host_platform()
