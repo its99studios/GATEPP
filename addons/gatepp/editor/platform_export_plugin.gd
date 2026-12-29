@@ -3,6 +3,7 @@ extends EditorExportPlugin
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const PlatformAnnotationConverter := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
+
 var restore_callback: Callable
 var _build_failed := false
 var _export_target_platform := ""
@@ -14,10 +15,10 @@ func _get_name() -> String:
 
 
 func _export_begin(
-	features: PackedStringArray,
+	_features: PackedStringArray,
 	is_debug: bool,
 	path: String,
-	flags: int
+	_flags: int
 ) -> void:
 	_build_failed = false
 	var preset := get_export_preset()
@@ -51,7 +52,6 @@ func _export_begin(
 	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
 	var failed: PackedStringArray = result.get("failed", PackedStringArray())
 	var files: PackedStringArray = result.get("files", PackedStringArray())
-	var source_index: Dictionary = result.get("source_index", {})
 
 	print(
 		"[GATE++ Export] BUILD | target='%s' | success=%s | built=%d | unchanged=%d | failed=%d | sources=%d"
@@ -65,7 +65,6 @@ func _export_begin(
 		]
 	)
 	if failed.is_empty():
-		print("[GATE++ Export] BUILD SUCCEEDED | GATE++ generated sources are ready for the export pipeline.")
 		return
 
 	_build_failed = true
