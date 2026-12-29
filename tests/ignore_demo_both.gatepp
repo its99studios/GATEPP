@@ -4,7 +4,6 @@ class_name IgnoreLiveDemo
 
 "ignore-demo" aka CombinedAlias
 CombinedAlias aka CombinedAliasChain
-var _combined_alias_probe = CombinedAliasChain
 
 func run_combined() -> void:
 	print("[COMBINED] This print must be stripped.")
