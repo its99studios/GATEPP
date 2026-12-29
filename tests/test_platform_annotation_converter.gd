@@ -86,12 +86,25 @@ func _test_function_filtering() -> bool:
 		"\tpass"
 	)
 	var linux := PlatformAnnotations.convert(source, "linux")
+	var curly_source := (
+		"@win\\n"
+		"priv void func curly_windows_only() {\\n"
+		"\\tprint(\"windows curly body\")\\n"
+		"}\\n"
+		"private func shared() -> void:\\n"
+		"\\tpass"
+	)
+	var curly_linux := PlatformAnnotations.convert(curly_source, "linux")
 	return _report(
 		"removes a nonmatching function and its complete body",
 		bool(linux.get("success", false))
 		and not String(linux.get("output", "")).contains("windows_only")
 		and not String(linux.get("output", "")).contains("windows")
 		and String(linux.get("output", "")).contains("shared")
+		and bool(curly_linux.get("success", false))
+		and not String(curly_linux.get("output", "")).contains("curly_windows_only")
+		and not String(curly_linux.get("output", "")).contains("windows curly body")
+		and String(curly_linux.get("output", "")).contains("shared")
 	)
 
 
