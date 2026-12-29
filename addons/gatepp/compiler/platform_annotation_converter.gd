@@ -199,7 +199,7 @@ static func ensure_block_bodies(source: String, line_origins: Array = []) -> Dic
 
 	while index < lines.size():
 		var trimmed := _strip_comment(lines[index]).strip_edges()
-		if not _is_block_header(trimmed) or not trimmed.ends_with(":"):
+		if not _is_block_header_at(lines, index, origins):
 			index += 1
 			continue
 
@@ -537,7 +537,7 @@ static func _construct_end(
 	line_origins: Array
 ) -> int:
 	var line := _strip_comment(lines[start_index]).strip_edges()
-	if _is_block_header(line) and line.ends_with(":"):
+	if _is_block_header_at(lines, start_index, line_origins) and line.ends_with(":"):
 		return _indented_block_end(lines, start_index, scope, line_origins)
 
 	if _is_block_header(line) and line.contains("{"):
@@ -673,6 +673,39 @@ static func _multiline_statement_end(
 		if paren_depth <= 0 and bracket_depth <= 0 and brace_depth <= 0 		and not line.strip_edges().ends_with("\\"):
 			break
 	return end_line
+
+
+static func _is_block_header_at(
+	lines: PackedStringArray,
+	line_index: int,
+	line_origins: Array
+) -> bool:
+	var trimmed := _strip_access_modifier(_strip_comment(lines[line_index])).strip_edges()
+	return _is_block_header(trimmed) or (
+		trimmed.ends_with(":")
+		and _is_match_case_header(lines, line_index, line_origins)
+	)
+
+
+static func _is_match_case_header(
+	lines: PackedStringArray,
+	line_index: int,
+	line_origins: Array
+) -> bool:
+	var case_line := _strip_comment(lines[line_index]).strip_edges()
+	if not case_line.ends_with(":"):
+		return false
+	var case_indent := _indent_width(lines[line_index])
+	var scope := _scope_for_line(line_index, line_origins)
+	for previous_index in range(line_index - 1, -1, -1):
+		if _scope_for_line(previous_index, line_origins) != scope:
+			return false
+		var previous_line := _strip_comment(lines[previous_index]).strip_edges()
+		if previous_line.is_empty():
+			continue
+		if _indent_width(lines[previous_index]) < case_indent:
+			return previous_line.begins_with("match ")
+	return false
 
 
 static func _is_block_header(line: String) -> bool:
