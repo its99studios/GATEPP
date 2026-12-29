@@ -862,7 +862,7 @@ func _test_source_map_generated_helpers() -> bool:
 func _test_ignore_empty_function_body() -> bool:
 	_write(
 		"ignore_empty_function.gatepp",
-		"@ignore(log)\\nfunc debug_only() {\\n\\t# This comment must not count as a function body.\\n\\tprint(\\"hidden\\")\\n}\\nfunc next_function() {\\n\\tpass\\n}"
+		"@ignore(log)\nfunc debug_only() {\n\t# This comment must not count as a function body.\n\tprint(\"hidden\")\n}\nfunc next_function() {\n\tpass\n}"
 	)
 	var error := Builder.build_file(
 		TEST_ROOT.path_join("ignore_empty_function.gatepp"),
@@ -872,7 +872,7 @@ func _test_ignore_empty_function_body() -> bool:
 	return _report(
 		"@ignore(log) preserves syntactically valid empty function bodies",
 		error == OK
-		and output.contains("func debug_only():\\n\\tpass")
-		and output.contains("func next_function():\\n\\tpass")
+		and output.contains("func debug_only():\n\tpass")
+		and output.contains("func next_function():\n\tpass")
 		and not output.contains('print("hidden")')
 	)
