@@ -40,6 +40,7 @@ const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_functi
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
 const GateDiagnostics := preload("res://addons/gate/editor/lsp_diagnostics.gd")
 const IgnoreAnnotationConverter := preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
+const PlatformAnnotationConverter := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
 
 
 static func of_text(
@@ -47,11 +48,51 @@ static func of_text(
 	source_path: String,
 	line_origins: Array = []
 ) -> Array[Dictionary]:
+	var diagnostics: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for platform in ["win", "mac", "linux", "android", "ios"]:
+		var variant_diagnostics := _of_text_for_platform(
+			source_text,
+			source_path,
+			line_origins,
+			platform
+		)
+		for diagnostic in variant_diagnostics:
+			var key := "%s|%d|%d|%s|%s" % [
+				String(diagnostic.get("path", source_path)),
+				int(diagnostic.get("line", 1)),
+				int(diagnostic.get("severity", SEVERITY_ERROR)),
+				String(diagnostic.get("code", "")),
+				String(diagnostic.get("message", ""))
+			]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			diagnostics.append(diagnostic)
+	return diagnostics
+
+
+static func _of_text_for_platform(
+	source_text: String,
+	source_path: String,
+	line_origins: Array,
+	target_platform: String
+) -> Array[Dictionary]:
 	var source := source_text
 	var origins := line_origins.duplicate(true)
 	if origins.is_empty():
 		for line_index in range(source.split("\n", true).size()):
-			origins.append({"source": source_path, "line": line_index + 1})
+			origins.append({"source": source_path, "line": line_index + 1, "scope": source_path})
+
+	var platform_result: Dictionary = PlatformAnnotationConverter.convert(
+		source,
+		target_platform,
+		origins
+	)
+	if not _succeeded(platform_result):
+		return _one_diagnostic(platform_result, source_path, origins, "platform")
+	source = String(platform_result.get("output", source))
+	origins = platform_result.get("line_origins", origins)
 
 	var ignore_result: Dictionary = IgnoreAnnotationConverter.convert(source, origins)
 	if not _succeeded(ignore_result):
