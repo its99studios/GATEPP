@@ -188,6 +188,8 @@ static func ensure_block_bodies(source: String, line_origins: Array = []) -> Dic
 			continue
 
 		var base_indent := _indent_width(lines[index])
+		var indentation := lines[index].left(base_indent)
+		var indent_unit := "\t" if indentation.is_empty() or indentation.begins_with("\t") else "    "
 		var next_index := index + 1
 		while next_index < lines.size():
 			var candidate := lines[next_index]
@@ -200,7 +202,7 @@ static func ensure_block_bodies(source: String, line_origins: Array = []) -> Dic
 			break
 
 		if next_index >= lines.size() or _indent_width(lines[next_index]) <= base_indent:
-			lines.insert(index + 1, "\t".repeat(base_indent + 1) + "pass")
+			lines.insert(index + 1, indentation + indent_unit + "pass")
 			if origins.size() == lines.size() - 1:
 				origins.insert(index + 1, null)
 			index += 2
@@ -287,7 +289,10 @@ static func _find_target(
 			cursor += 1
 			continue
 
-		var annotation := _parse_annotation_line(lines, cursor)
+		var annotation_lines := lines.duplicate()
+		if cursor == start_index:
+			annotation_lines[cursor] = candidate
+		var annotation := _parse_annotation_line(annotation_lines, cursor)
 		if bool(annotation.get("found", false)):
 			var annotation_name := String(annotation.get("name", ""))
 			if annotation_name in SCOPE_ANNOTATIONS:
@@ -297,7 +302,7 @@ static func _find_target(
 				)
 
 			var remainder := String(annotation.get("remainder", ""))
-			if not remainder.strip_edges().is_empty():
+			if not _is_blank_or_comment(remainder):
 				code_index = cursor
 				code = remainder
 				break
@@ -359,15 +364,15 @@ static func _parse_annotation_line(lines: PackedStringArray, line_index: int) ->
 
 	if cursor < line.length() and line[cursor] == "(":
 		var close := _matching_parenthesis_in_lines(lines, line_index, cursor)
-		if close.x < 0:
+		if int(close.get("line", -1)) < 0:
 			return {
 				"found": true,
 				"name": name,
 				"remainder": "",
 				"end_line": lines.size() - 1
 			}
-		var end_line: int = close.x
-		var remainder := String(close.y)
+		var end_line: int = int(close.get("line", line_index))
+		var remainder := String(close.get("remainder", ""))
 		return {
 			"found": true,
 			"name": name,
@@ -413,8 +418,8 @@ static func _matching_parenthesis_in_lines(
 			elif character == ")":
 				depth -= 1
 				if depth == 0:
-					return Vector2i(line_index, line.substr(column + 1))
-	return Vector2i(-1, "")
+					return {"line": line_index, "remainder": line.substr(column + 1)}
+	return {"line": -1, "remainder": ""}
 
 
 static func _validate_target_declaration(
