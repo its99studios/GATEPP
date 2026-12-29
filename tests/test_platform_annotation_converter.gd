@@ -114,8 +114,19 @@ func _test_statement_and_block_filtering() -> bool:
 		"\tprint(\"shared statement\")"
 	)
 	var block_result := PlatformAnnotations.convert(block_source, "linux")
+
+	var match_source := (
+		"private func match_example(value: int) -> void:\n"
+		"\\tmatch value:\\n"
+		"\\t\\t@win\\n"
+		"\\t\\t1:\\n"
+		"\\t\\t\\tprint(\"windows match branch\")\\n"
+		"\\t\\t2:\\n"
+		"\\t\\t\\tprint(\"shared match branch\")"
+	)
+	var match_result := PlatformAnnotations.convert(match_source, "linux")
 	return _report(
-		"filters individual statements and complete control-flow blocks",
+		"filters individual statements, control-flow blocks, and match cases",
 		bool(statement_result.get("success", false))
 		and not String(statement_result.get("output", "")).contains("windows statement")
 		and String(statement_result.get("output", "")).contains("shared statement")
@@ -123,6 +134,9 @@ func _test_statement_and_block_filtering() -> bool:
 		and not String(block_result.get("output", "")).contains("windows branch")
 		and not String(block_result.get("output", "")).contains("other branch")
 		and String(block_result.get("output", "")).contains("shared statement")
+		and bool(match_result.get("success", false))
+		and not String(match_result.get("output", "")).contains("windows match branch")
+		and String(match_result.get("output", "")).contains("shared match branch")
 	)
 
 
