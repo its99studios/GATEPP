@@ -461,6 +461,9 @@ static func _validate_target_declaration(
 	structure_lines: PackedStringArray,
 	line_origins: Array
 ) -> Dictionary:
+	if _is_match_case_header(structure_lines, code_index, line_origins):
+		return {"success": true}
+
 	var declaration := _strip_leading_annotation(code).strip_edges()
 	var access := _access_info(declaration)
 	declaration = String(access.get("declaration", declaration)).strip_edges()
