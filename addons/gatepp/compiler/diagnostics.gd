@@ -61,7 +61,7 @@ static func of_text(
 	for ignored_source in ignore_result.get("source_flags", {}):
 		if bool(ignore_result.source_flags[ignored_source].get("warn", false)):
 			ignored_warning_sources[String(ignored_source)] = true
-	origins = Builder._remap_line_origins(source, ignore_output, origins)
+	origins = ignore_result.get("line_origins", origins)
 	source = ignore_output
 
 	var alias_origins: Array = origins.duplicate()
