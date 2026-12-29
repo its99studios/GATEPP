@@ -5,7 +5,7 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "31"
+const BUILD_PIPELINE_VERSION := "32"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
@@ -638,6 +638,11 @@ static func build_file(
 	var string_name_output := StringNameConverter.convert(output)
 	line_origins = _remap_line_origins(output, string_name_output, line_origins)
 	output = string_name_output
+	var output_lines := output.split("\n", true)
+	IgnoreAnnotationConverter._ensure_function_bodies(output_lines)
+	var valid_output := "\n".join(output_lines)
+	line_origins = _remap_line_origins(output, valid_output, line_origins)
+	output = valid_output
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
