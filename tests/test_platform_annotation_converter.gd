@@ -97,27 +97,27 @@ func _test_stacked_last_annotation_wins() -> bool:
 
 func _test_function_filtering() -> bool:
 	var source := (
-		"@win\n"
-		"private func windows_only() -> void:\n"
-		"\tprint(\"windows\")\n"
-		"\n"
-		"private func shared() -> void:\n"
+		"@win\n"+
+		"private func windows_only() -> void:\n"+
+		"\tprint(\"windows\")\n"+
+		"\n"+
+		"private func shared() -> void:\n"+
 		"\tpass"
 	)
 	var linux := PlatformAnnotations.convert(source, "linux")
 	var curly_source := (
-		"@win\n"
-		"priv void func curly_windows_only() {\n"
-		"\tprint(\"windows curly body\")\n"
-		"}\n"
-		"private func shared() -> void:\n"
+		"@win\n"+
+		"priv void func curly_windows_only() {\n"+
+		"\tprint(\"windows curly body\")\n"+
+		"}\n"+
+		"private func shared() -> void:\n"+
 		"\tpass"
 	)
 	var curly_linux := PlatformAnnotations.convert(curly_source, "linux")
 	var tick_source := (
-		"@win\n"
-		"@tick_cycle(0.1, \"fast\")\n"
-		"priv tick fast_cycle(delta):\n"
+		"@win\n"+
+		"@tick_cycle(0.1, \"fast\")\n"+
+		"priv tick fast_cycle(delta):\n"+
 		"\tpass"
 	)
 	var tick_result := PlatformAnnotations.convert(tick_source, "win")
