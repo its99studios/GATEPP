@@ -143,13 +143,19 @@ func _test_statement_and_block_filtering() -> bool:
 func _test_private_member_requirement() -> bool:
 	var public_source := "@win\nfunc visible_method() -> void:\n\tpass"
 	var private_source := "@win\nprivate func hidden_method() -> void:\n\tpass"
+	var return_type_public_source := "@win\npub void func visible_action():\n\tpass"
+	var return_type_private_source := "@win\npriv void func hidden_action():\n\tpass"
 	var public_result := PlatformAnnotations.convert(public_source, "win")
 	var private_result := PlatformAnnotations.convert(private_source, "win")
+	var return_type_public_result := PlatformAnnotations.convert(return_type_public_source, "win")
+	var return_type_private_result := PlatformAnnotations.convert(return_type_private_source, "win")
 	return _report(
 		"requires platform-specific member declarations to be private",
 		not bool(public_result.get("success", true))
 		and String(public_result.get("message", "")).contains("must be private")
 		and bool(private_result.get("success", false))
+		and not bool(return_type_public_result.get("success", true))
+		and bool(return_type_private_result.get("success", false))
 	)
 
 
