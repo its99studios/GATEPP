@@ -34,6 +34,7 @@ func _run() -> void:
 		["disabled_state", _test_disabled_state],
 		["active_types", _test_active_type_handling],
 		["mapping", _test_compiled_path_mapping],
+		["export_dependencies", _test_export_dependencies],
 		["missing_source_mapping", _test_missing_source_mapping],
 		["multi_mapping", _test_multi_compiled_path_mapping],
 		["no_output", _test_resource_type_without_output],
@@ -114,6 +115,14 @@ func _test_compiled_path_mapping() -> bool:
 	return _report(
 		"maps .gatepp sources to the generated .gd path",
 		_loader._compiled_script_path(SOURCE_PATH) == _generated_script_path
+	)
+
+
+func _test_export_dependencies() -> bool:
+	return _report(
+		"exposes the generated .gd script as an export dependency",
+		_loader._get_dependencies(SOURCE_PATH, false) == PackedStringArray([_generated_script_path])
+		and _loader._get_dependencies(SOURCE_PATH, true) == PackedStringArray([_generated_script_path + "::GDScript"])
 	)
 
 
