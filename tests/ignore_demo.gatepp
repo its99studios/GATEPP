@@ -85,4 +85,3 @@ func push_warn(message: String) -> void:
 
 func _set_status(message: String) -> void:
 	_status.text = message
-
