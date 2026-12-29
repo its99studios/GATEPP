@@ -21,6 +21,15 @@ func _get_resource_uid(_path: String) -> int:
 	return ResourceUID.INVALID_ID
 
 
+func _get_dependencies(path: String, add_types: bool) -> PackedStringArray:
+	var compiled_script_path := _compiled_script_path(path)
+	if compiled_script_path.is_empty():
+		return PackedStringArray()
+	if add_types:
+		return PackedStringArray([compiled_script_path + "::GDScript"])
+	return PackedStringArray([compiled_script_path])
+
+
 func _handles_type(type: StringName) -> bool:
 	var handled := type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
