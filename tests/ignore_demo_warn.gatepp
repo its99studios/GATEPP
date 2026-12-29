@@ -2,7 +2,7 @@ class_name IgnoreLiveDemo
 @ignore(warn)
 
 
-uid://675747 aka WarnAlias
+"ignore-demo" aka WarnAlias
 WarnAlias aka WarnAliasChain
 var _warn_alias_probe = WarnAliasChain
 
