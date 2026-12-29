@@ -3,7 +3,6 @@ class_name IgnoreLiveDemo
 
 "ignore-demo" aka NormalAlias
 NormalAlias aka NormalAliasChain
-var _normal_alias_probe = NormalAliasChain
 
 func run_multi_isolation() -> void:
 	print("[@MULTI NORMAL CONTRIBUTOR] This print must remain visible.")
