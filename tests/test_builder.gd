@@ -52,6 +52,7 @@ func _run() -> void:
 	failures += int(not _test_multi_incremental_rebuild())
 	failures += int(not _test_multi_invalid_secondary_inheritance())
 	failures += int(not _test_multi_deleted_contributor())
+	failures += int(not _test_platform_annotation_build_and_cache())
 
 	_remove_test_directory()
 
@@ -61,6 +62,35 @@ func _run() -> void:
 	else:
 		push_error("GATE++ builder: %d test(s) failed." % failures)
 		quit(1)
+
+
+func _test_platform_annotation_build_and_cache() -> bool:
+	var platform_root := TEST_ROOT.path_join("platforms")
+	var source_path := platform_root.path_join("platform.gatepp")
+	_write(
+		"platforms/platform.gatepp",
+		"extends RefCounted\\n@win\\nprivate func windows_only() -> void:\\n\\tpass\\n@linux\\nprivate func linux_only() -> void:\\n\\tpass"
+	)
+
+	var windows_result := Builder.build_all(platform_root, false, "win")
+	var windows_output_path := platform_root.path_join("gatepp_build/platform.gate")
+	var windows_output := FileAccess.get_file_as_string(windows_output_path) if FileAccess.file_exists(windows_output_path) else ""
+
+	var linux_result := Builder.build_all(platform_root, false, "linux")
+	var linux_output_path := platform_root.path_join("gatepp_build/platform.gate")
+	var linux_output := FileAccess.get_file_as_string(linux_output_path) if FileAccess.file_exists(linux_output_path) else ""
+
+	return _report(
+		"builds the selected platform variant and invalidates the cache when the target changes",
+		bool(windows_result.get("success", false))
+		and bool(linux_result.get("success", false))
+		and (windows_result.get("built", PackedStringArray()) as PackedStringArray).has(source_path)
+		and (linux_result.get("built", PackedStringArray()) as PackedStringArray).has(source_path)
+		and windows_output.contains("windows_only")
+		and not windows_output.contains("linux_only")
+		and linux_output.contains("linux_only")
+		and not linux_output.contains("windows_only")
+	)
 
 
 func _test_file_discovery() -> bool:
