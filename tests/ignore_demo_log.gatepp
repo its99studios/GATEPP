@@ -6,7 +6,12 @@ uid://675747 aka LogAlias
 LogAlias aka LogAliasChain
 var _log_alias_probe = LogAliasChain
 
+func _log_scope_helper() -> void:
+	print("[LOG ONLY] Logging in another function in this same file must also be stripped.")
+
+
 func run_log_only() -> void:
+	_log_scope_helper()
 	print("[LOG ONLY] This print must be stripped.")
 	print_rich("[LOG ONLY] This rich print must be stripped.")
 	prints("[LOG ONLY] This prints call must be stripped.")
