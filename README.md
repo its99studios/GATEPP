@@ -391,7 +391,7 @@ private func void damage():
 private var age: float = 0
 ```
 
-Any code beneath `@win`, `@mac`, and/or `@linux` in a file only work for those operating systems. All OS-specific functions and variables must be declared as private.
+Any code beneath `@win`, `@mac`, `@linux`, `@android`, and/or `@ios` in a file only work for those operating systems. All OS-specific functions and variables must be declared as private.
 
 ## Return-type First Functions
 ```GDScript
