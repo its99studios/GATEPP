@@ -87,19 +87,19 @@ func _test_function_filtering() -> bool:
 	)
 	var linux := PlatformAnnotations.convert(source, "linux")
 	var curly_source := (
-		"@win\\n"
-		"priv void func curly_windows_only() {\\n"
-		"\\tprint(\"windows curly body\")\\n"
-		"}\\n"
-		"private func shared() -> void:\\n"
-		"\\tpass"
+		"@win\n"
+		"priv void func curly_windows_only() {\n"
+		"\tprint(\"windows curly body\")\n"
+		"}\n"
+		"private func shared() -> void:\n"
+		"\tpass"
 	)
 	var curly_linux := PlatformAnnotations.convert(curly_source, "linux")
 	var tick_source := (
-		"@win\\n"
-		"@tick_cycle(0.1, \"fast\")\\n"
+		"@win\n"
+		"@tick_cycle(0.1, \"fast\")\n"
 		"priv tick fast_cycle(delta):\n"
-		"\\tpass"
+		"\tpass"
 	)
 	var tick_result := PlatformAnnotations.convert(tick_source, "win")
 	return _report(
