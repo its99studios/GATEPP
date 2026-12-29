@@ -60,6 +60,8 @@ static func convert(source: String, line_origins: Array = []) -> Dictionary:
 			lines[remove_index] = ""
 		index = end_line + 1
 
+	_ensure_function_bodies(lines)
+
 	return {
 		"success": true,
 		"output": "\n".join(lines),
@@ -111,3 +113,35 @@ static func _failure(line: int, message: String) -> Dictionary:
 		"line": line,
 		"message": message
 	}
+
+
+static func _ensure_function_bodies(lines: PackedStringArray) -> void:
+	var function_pattern := RegEx.new()
+	function_pattern.compile("^(\\s*)(?:static\\s+)?func\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\(")
+
+	var index := 0
+	while index < lines.size():
+		var match_result := function_pattern.search(lines[index])
+		if match_result == null:
+			index += 1
+			continue
+
+		var function_indent := String(match_result.get_string(1)).length()
+		var has_body := false
+		var scan_index := index + 1
+		while scan_index < lines.size():
+			var candidate: String = lines[scan_index]
+			var trimmed := candidate.strip_edges()
+			if trimmed.is_empty() or trimmed.begins_with("#"):
+				scan_index += 1
+				continue
+
+			var candidate_indent := candidate.length() - candidate.lstrip(" \\t").length()
+			has_body = candidate_indent > function_indent
+			break
+
+		if not has_body:
+			lines.insert(index + 1, "\\t".repeat(function_indent + 1) + "pass")
+			index += 2
+		else:
+			index += 1
