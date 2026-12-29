@@ -136,12 +136,12 @@ static func _ensure_function_bodies(lines: PackedStringArray) -> void:
 				scan_index += 1
 				continue
 
-			var candidate_indent := candidate.length() - candidate.lstrip(" \\t").length()
+			var candidate_indent := candidate.length() - candidate.lstrip(" \t").length()
 			has_body = candidate_indent > function_indent
 			break
 
 		if not has_body:
-			lines.insert(index + 1, "\\t".repeat(function_indent + 1) + "pass")
+			lines.insert(index + 1, "\t".repeat(function_indent + 1) + "pass")
 			index += 2
 		else:
 			index += 1
