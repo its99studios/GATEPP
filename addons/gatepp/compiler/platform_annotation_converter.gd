@@ -411,7 +411,7 @@ static func _matching_parenthesis_in_lines(
 				continue
 			if character == "#":
 				break
-			if character in ["'", "\\\""]:
+			if character in ["'", "\""]:
 				quote = character
 			elif character == "(":
 				depth += 1
@@ -704,7 +704,7 @@ static func _strip_leading_annotation(code: String) -> String:
 					elif character == quote:
 						quote = ""
 					continue
-				if character in ["'", "\\\""]:
+				if character in ["'", "\""]:
 					quote = character
 				elif character == "(":
 					depth += 1
