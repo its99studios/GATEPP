@@ -6,7 +6,6 @@ class_name IgnoreLiveDemo
 
 "ignore-demo" aka MultiAnnotationAlias
 MultiAnnotationAlias aka MultiAnnotationAliasChain
-var _multi_annotation_alias_probe = MultiAnnotationAliasChain
 
 func run_multiple_annotations() -> void:
 	print("[MULTIPLE ANNOTATIONS] Combined annotations must strip this print.")
