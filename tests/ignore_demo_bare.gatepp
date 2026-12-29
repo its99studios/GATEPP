@@ -2,7 +2,7 @@ class_name IgnoreLiveDemo
 @ignore
 
 
-uid://675747 aka BareAlias
+"ignore-demo" aka BareAlias
 BareAlias aka BareAliasChain
 var _bare_alias_probe = BareAliasChain
 
