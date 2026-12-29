@@ -34,6 +34,7 @@ func _run() -> void:
 		["disabled_state", _test_disabled_state],
 		["active_types", _test_active_type_handling],
 		["mapping", _test_compiled_path_mapping],
+		["missing_source_mapping", _test_missing_source_mapping],
 		["multi_mapping", _test_multi_compiled_path_mapping],
 		["no_output", _test_resource_type_without_output],
 		["missing_output", _test_missing_output],
@@ -113,6 +114,16 @@ func _test_compiled_path_mapping() -> bool:
 	return _report(
 		"maps .gatepp sources to the generated .gd path",
 		_loader._compiled_script_path(SOURCE_PATH) == _generated_script_path
+	)
+
+
+func _test_missing_source_mapping() -> bool:
+	var missing_source := "res://tests/runtime_source_not_exported.gatepp"
+	var expected := "res://gatepp_build/tests/runtime_source_not_exported.gate"
+	return _report(
+		"maps ordinary .gatepp sources when source text is absent from the export",
+		not FileAccess.file_exists(missing_source)
+		and PathResolver.get_output_path(missing_source, "res://") == expected
 	)
 
 
