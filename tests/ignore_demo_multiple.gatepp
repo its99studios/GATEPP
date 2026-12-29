@@ -4,6 +4,10 @@ class_name IgnoreLiveDemo
 @ignore(log, log)
 
 
+uid://675747 aka MultiAnnotationAlias
+MultiAnnotationAlias aka MultiAnnotationAliasChain
+var _multi_annotation_alias_probe = MultiAnnotationAliasChain
+
 func run_multiple_annotations() -> void:
 	print("[MULTIPLE ANNOTATIONS] Combined annotations must strip this print.")
 	push_warn("[MULTIPLE ANNOTATIONS] Runtime warnings must remain visible.")
