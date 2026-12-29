@@ -9,7 +9,7 @@ const GateCompilerScript := preload("res://addons/gate/compiler/compiler.gd")
 const PLATFORMS := ["win", "mac", "linux", "android", "ios"]
 const SCOPE_ANNOTATIONS := [
 	"autoload", "autoload_force", "multi", "ignore", "explicit",
-	"export_stats", "autoinit", "tick_cycle"
+	"export_stats", "autoinit"
 ]
 const DECLARATION_KEYWORDS := [
 	"var", "let", "const", "func", "static", "class", "signal",
