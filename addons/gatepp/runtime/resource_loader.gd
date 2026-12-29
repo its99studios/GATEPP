@@ -9,8 +9,11 @@ class_name GATEPPResourceLoader
 const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
+var _diagnostic_events: Dictionary = {}
+
 
 func _get_recognized_extensions() -> PackedStringArray:
+	_log_once("extensions", "RECOGNIZED EXTENSIONS | gatepp")
 	return PackedStringArray(["gatepp"])
 
 
@@ -19,65 +22,86 @@ func _get_resource_uid(_path: String) -> int:
 
 
 func _handles_type(type: StringName) -> bool:
-	if Engine.is_editor_hint() and not Registry.is_active():
-		return false
-	return type in [
+	var handled := type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
 	]
+	if Engine.is_editor_hint() and not Registry.is_active():
+		handled = false
+	_log_once("handles_type:" + String(type), "HANDLES TYPE | requested='%s' | result=%s | editor=%s | registry_active=%s" % [
+		String(type),
+		str(handled),
+		str(Engine.is_editor_hint()),
+		str(Registry.is_active())
+	])
+	return handled
 
 
 func _recognize_path(path: String, type: StringName) -> bool:
 	if path.get_extension().to_lower() != "gatepp":
 		return false
+	var recognized := type.is_empty() or type in [
+		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
+	]
 	if Engine.is_editor_hint() and not Registry.is_active():
-		return false
-
-	# The FileSystem dock opens resources without requesting a specific type.
-	# Accept that request so the generated GDScript can load; the editor
-	# integration then redirects the opened script to its .gatepp source view.
-	if Engine.is_editor_hint():
-		return type.is_empty() or type in [
-			&"Script", &"GDScript", &"GATEPPScript", &"Resource"
-		]
-
-	return type.is_empty() or type in [&"Script", &"GDScript", &"Resource"]
+		recognized = false
+	_log_once("recognize:" + path + ":" + String(type), "RECOGNIZE PATH | path='%s' | requested_type='%s' | result=%s | editor=%s | registry_active=%s" % [
+		path,
+		String(type) if not type.is_empty() else "<empty>",
+		str(recognized),
+		str(Engine.is_editor_hint()),
+		str(Registry.is_active())
+	])
+	return recognized
 
 
 func _get_resource_type(path: String) -> String:
 	if path.get_extension().to_lower() != "gatepp":
 		return ""
 	if Engine.is_editor_hint() and not Registry.is_active():
+		_log_once("resource_type_inactive:" + path, "RESOURCE TYPE REJECTED | path='%s' | reason=editor registry inactive" % path)
 		return ""
 
-	# In the editor, identify the editable source with its own script-language
-	# type so Godot can resolve the GATEPPScript theme icon. Runtime loads still
-	# resolve to the generated GDScript beside the source.
 	if Engine.is_editor_hint():
+		_log_once("resource_type_editor:" + path, "RESOURCE TYPE | path='%s' | result=GATEPPScript (editor)" % path)
 		return "GATEPPScript"
 
-	# GATE produces the runnable .gd beside the generated .gate. Until that
-	# exists, leave the source unrecognized rather than making Godot report a
-	# failed script load while the two build plugins are starting up.
-	return "GDScript" if FileAccess.file_exists(_compiled_script_path(path)) else ""
+	var compiled_path := _compiled_script_path(path)
+	var exists := not compiled_path.is_empty() and FileAccess.file_exists(compiled_path)
+	_log_once("resource_type_runtime:" + path, "RESOURCE TYPE | path='%s' | generated_script='%s' | exists=%s | result='%s'" % [
+		path,
+		compiled_path if not compiled_path.is_empty() else "<empty>",
+		str(exists),
+		"GDScript" if exists else "<empty>"
+	])
+	return "GDScript" if exists else ""
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
+	_log_once("load:" + path, "LOAD REQUEST | path='%s' | editor=%s | cache_mode=%d" % [
+		path,
+		str(Engine.is_editor_hint()),
+		cache_mode
+	])
 	if Engine.is_editor_hint() and not Registry.is_active():
+		_log_once("load_inactive:" + path, "LOAD FAILED | path='%s' | reason=editor registry inactive | error=%s" % [path, error_string(ERR_UNAVAILABLE)])
 		return ERR_UNAVAILABLE
 
 	var compiled_script_path := _compiled_script_path(path)
+	_log_once("load_resolved:" + path, "LOAD RESOLVED | source='%s' | generated_script='%s' | exists=%s" % [
+		path,
+		compiled_script_path if not compiled_script_path.is_empty() else "<empty>",
+		str(not compiled_script_path.is_empty() and FileAccess.file_exists(compiled_script_path))
+	])
 	if compiled_script_path.is_empty():
+		_log_once("load_empty:" + path, "LOAD FAILED | path='%s' | reason=path resolver returned an empty path | error=%s" % [path, error_string(ERR_INVALID_PARAMETER)])
 		return ERR_INVALID_PARAMETER
 	if not FileAccess.file_exists(compiled_script_path):
+		_log_once("load_missing:" + path, "LOAD FAILED | source='%s' | generated_script='%s' | reason=file missing | error=%s" % [path, compiled_script_path, error_string(ERR_FILE_NOT_FOUND)])
 		return ERR_FILE_NOT_FOUND
 
-	# Give the parser the generated path so relative dependencies resolve from
-	# the generated .gd directory. Use set_path_cache() rather than resource_path:
-	# CACHE_MODE_IGNORE may create a second script while the generated .gd is
-	# already cached, and registering this temporary script would collide with it.
-	# Godot's outer ResourceLoader assigns the requested .gatepp path on return.
 	var source_file := FileAccess.open(compiled_script_path, FileAccess.READ)
 	if source_file == null:
+		_log_once("load_open_failed:" + path, "LOAD FAILED | generated_script='%s' | reason=open failed | error=%s" % [compiled_script_path, error_string(ERR_CANT_OPEN)])
 		return ERR_CANT_OPEN
 
 	var script := GDScript.new()
@@ -87,9 +111,15 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 
 	var reload_error := script.reload()
 	if reload_error != OK:
+		_log_once("load_parse_failed:" + path, "LOAD FAILED | generated_script='%s' | reason=GDScript reload failed | error=%s (%d)" % [
+			compiled_script_path,
+			error_string(reload_error),
+			reload_error
+		])
 		return reload_error
 
 	script.set_path_cache("")
+	_log_once("load_success:" + path, "LOAD SUCCESS | source='%s' | generated_script='%s'" % [path, compiled_script_path])
 	return script
 
 
@@ -98,3 +128,10 @@ func _compiled_script_path(source_path: String) -> String:
 	if gate_path.is_empty():
 		return ""
 	return gate_path.get_basename() + ".gd"
+
+
+func _log_once(event_key: String, message: String) -> void:
+	if _diagnostic_events.has(event_key):
+		return
+	_diagnostic_events[event_key] = true
+	print("[GATE++ Runtime Loader] " + message)
