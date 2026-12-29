@@ -25,9 +25,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_loader = Loader.new()
+	_create_source_fixture()
 	_generated_gate_path = PathResolver.get_output_path(SOURCE_PATH, "res://")
 	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
-	_create_source_fixture()
 
 	var tests := [
 		["recognized", _test_recognized_extensions],
