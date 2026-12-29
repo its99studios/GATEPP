@@ -52,6 +52,7 @@ SUITES=(
 	"test_autoload_annotations.gd"
 	"test_export_stats_converter.gd"
 	"test_block_converter.gd"
+	"test_platform_annotation_converter.gd"
 	"test_strict_equality_converter.gd"
 	"test_big_int_literal_converter.gd"
 	"test_big_int_expression_converter.gd"
