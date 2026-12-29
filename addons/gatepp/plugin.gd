@@ -14,6 +14,8 @@ const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
 const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
 const TICK_SCHEDULER_PATH := "res://addons/gatepp/runtime/tick_scheduler.gd"
+const RESOURCE_LOADER_AUTOLOAD := "GATEPPResourceLoader"
+const RESOURCE_LOADER_AUTOLOAD_PATH := "res://addons/gatepp/runtime/resource_loader_bootstrap.gd"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
 const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
@@ -62,6 +64,7 @@ func _enter_tree() -> void:
 	_source_editor_integration.attach()
 	_install_error_annotations_autoload()
 	_install_tick_scheduler_autoload()
+	_install_resource_loader_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
 	_platform_export_plugin = PlatformExportPlugin.new()
@@ -627,6 +630,19 @@ func _sync_autoloads(failed: PackedStringArray, source_index: Dictionary) -> voi
 		var save_error := ProjectSettings.save()
 		if save_error != OK:
 			push_error("GATE++: Could not save autoload project settings: %s" % error_string(save_error))
+
+
+func _install_resource_loader_autoload() -> void:
+	var setting_path := "autoload/" + RESOURCE_LOADER_AUTOLOAD
+	if ProjectSettings.has_setting(setting_path):
+		var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
+		if existing != RESOURCE_LOADER_AUTOLOAD_PATH:
+			push_warning(
+				"GATE++: The %s autoload name is already used; .gatepp runtime loading is disabled."
+				% RESOURCE_LOADER_AUTOLOAD
+			)
+		return
+	add_autoload_singleton(RESOURCE_LOADER_AUTOLOAD, RESOURCE_LOADER_AUTOLOAD_PATH)
 
 
 func _install_tick_scheduler_autoload() -> void:
