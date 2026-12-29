@@ -1,0 +1,110 @@
+extends Control
+
+var _status_label: Label
+var _details_label: Label
+
+
+func _ready() -> void:
+	_build_interface()
+	_run_platform_checks()
+
+
+func _build_interface() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 40)
+	margin.add_theme_constant_override("margin_top", 32)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_bottom", 32)
+	add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	margin.add_child(content)
+
+	var title := Label.new()
+	title.text = "GATE++ Platform Annotations"
+	title.add_theme_font_size_override("font_size", 28)
+	content.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "Runtime integration test — platform code is selected during transpilation."
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(subtitle)
+
+	content.add_child(HSeparator.new())
+
+	_status_label = Label.new()
+	_status_label.add_theme_font_size_override("font_size", 20)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_status_label)
+
+	_details_label = Label.new()
+	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_details_label)
+
+	var note := Label.new()
+	note.text = "This first pass verifies host-OS fallback. Export-preset target selection and cross-platform generated output will be tested separately."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(note)
+
+
+func _run_platform_checks() -> void:
+	var host_name := OS.get_name()
+	var compiled_platform := _selected_platform_name()
+	var passed := compiled_platform == _expected_platform_for_host(host_name)
+
+	_status_label.text = "PASS — platform-specific function selected" if passed else "FAIL — unexpected platform function"
+	_details_label.text = "Godot host: %s\nCompiled function: %s\nExpected function: %s" % [
+		host_name,
+		compiled_platform,
+		_expected_platform_for_host(host_name)
+	]
+
+	if passed:
+		print("GATE++ platform annotations demo: PASS (%s)" % compiled_platform)
+	else:
+		push_error("GATE++ platform annotations demo: expected %s, got %s." % [
+			_expected_platform_for_host(host_name),
+			compiled_platform
+		])
+
+
+func _expected_platform_for_host(host_name: String) -> String:
+	match host_name.to_lower():
+		"windows":
+			return "Windows"
+		"macos":
+			return "macOS"
+		"linux", "freebsd", "netbsd", "openbsd", "bsd":
+			return "Linux"
+		"android":
+			return "Android"
+		"ios":
+			return "iOS"
+	return "Unknown (%s)" % host_name
+
+
+@win
+private func _selected_platform_name() -> String:
+	return "Windows"
+
+
+@mac
+private func _selected_platform_name() -> String:
+	return "macOS"
+
+
+@linux
+private func _selected_platform_name() -> String:
+	return "Linux"
+
+
+@android
+private func _selected_platform_name() -> String:
+	return "Android"
+
+
+@ios
+private func _selected_platform_name() -> String:
+	return "iOS"
