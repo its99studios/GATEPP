@@ -82,22 +82,30 @@ func _test_platform_annotation_build_and_cache() -> bool:
 	var linux_output_path := platform_root.path_join("gatepp_build/platform.gate")
 	var linux_output := FileAccess.get_file_as_string(linux_output_path) if FileAccess.file_exists(linux_output_path) else ""
 
+	var checks := {
+		"Windows build succeeds": bool(windows_result.get("success", false)),
+		"Linux build succeeds": bool(linux_result.get("success", false)),
+		"Windows source reported built": windows_built.has(source_path),
+		"Linux source reported built": linux_built.has(source_path),
+		"Windows output has export rebuild marker": windows_output.contains("@if DEBUG || RELEASE"),
+		"Windows output includes Windows function and variable": windows_output.contains("windows_only") and windows_output.contains("windows_health"),
+		"Windows output excludes Linux function and variable": not windows_output.contains("linux_only") and not windows_output.contains("linux_health"),
+		"Linux output has export rebuild marker": linux_output.contains("@if DEBUG || RELEASE"),
+		"Linux output includes Linux function and variable": linux_output.contains("linux_only") and linux_output.contains("linux_health"),
+		"Linux output excludes Windows function and variable": not linux_output.contains("windows_only") and not linux_output.contains("windows_health")
+	}
+	var passed := true
+	for check in checks:
+		if not bool(checks[check]):
+			print("FAIL DETAIL: %s" % check)
+			passed = false
+	if not bool(windows_result.get("success", false)):
+		print("Windows builder result: ", windows_result)
+	if not bool(linux_result.get("success", false)):
+		print("Linux builder result: ", linux_result)
 	return _report(
 		"builds the selected platform variant and invalidates the cache when the target changes",
-		bool(windows_result.get("success", false))
-		and bool(linux_result.get("success", false))
-		and windows_built.has(source_path)
-		and linux_built.has(source_path)
-		and windows_output.contains("@if DEBUG || RELEASE")
-		and windows_output.contains("windows_only")
-		and windows_output.contains("windows_health")
-		and not windows_output.contains("linux_only")
-		and not windows_output.contains("linux_health")
-		and linux_output.contains("@if DEBUG || RELEASE")
-		and linux_output.contains("linux_only")
-		and linux_output.contains("linux_health")
-		and not linux_output.contains("windows_only")
-		and not linux_output.contains("windows_health")
+		passed
 	)
 
 
