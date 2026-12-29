@@ -58,7 +58,7 @@ func _test_ignore_warning_diagnostics() -> bool:
 
 func _test_platform_private_declaration_diagnostic() -> bool:
 	var diagnostics := Diagnostics.of_text(
-		"@win\\nfunc visible_method() -> void:\\n\\tpass",
+		"@win\nfunc visible_method() -> void:\n\tpass",
 		"res://platform_diagnostics.gatepp"
 	)
 	return _report(
