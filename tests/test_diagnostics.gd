@@ -96,7 +96,7 @@ func _test_ignore_warning_multi_scope() -> bool:
 	)
 
 	var diagnostics := Diagnostics.of_text(
-		"\\n".join(source_lines),
+		"\n".join(source_lines),
 		"res://ignore_primary.gatepp",
 		origins
 	)
@@ -119,7 +119,7 @@ func _append_ignore_fixture(
 	path: String,
 	fixture: String
 ) -> void:
-	var fixture_lines := fixture.split("\\n", true)
+	var fixture_lines := fixture.split("\n", true)
 	for line_index in range(fixture_lines.size()):
 		source_lines.append(fixture_lines[line_index])
 		origins.append({"source": path, "line": line_index + 1})
