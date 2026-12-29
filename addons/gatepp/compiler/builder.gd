@@ -671,12 +671,13 @@ static func build_file(
 	var string_name_output := StringNameConverter.convert(output)
 	line_origins = _remap_line_origins(output, string_name_output, line_origins)
 	output = string_name_output
-	var block_body_result: Dictionary = PlatformAnnotationConverter.ensure_block_bodies(
-		output,
-		line_origins
-	)
-	output = String(block_body_result.get("output", output))
-	line_origins = block_body_result.get("line_origins", line_origins)
+	if bool(platform_result.get("removed_construct", false)):
+		var block_body_result: Dictionary = PlatformAnnotationConverter.ensure_block_bodies(
+			output,
+			line_origins
+		)
+		output = String(block_body_result.get("output", output))
+		line_origins = block_body_result.get("line_origins", line_origins)
 	var output_lines := output.split("\n", true)
 	IgnoreAnnotationConverter._ensure_function_bodies(output_lines)
 	var valid_output := "\n".join(output_lines)
