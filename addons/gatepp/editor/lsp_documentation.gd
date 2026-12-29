@@ -72,6 +72,36 @@ Exports a String with a multiline Inspector editor.
 	"@export_subgroup": "### `@export_subgroup`\n\nCreates a subgroup of subsequent exported properties. This is a standalone organization annotation, not a variable declaration annotation.",
 	"@export_category": "### `@export_category`\n\nCreates a top-level Inspector category for subsequent exported properties. This is a standalone organization annotation, not a variable declaration annotation.",
 
+	"@win": """### `@win`
+
+Includes the next code construct only when the target platform is Windows. Nonmatching constructs are removed during transpilation; no runtime guard is generated.
+
+Platform-specific member declarations must be private. Multiple platform annotations on one line use OR logic. When stacked on separate lines, only the last annotation applies.
+""",
+	"@mac": """### `@mac`
+
+Includes the next code construct only when the target platform is macOS. Nonmatching constructs are removed during transpilation; no runtime guard is generated.
+
+Platform-specific member declarations must be private. Multiple platform annotations on one line use OR logic. When stacked on separate lines, only the last annotation applies.
+""",
+	"@linux": """### `@linux`
+
+Includes the next code construct only when the target platform is Linux. Nonmatching constructs are removed during transpilation; no runtime guard is generated.
+
+Platform-specific member declarations must be private. Multiple platform annotations on one line use OR logic. When stacked on separate lines, only the last annotation applies.
+""",
+	"@android": """### `@android`
+
+Includes the next code construct only when the target platform is Android. Nonmatching constructs are removed during transpilation; no runtime guard is generated.
+
+Platform-specific member declarations must be private. Multiple platform annotations on one line use OR logic. When stacked on separate lines, only the last annotation applies.
+""",
+	"@ios": """### `@ios`
+
+Includes the next code construct only when the target platform is iOS. Nonmatching constructs are removed during transpilation; no runtime guard is generated.
+
+Platform-specific member declarations must be private. Multiple platform annotations on one line use OR logic. When stacked on separate lines, only the last annotation applies.
+""",
 	"VectorN": """### VectorN
 
 An arbitrary-dimensional floating-point vector. Its dimension is immutable after construction. Components are mutable; use zero-based indexing or x, y, z, and w for the first four components.
