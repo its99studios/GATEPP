@@ -315,10 +315,6 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 	if start > 0 and line[start - 1] == "@":
 		topic = "@" + word
 	var documentation := Documentation.get_topic(topic)
-	if documentation.is_empty():
-		var special := _special_topic_at(line, column)
-		if not special.is_empty():
-			return _hover_result(lines, row, column, column + 1, special, encoding)
 	if documentation.is_empty() and topic == "incomplete":
 		documentation = Documentation.get_topic("incomplete")
 	if documentation.is_empty():
