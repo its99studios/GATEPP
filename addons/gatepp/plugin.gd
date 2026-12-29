@@ -408,7 +408,7 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	var runtime_cycles: Dictionary = {}
 	var runtime_scripts: Dictionary = {}
 	for source_path in source_index.get("files", PackedStringArray()):
-				var source := String(source_index.get("texts", {}).get(source_path, ""))
+		var source := String(source_index.get("texts", {}).get(source_path, ""))
 		var door_result: Dictionary = DoorHeaderProcessor.expand(source, String(source_path))
 		if not bool(door_result.get("success", false)):
 			push_error(
@@ -435,7 +435,8 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 				]
 			)
 			return
-		source = String(platform_result.get("output", source))var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
+		source = String(platform_result.get("output", source))
+		var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
 		if not bool(parsed.get("success", false)):
 			push_error(
 				"GATE++: %s (line %d) in %s"
