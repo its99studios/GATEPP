@@ -188,7 +188,7 @@ func _test_private_member_requirement() -> bool:
 		"win"
 	)
 	var alias_result := PlatformAnnotations.convert(
-		"@win\n\\"ignore-demo\\" aka WindowsAlias",
+		"@win\n\"ignore-demo\" aka WindowsAlias",
 		"win"
 	)
 	return _report(
