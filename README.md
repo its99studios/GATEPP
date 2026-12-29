@@ -402,7 +402,7 @@ private var desktop_age: float = 0.0
 
 Platform annotations apply to the next code construct only, not to every line beneath them. Multiple annotations on the same line use OR logic: `@win @mac` includes the following construct for either Windows or macOS. A declaration annotated for a platform must be `private`.
 
-Platform-specific code is selected during transpilation using the export target, not the operating system running the editor. Code for other platforms is omitted from that generated output. Platform annotations can target declarations and statements; see [Platform-Specific Code](SYNTAX.md#platform-specific-code) for the full rules.
+During export, platform-specific code is selected using the export preset's target. When no export preset is active, transpilation uses the host operating system. Code for other platforms is omitted from that generated output. Platform annotations can target declarations and statements; see [Platform-Specific Code](SYNTAX.md#platform-specific-code) for the full rules.
 
 ## Return-type First Functions
 ```GDScript
