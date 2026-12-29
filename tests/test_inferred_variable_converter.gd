@@ -14,6 +14,13 @@ func run() -> int:
 		push_error("Inferred declarations mismatch.\nExpected:\n%s\nActual:\n%s" % [expected, actual])
 		return 1
 
+	var access_source := "private let health = 100\npriv let speed = 150.0"
+	var access_expected := "private var health := 100\npriv var speed := 150.0"
+	actual = Converter.convert(access_source)
+	if actual != access_expected:
+		push_error("Access-modified inferred declarations mismatch.\nExpected:\n%s\nActual:\n%s" % [access_expected, actual])
+		return 1
+
 	var export_source := "\n".join([
 		"@export health: int = 100",
 		"@export_range(0, 100) stamina: int = 100",
