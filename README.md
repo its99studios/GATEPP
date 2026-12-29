@@ -365,7 +365,7 @@ var direction = a.direction_to(b)
 
 `VectorN()` and `VectorNi()` allow Vectors of any positive dimensions. A variables total dimensions cannot be changed after declaration. The shorthands for VectorN/Ni are: `nf()` (float vector), `ni()` (integer vector), and `n()` (inferred type vector).
 
-## OS-Specific Code
+## Platform-Specific Code
 
 ```gdscript
 var health: int = 1
