@@ -24,11 +24,13 @@ static func convert(source: String) -> String:
 			continue
 
 		var indentation := match_result.get_string(1)
-		var spacing := match_result.get_string(2)
-		var variable_name := match_result.get_string(3)
+		var access_modifier := match_result.get_string(2)
+		var spacing := match_result.get_string(3)
+		var variable_name := match_result.get_string(4)
 		var expression_start := match_result.get_end()
 		var expression := line.substr(expression_start)
-		lines[index] = indentation + "var" + spacing + variable_name + " := " + expression
+		var access_prefix := access_modifier + " " if not access_modifier.is_empty() else ""
+		lines[index] = indentation + access_prefix + "var" + spacing + variable_name + " := " + expression
 
 	return "\n".join(lines)
 
@@ -36,7 +38,7 @@ static func convert(source: String) -> String:
 static func _ensure_regex() -> void:
 	if _declaration_regex == null:
 		_declaration_regex = RegEx.create_from_string(
-			"^([ \\t]*)let([ \\t]+)([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=[ \\t]*"
+			"^([ \\t]*)(?:(public|private|pub|priv)[ \\t]+)?let([ \\t]+)([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=[ \\t]*"
 		)
 	if _export_declaration_regex == null:
 		_export_declaration_regex = RegEx.create_from_string(
