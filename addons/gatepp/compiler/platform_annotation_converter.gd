@@ -19,6 +19,7 @@ const DECLARATION_KEYWORDS := [
 static var _access_modifier_regex: RegEx
 static var _type_first_regex: RegEx
 static var _typed_name_regex: RegEx
+static var _return_type_function_regex: RegEx
 
 
 static func normalize_platform(value: String) -> String:
@@ -243,6 +244,7 @@ static func _make_structure_lines(
 			if bool(prefix.get("found", false)):
 				line = String(prefix.get("remainder", ""))
 			line = _strip_access_modifier(line)
+			line = _normalize_function_header_for_structure(line)
 			var trimmed := line.strip_edges()
 			if trimmed.begins_with("tick "):
 				var indentation_length := line.length() - line.lstrip(" \t").length()
@@ -504,7 +506,11 @@ static func _is_member_declaration(code: String) -> bool:
 		return false
 
 	_ensure_regexes()
-	return _type_first_regex.search(trimmed) != null or _typed_name_regex.search(trimmed) != null
+	return (
+		_return_type_function_regex.search(trimmed) != null
+		or _type_first_regex.search(trimmed) != null
+		or _typed_name_regex.search(trimmed) != null
+	)
 
 
 static func _inside_function(
@@ -526,10 +532,12 @@ static func _inside_function(
 
 static func _is_function_header(line: String) -> bool:
 	var trimmed := _strip_access_modifier(line).strip_edges()
+	_ensure_regexes()
 	return (
 		trimmed.begins_with("func ")
 		or trimmed.begins_with("static func ")
 		or trimmed.begins_with("tick ")
+		or _return_type_function_regex.search(trimmed) != null
 	)
 
 
@@ -726,6 +734,7 @@ static func _is_block_header(line: String) -> bool:
 		or trimmed.begins_with("tick ")
 		or trimmed.begins_with("transformer ")
 		or trimmed.begins_with("versioning ")
+		or _return_type_function_regex.search(trimmed) != null
 	)
 
 
@@ -740,6 +749,21 @@ static func _access_info(code: String) -> Dictionary:
 		"public": modifier in ["public", "pub"],
 		"declaration": code.substr(match_result.get_end())
 	}
+
+
+static func _normalize_function_header_for_structure(line: String) -> String:
+	_ensure_regexes()
+	var indentation_length := line.length() - line.lstrip(" \\t").length()
+	var indentation := line.left(indentation_length)
+	var declaration := line.substr(indentation_length)
+	if _return_type_function_regex.search(declaration) == null:
+		return line
+	var function_index := declaration.find("func ")
+	if function_index < 0:
+		return line
+	var has_static := declaration.strip_edges().begins_with("static ")
+	var static_prefix := "static " if has_static else ""
+	return indentation + static_prefix + "func " + declaration.substr(function_index + 5)
 
 
 static func _strip_access_modifier(line: String) -> String:
@@ -845,6 +869,10 @@ static func _ensure_regexes() -> void:
 		)
 	if _typed_name_regex == null:
 		_typed_name_regex = RegEx.create_from_string("^[A-Za-z_][A-Za-z0-9_]*\\s*:")
+	if _return_type_function_regex == null:
+		_return_type_function_regex = RegEx.create_from_string(
+			"^(?:static\\s+)?[A-Za-z_][A-Za-z0-9_]*(?:\\[[^\\]]+\\])?\\s+func\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\("
+		)
 	
 
 static func _failure(line: int, message: String) -> Dictionary:
