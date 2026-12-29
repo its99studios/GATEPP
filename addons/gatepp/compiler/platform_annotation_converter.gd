@@ -120,6 +120,7 @@ static func convert(
 				for annotation_index in inline_target.get("platform_indices", []):
 					var platform_index := int(annotation_index)
 					lines[platform_index] = String(inline_remainders.get(platform_index, ""))
+				lines[index] = remainder
 			else:
 				for remove_index in range(target_start, int(inline_target["end_line"]) + 1):
 					lines[remove_index] = ""
@@ -158,12 +159,12 @@ static func convert(
 			if not pending_matches:
 				for remove_index in range(pending_indices[0], int(pending_target["end_line"]) + 1):
 					lines[remove_index] = ""
+				removed_construct = true
 			else:
 				var pending_remainders: Dictionary = pending_target.get("platform_remainders", {})
 				for annotation_index in pending_target.get("platform_indices", []):
 					var platform_index := int(annotation_index)
 					lines[platform_index] = String(pending_remainders.get(platform_index, ""))
-				removed_construct = true
 			changed = true
 			pending_groups.clear()
 			pending_indices.clear()
