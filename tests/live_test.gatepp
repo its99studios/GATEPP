@@ -29,7 +29,7 @@ const MAX_HEALTH: int = 100 # EXPECT SYMBOL: MAX_HEALTH
 uid://675747 aka CurrencyUID
 var alias_health aka AliasHealth: int = 100
 func calculate_alias_damage aka AliasDamage(amount: int) -> int:
-    return amount * 2
+	return amount * 2
 
 var BIG_LIMIT: BigInt = 12345678901234567890n
 
@@ -61,9 +61,9 @@ Vector2 vector_test = v(1.0, 2.0) # EXPECT SYMBOL: vector_test
 
 # Grouped variable declaration.
 var "test_" Vector3i(
-    one,
-    two: i(3, 1, 2),
-    three: i(3, 1, 4)
+	one,
+	two: i(3, 1, 2),
+	three: i(3, 1, 4)
 )
 # EXPECT SYMBOLS: test_one, test_two, test_three
 
@@ -73,17 +73,17 @@ var "test_" Vector3i(
 # ---------------------------------------------------------------------------
 
 func ordinary_function() -> void: # EXPECT SYMBOL: ordinary_function
-    pass
+	pass
 
 func int return_type_first(amount: int): # EXPECT SYMBOL: return_type_first
-    return amount
+	return amount
 
 static void func static_return_type_first() { # EXPECT SYMBOL: static_return_type_first
-    pass
+	pass
 }
 
 func void brace_style_function() { # EXPECT SYMBOL: brace_style_function
-    print("Brace-style function")
+	print("Brace-style function")
 }
 
 
@@ -92,10 +92,10 @@ func void brace_style_function() { # EXPECT SYMBOL: brace_style_function
 # ---------------------------------------------------------------------------
 
 tick void update_movement(_delta: float): # EXPECT SYMBOL: update_movement
-    pass
+	pass
 
 tick void update_combat(_delta: float): # EXPECT SYMBOL: update_combat
-    pass
+	pass
 
 
 # ---------------------------------------------------------------------------
@@ -104,9 +104,9 @@ tick void update_combat(_delta: float): # EXPECT SYMBOL: update_combat
 
 # EXPECT SYMBOL: rarity
 transformer part String rarity -> int:
-    "common" -> 1
-    "rare" -> 3
-    else -> 0
+	"common" -> 1
+	"rare" -> 3
+	else -> 0
 
 
 # ---------------------------------------------------------------------------
@@ -115,9 +115,9 @@ transformer part String rarity -> int:
 
 # EXPECT SYMBOL: PhaseVer
 versioning PhaseVer(P, M, m, p):
-    format = P.M.m.p
-    P.limit(a, b).then_remove()
-    p.is_bump()
+	format = P.M.m.p
+	P.limit(a, b).then_remove()
+	p.is_bump()
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +125,7 @@ versioning PhaseVer(P, M, m, p):
 # ---------------------------------------------------------------------------
 
 incomplete func unfinished_action() -> void: # EXPECT SYMBOL: unfinished_action
-    pass
+	pass
 
 
 # ---------------------------------------------------------------------------
@@ -133,10 +133,10 @@ incomplete func unfinished_action() -> void: # EXPECT SYMBOL: unfinished_action
 # ---------------------------------------------------------------------------
 
 class NestedWorker: # EXPECT SYMBOL: NestedWorker
-    var work_count: int = 0 # EXPECT SYMBOL: work_count
+	var work_count: int = 0 # EXPECT SYMBOL: work_count
 
-    func perform_work() -> void: # EXPECT SYMBOL: perform_work
-        work_count += 1
+	func perform_work() -> void: # EXPECT SYMBOL: perform_work
+		work_count += 1
 
 
 # ---------------------------------------------------------------------------
@@ -144,23 +144,23 @@ class NestedWorker: # EXPECT SYMBOL: NestedWorker
 # ---------------------------------------------------------------------------
 
 func syntax_smoke_test(delta: float) -> void: # EXPECT SYMBOL: syntax_smoke_test
-    let local_position = v(1.0, 2.0)
-    
-    var local_factor: float = 0.5
+	let local_position = v(1.0, 2.0)
+	
+	var local_factor: float = 0.5
 
-    var first: int = 10
-    var second: int = 10
+	var first: int = 10
+	var second: int = 10
 
-    # Strict equality operators.
-    var values_match: bool = first === second
-    var values_differ: bool = first !== 0
+	# Strict equality operators.
+	var values_match: bool = first === second
+	var values_differ: bool = first !== 0
 
-    # BigInt arithmetic.
-    var large_value: BigInt = 12345678901234567890n
+	# BigInt arithmetic.
+	var large_value: BigInt = 12345678901234567890n
 
-    # Keep locals referenced so they are useful during a live parser check.
-    print(local_position, local_factor, values_match, values_differ, large_value, delta)
-    print(CurrencyUID, AliasHealth, AliasDamage(5))
+	# Keep locals referenced so they are useful during a live parser check.
+	print(local_position, local_factor, values_match, values_differ, large_value, delta)
+	print(CurrencyUID, AliasHealth, AliasDamage(5))
 
 
 # ---------------------------------------------------------------------------
@@ -168,12 +168,12 @@ func syntax_smoke_test(delta: float) -> void: # EXPECT SYMBOL: syntax_smoke_test
 # ---------------------------------------------------------------------------
 
 func calculate_distance() -> float: # EXPECT SYMBOL: calculate_distance
-    const PRECISION = 0.1
-    return 10.0 * PRECISION
+	const PRECISION = 0.1
+	return 10.0 * PRECISION
 
 func calculate_physics() -> float: # EXPECT SYMBOL: calculate_physics
-    const PRECISION = 0.1
-    return 10.0 * PRECISION
+	const PRECISION = 0.1
+	return 10.0 * PRECISION
 
 
 # ---------------------------------------------------------------------------
@@ -181,12 +181,12 @@ func calculate_physics() -> float: # EXPECT SYMBOL: calculate_physics
 # ---------------------------------------------------------------------------
 
 func _exercise_outline_members() -> void:
-    health_changed.emit(health, MAX_HEALTH)
-    if _private_target != null:
-        _private_target.queue_redraw()
-    if _state == State.IDLE:
-        score += 1
+	health_changed.emit(health, MAX_HEALTH)
+	if _private_target != null:
+		_private_target.queue_redraw()
+	if _state == State.IDLE:
+		score += 1
 
 
 func die() -> void: # EXPECT SYMBOL: die
-    died.emit()
+	died.emit()
