@@ -475,6 +475,12 @@ static func _validate_target_declaration(
 	var access := _access_info(declaration)
 	declaration = String(access.get("declaration", declaration)).strip_edges()
 
+	if bool(access.get("private", false)) and declaration.begins_with("@export"):
+		return {
+			"success": false,
+			"message": "Put export annotations on their own line before a private var; platform-gated export shorthand cannot be private."
+		}
+
 	if not _is_member_declaration(declaration):
 		return {"success": true}
 
