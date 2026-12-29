@@ -102,7 +102,8 @@ tick void update_combat(_delta: float): # EXPECT SYMBOL: update_combat
 # Transformers
 # ---------------------------------------------------------------------------
 
-transformer part String rarity -> int: # EXPECT SYMBOL: rarity
+# EXPECT SYMBOL: rarity
+transformer part String rarity -> int:
     "common" -> 1
     "rare" -> 3
     else -> 0
