@@ -224,7 +224,7 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
 
-	const target_platform_setting := "gatepp/platform/target"
+	const target_platform_setting := "gatepp/platform/target_platform"
 	const default_target_platform := 0
 	if not ProjectSettings.has_setting(target_platform_setting):
 		ProjectSettings.set_setting(target_platform_setting, default_target_platform)
@@ -336,7 +336,7 @@ func _restore_host_platform_build() -> void:
 
 func _get_editor_target_platform() -> String:
 	return PlatformAnnotationConverter.editor_target_platform(
-		int(ProjectSettings.get_setting("gatepp/platform/target", 0))
+		int(ProjectSettings.get_setting("gatepp/platform/target_platform", 0))
 	)
 
 
