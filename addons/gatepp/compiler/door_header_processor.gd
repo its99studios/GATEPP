@@ -19,7 +19,8 @@ static func expand(
 		overlays,
 		PackedStringArray(),
 		dependencies,
-		source_origins
+		source_origins,
+		source_path
 	)
 	if not bool(expanded.get("success", false)):
 		return expanded
@@ -37,7 +38,8 @@ static func _expand_file(
 	overlays: Dictionary,
 	stack: PackedStringArray,
 	dependencies: Array[String],
-	source_origins: Array = []
+	source_origins: Array = [],
+	scope_path: String = ""
 ) -> Dictionary:
 	var normalized_path := source_path.simplify_path()
 	if stack.has(normalized_path):
@@ -67,9 +69,14 @@ static func _expand_file(
 		)
 		var line_source_path := normalized_path
 		var source_line := index + 1
+		var line_scope := scope_path if not scope_path.is_empty() else normalized_path
+		var mapped_origin: Dictionary = {}
 		if origin is Dictionary:
+			mapped_origin = origin.duplicate()
 			line_source_path = String(origin.get("source", normalized_path))
 			source_line = int(origin.get("line", index + 1))
+			line_scope = String(origin.get("scope", line_scope))
+		mapped_origin["scope"] = line_scope
 
 		var trimmed := line.strip_edges()
 
@@ -78,12 +85,12 @@ static func _expand_file(
 			if line.contains(multiline_delimiter):
 				multiline_delimiter = ""
 			output_lines.append(line)
-			line_origins.append(origin)
+			line_origins.append(mapped_origin)
 			continue
 
 		if trimmed.begins_with("#"):
 			output_lines.append(line)
-			line_origins.append(origin)
+			line_origins.append(mapped_origin)
 			continue
 
 		var triple_double := line.find("\"\"\"")
@@ -99,7 +106,7 @@ static func _expand_file(
 			if line.find(multiline_delimiter, triple_position + 3) >= 0:
 				multiline_delimiter = ""
 			output_lines.append(line)
-			line_origins.append(origin)
+			line_origins.append(mapped_origin)
 			continue
 
 		if line_source_path.ends_with(".door"):
@@ -115,7 +122,7 @@ static func _expand_file(
 		var include_match := include_pattern.search(line)
 		if include_match == null:
 			output_lines.append(line)
-			line_origins.append(origin)
+			line_origins.append(mapped_origin)
 			continue
 
 		var include_spec := include_match.get_string(2).strip_edges()
@@ -157,7 +164,9 @@ static func _expand_file(
 			include_path,
 			overlays,
 			next_stack,
-			dependencies
+			dependencies,
+			[],
+			line_scope
 		)
 		if not bool(nested.get("success", false)):
 			return nested
