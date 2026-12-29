@@ -67,6 +67,10 @@ static func _expand_file(
 			if index < source_origins.size()
 			else {"source": normalized_path, "line": index + 1}
 		)
+		if index < source_origins.size() and origin == null:
+			output_lines.append(line)
+			line_origins.append(null)
+			continue
 		var line_source_path := normalized_path
 		var source_line := index + 1
 		var line_scope := scope_path if not scope_path.is_empty() else normalized_path
