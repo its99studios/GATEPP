@@ -15,6 +15,7 @@ func run() -> int:
 
 	var failures := 0
 	failures += int(not _test_platform_normalization())
+	failures += int(not _test_all_platform_targets())
 	failures += int(not _test_same_line_or())
 	failures += int(not _test_stacked_last_annotation_wins())
 	failures += int(not _test_function_filtering())
@@ -44,6 +45,17 @@ func _test_platform_normalization() -> bool:
 		and PlatformAnnotations.normalize_platform("Android") == "android"
 		and PlatformAnnotations.normalize_platform("iOS") == "ios"
 	)
+
+
+func _test_all_platform_targets() -> bool:
+	var passed := true
+	for platform in PlatformAnnotations.PLATFORMS:
+		var source := "@%s\nprivate func %s_only():\n\tpass" % [platform, platform]
+		for target in PlatformAnnotations.PLATFORMS:
+			var result := PlatformAnnotations.convert(source, target)
+			var included := String(result.get("output", "")).contains(platform + "_only")
+			passed = passed and bool(result.get("success", false)) and included == (platform == target)
+	return _report("filters Windows, macOS, Linux, Android, and iOS targets independently", passed)
 
 
 func _test_same_line_or() -> bool:
@@ -109,6 +121,7 @@ func _test_function_filtering() -> bool:
 		"\tpass"
 	)
 	var tick_result := PlatformAnnotations.convert(tick_source, "win")
+	var nonmatching_tick_result := PlatformAnnotations.convert(tick_source, "linux")
 	return _report(
 		"removes a nonmatching function and its complete body",
 		bool(linux.get("success", false))
@@ -122,6 +135,9 @@ func _test_function_filtering() -> bool:
 		and bool(tick_result.get("success", false))
 		and String(tick_result.get("output", "")).contains("@tick_cycle")
 		and String(tick_result.get("output", "")).contains("fast_cycle")
+		and bool(nonmatching_tick_result.get("success", false))
+		and not String(nonmatching_tick_result.get("output", "")).contains("@tick_cycle")
+		and not String(nonmatching_tick_result.get("output", "")).contains("fast_cycle")
 	)
 
 
