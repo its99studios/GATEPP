@@ -20,6 +20,7 @@ static var _access_modifier_regex: RegEx
 static var _type_first_regex: RegEx
 static var _typed_name_regex: RegEx
 static var _return_type_function_regex: RegEx
+static var _alias_declaration_regex: RegEx
 
 
 static func normalize_platform(value: String) -> String:
@@ -475,6 +476,10 @@ static func _validate_target_declaration(
 	var access := _access_info(declaration)
 	declaration = String(access.get("declaration", declaration)).strip_edges()
 
+	_ensure_regexes()
+	if _alias_declaration_regex.search(declaration) != null:
+		return {"success": true}
+
 	if bool(access.get("private", false)) and declaration.begins_with("@export"):
 		return {
 			"success": false,
@@ -894,6 +899,10 @@ static func _ensure_regexes() -> void:
 	if _return_type_function_regex == null:
 		_return_type_function_regex = RegEx.create_from_string(
 			"^(?:static\\s+)?[A-Za-z_][A-Za-z0-9_]*(?:\\[[^\\]]+\\])?\\s+func\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\("
+		)
+	if _alias_declaration_regex == null:
+		_alias_declaration_regex = RegEx.create_from_string(
+			"\\\\s+aka\\\\s+[A-Za-z_][A-Za-z0-9_]*$"
 		)
 	
 
