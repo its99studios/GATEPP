@@ -793,7 +793,7 @@ Use platform annotations to include code only when transpiling for a matching ex
 | `@android` | Android |
 | `@ios` | iOS |
 
-The export target determines which platform-specific code is included. The operating system running the Godot editor does not determine the selected target. GATE++ removes nonmatching code during transpilation; it does not insert runtime platform checks.
+During export, the selected export preset determines which platform-specific code is included; the operating system running the editor does not override that target. When no export preset is active, GATE++ uses the host operating system. GATE++ removes nonmatching code during transpilation; it does not insert runtime platform checks.
 
 An annotation applies to the **next code construct only**. It can target declarations, statements, or a complete block:
 
