@@ -86,6 +86,7 @@ var _native_capabilities: Dictionary = {}
 var _native_classes_queued := false
 var _generated_script_paths := PackedStringArray()
 var _last_connection_warning := ""
+var _connection_attempt_logged := false
 var _open_generated_documents: Dictionary = {}
 var _reported_generated_diagnostics: Dictionary = {}
 
@@ -150,7 +151,9 @@ func _connect() -> void:
 		return
 	_last_connection_warning = ""
 	_peer.set_no_delay(true)
-	print("[GATE++] Connecting to Godot's GDScript LSP on %s:%d." % [HOST, port])
+	if not _connection_attempt_logged:
+		print("[GATE++] Connecting to Godot's GDScript LSP on %s:%d." % [HOST, port])
+		_connection_attempt_logged = true
 
 
 func _warn_connection_once(message: String) -> void:
