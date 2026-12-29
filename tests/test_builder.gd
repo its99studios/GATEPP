@@ -103,6 +103,10 @@ func _test_platform_annotation_build_and_cache() -> bool:
 		print("Windows builder result: ", windows_result)
 	if not bool(linux_result.get("success", false)):
 		print("Linux builder result: ", linux_result)
+	if not bool(checks["Windows output excludes Linux function and variable"]):
+		print("Windows generated output:\n", windows_output)
+	if not bool(checks["Linux output excludes Windows function and variable"]):
+		print("Linux generated output:\n", linux_output)
 	return _report(
 		"builds the selected platform variant and invalidates the cache when the target changes",
 		passed
