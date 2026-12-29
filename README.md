@@ -367,8 +367,6 @@ var direction = a.direction_to(b)
 
 ## OS-Specific Code
 
-GATE++ provides five platform annotations: `@win`, `@mac`, `@linux`, `@android`, and `@ios`. They conditionally include code for the selected export target.
-
 ```gdscript
 var health: int = 1
 
@@ -399,6 +397,8 @@ private var touch_controls_enabled: bool = true
 @win @mac
 private var desktop_age: float = 0.0
 ```
+
+`@win`, `@mac`, `@linux`, `@android`, and `@ios` conditionally include code for the selected export target.
 
 Platform annotations apply to the next code construct only, not to every line beneath them. Multiple annotations on the same line use OR logic: `@win @mac` includes the following construct for either Windows or macOS. A declaration annotated for a platform must be `private`.
 
