@@ -2,7 +2,7 @@ class_name IgnoreLiveDemo
 @ignore(log, warn)
 
 
-uid://675747 aka CombinedAlias
+"ignore-demo" aka CombinedAlias
 CombinedAlias aka CombinedAliasChain
 var _combined_alias_probe = CombinedAliasChain
 
