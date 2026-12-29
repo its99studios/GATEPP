@@ -115,8 +115,8 @@ static func _read_multi_declarations(source: String) -> Dictionary:
 	var class_pattern := RegEx.new()
 	class_pattern.compile("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 
-	for line in source.split("\\n"):
-		if line.is_empty() or line.begins_with("#") or line.begins_with(" ") or line.begins_with("\\t"):
+	for line in source.split("\n"):
+		if line.is_empty() or line.begins_with("#") or line.begins_with(" ") or line.begins_with("\t"):
 			continue
 		if line.begins_with("@multi"):
 			has_multi = true
