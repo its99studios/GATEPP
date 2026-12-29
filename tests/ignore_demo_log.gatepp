@@ -2,7 +2,7 @@ class_name IgnoreLiveDemo
 @ignore(log)
 
 
-uid://675747 aka LogAlias
+"ignore-demo" aka LogAlias
 LogAlias aka LogAliasChain
 var _log_alias_probe = LogAliasChain
 
