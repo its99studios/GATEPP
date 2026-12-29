@@ -1,0 +1,86 @@
+# GATE++ @ignore live test scene
+class_name IgnoreLiveDemo
+extends Control
+@multi
+
+var _status: Label
+
+
+func _ready() -> void:
+	_build_interface()
+
+
+func _build_interface() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	margin.add_child(layout)
+
+	var title := Label.new()
+	title.text = "GATE++ @ignore — Live Test"
+	title.add_theme_font_size_override("font_size", 26)
+	layout.add_child(title)
+
+	var explanation := Label.new()
+	explanation.text = "Open the Godot Output panel, then run each test. Compare visible logs with the expected results below."
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(explanation)
+
+	_add_button(layout, "Run all tests", _run_all)
+	_add_button(layout, "1. Unfiltered baseline", _run_baseline)
+	_add_button(layout, "2. @ignore(log)", run_log_only)
+	_add_button(layout, "3. @ignore(warn)", run_warn_only)
+	_add_button(layout, "4. @ignore(log, warn)", run_combined)
+	_add_button(layout, "5. Bare @ignore (defaults to warn)", run_bare)
+	_add_button(layout, "6. Multiple @ignore declarations", run_multiple_annotations)
+	_add_button(layout, "7. @multi contributor isolation", run_multi_isolation)
+
+	_status = Label.new()
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.text = "Expected: baseline, warn-only, and bare-ignore logs remain visible. Log-enabled files lose ordinary print calls. Explicit warnings and errors remain visible."
+	layout.add_child(_status)
+
+	var note := Label.new()
+	note.text = "Also inspect the editor Problems panel and GATE++ LSP diagnostics: @ignore(warn) suppresses compiler warnings for its own source file, but does not suppress errors or runtime warnings."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(note)
+
+
+func _add_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+
+func _run_all() -> void:
+	print("\n========== @ignore LIVE TEST: BEGIN ==========")
+	_run_baseline()
+	run_log_only()
+	run_warn_only()
+	run_combined()
+	run_bare()
+	run_multiple_annotations()
+	run_multi_isolation()
+	print("========== @ignore LIVE TEST: END ==========")
+
+
+func _run_baseline() -> void:
+	print("[BASELINE] This ordinary print must remain visible.")
+	print_rich("[BASELINE] print_rich must remain visible.")
+
+
+func push_warn(message: String) -> void:
+	push_warning(message)
+
+
+func _set_status(message: String) -> void:
+	_status.text = message
