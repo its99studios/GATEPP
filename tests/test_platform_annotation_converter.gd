@@ -162,13 +162,24 @@ func _test_private_member_requirement() -> bool:
 	var private_result := PlatformAnnotations.convert(private_source, "win")
 	var return_type_public_result := PlatformAnnotations.convert(return_type_public_source, "win")
 	var return_type_private_result := PlatformAnnotations.convert(return_type_private_source, "win")
+	var export_shorthand_result := PlatformAnnotations.convert(
+		"@win\npriv @export health: int = 100",
+		"win"
+	)
+	var explicit_export_result := PlatformAnnotations.convert(
+		"@win\n@export\npriv var health: int = 100",
+		"win"
+	)
 	return _report(
-		"requires platform-specific member declarations to be private",
+		"requires private members and supports explicit private export declarations",
 		not bool(public_result.get("success", true))
 		and String(public_result.get("message", "")).contains("must be private")
 		and bool(private_result.get("success", false))
 		and not bool(return_type_public_result.get("success", true))
 		and bool(return_type_private_result.get("success", false))
+		and not bool(export_shorthand_result.get("success", true))
+		and String(export_shorthand_result.get("message", "")).contains("own line")
+		and bool(explicit_export_result.get("success", false))
 	)
 
 
