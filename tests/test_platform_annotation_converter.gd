@@ -1,0 +1,314 @@
+extends RefCounted
+
+const GATEPP_TEST_MODE := "parallel"
+const GATEPP_REUSE_ENGINE := true
+
+const PlatformAnnotations := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+
+const TEST_ROOT := "user://gatepp_platform_annotation_tests"
+
+
+func run() -> int:
+	_remove_test_directory()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
+
+	var failures := 0
+	failures += int(not _test_platform_normalization())
+	failures += int(not _test_same_line_or())
+	failures += int(not _test_stacked_last_annotation_wins())
+	failures += int(not _test_function_filtering())
+	failures += int(not _test_statement_and_block_filtering())
+	failures += int(not _test_private_member_requirement())
+	failures += int(not _test_local_declarations())
+	failures += int(not _test_multi_contributor_isolation())
+	failures += int(not _test_contributor_boundary())
+	failures += int(not _test_door_header_uses_consumer_scope())
+	failures += int(not _test_ignores_comments_and_strings())
+	failures += int(not _test_empty_block_repair())
+
+	_remove_test_directory()
+	if failures == 0:
+		print("GATE++ platform annotations: all tests passed.")
+		return 0
+	push_error("GATE++ platform annotations: %d test(s) failed." % failures)
+	return 1
+
+
+func _test_platform_normalization() -> bool:
+	return _report(
+		"normalizes Godot platform names",
+		PlatformAnnotations.normalize_platform("Windows") == "win"
+		and PlatformAnnotations.normalize_platform("macOS") == "mac"
+		and PlatformAnnotations.normalize_platform("Linux") == "linux"
+		and PlatformAnnotations.normalize_platform("Android") == "android"
+		and PlatformAnnotations.normalize_platform("iOS") == "ios"
+	)
+
+
+func _test_same_line_or() -> bool:
+	var source := "@win @mac\nprivate func desktop_only() -> void:\n\tpass"
+	var windows := PlatformAnnotations.convert(source, "win")
+	var macos := PlatformAnnotations.convert(source, "mac")
+	var linux := PlatformAnnotations.convert(source, "linux")
+	return _report(
+		"uses OR logic for same-line platform annotations",
+		bool(windows.get("success", false))
+		and bool(macos.get("success", false))
+		and bool(linux.get("success", false))
+		and String(windows.get("output", "")).contains("desktop_only")
+		and String(macos.get("output", "")).contains("desktop_only")
+		and not String(linux.get("output", "")).contains("desktop_only")
+		and not String(windows.get("output", "")).contains("@win")
+	)
+
+
+func _test_stacked_last_annotation_wins() -> bool:
+	var source := "@win\n@linux\nprivate func linux_only() -> void:\n\tpass"
+	var windows := PlatformAnnotations.convert(source, "win")
+	var linux := PlatformAnnotations.convert(source, "linux")
+	return _report(
+		"uses only the last stacked platform annotation",
+		bool(windows.get("success", false))
+		and bool(linux.get("success", false))
+		and not String(windows.get("output", "")).contains("linux_only")
+		and String(linux.get("output", "")).contains("linux_only")
+	)
+
+
+func _test_function_filtering() -> bool:
+	var source := (
+		"@win\n"
+		"private func windows_only() -> void:\n"
+		"\tprint(\"windows\")\n"
+		"\n"
+		"private func shared() -> void:\n"
+		"\tpass"
+	)
+	var linux := PlatformAnnotations.convert(source, "linux")
+	return _report(
+		"removes a nonmatching function and its complete body",
+		bool(linux.get("success", false))
+		and not String(linux.get("output", "")).contains("windows_only")
+		and not String(linux.get("output", "")).contains("windows")
+		and String(linux.get("output", "")).contains("shared")
+	)
+
+
+func _test_statement_and_block_filtering() -> bool:
+	var statement_source := (
+		"private func configure() -> void:\n"
+		"\t@win\n"
+		"\tprint(\"windows statement\")\n"
+		"\tprint(\"shared statement\")"
+	)
+	var statement_result := PlatformAnnotations.convert(statement_source, "linux")
+
+	var block_source := (
+		"private func configure() -> void:\n"
+		"\t@win\n"
+		"\tif enabled:\n"
+		"\t\tprint(\"windows branch\")\n"
+		"\telse:\n"
+		"\t\tprint(\"other branch\")\n"
+		"\tprint(\"shared statement\")"
+	)
+	var block_result := PlatformAnnotations.convert(block_source, "linux")
+	return _report(
+		"filters individual statements and complete control-flow blocks",
+		bool(statement_result.get("success", false))
+		and not String(statement_result.get("output", "")).contains("windows statement")
+		and String(statement_result.get("output", "")).contains("shared statement")
+		and bool(block_result.get("success", false))
+		and not String(block_result.get("output", "")).contains("windows branch")
+		and not String(block_result.get("output", "")).contains("other branch")
+		and String(block_result.get("output", "")).contains("shared statement")
+	)
+
+
+func _test_private_member_requirement() -> bool:
+	var public_source := "@win\nfunc visible_method() -> void:\n\tpass"
+	var private_source := "@win\nprivate func hidden_method() -> void:\n\tpass"
+	var public_result := PlatformAnnotations.convert(public_source, "win")
+	var private_result := PlatformAnnotations.convert(private_source, "win")
+	return _report(
+		"requires platform-specific member declarations to be private",
+		not bool(public_result.get("success", true))
+		and String(public_result.get("message", "")).contains("must be private")
+		and bool(private_result.get("success", false))
+	)
+
+
+func _test_local_declarations() -> bool:
+	var source := (
+		"private func configure() -> void:\n"
+		"\t@win\n"
+		"\tvar local_value: int = 1"
+	)
+	var result := PlatformAnnotations.convert(source, "win")
+	return _report(
+		"allows platform-specific local declarations inside functions",
+		bool(result.get("success", false))
+		and String(result.get("output", "")).contains("local_value")
+	)
+
+
+func _test_multi_contributor_isolation() -> bool:
+	var source_lines := PackedStringArray([
+		"@win",
+		"private func windows_only() -> void:",
+		"\tpass",
+		"",
+		"@linux",
+		"private func linux_only() -> void:",
+		"\tpass"
+	])
+	var origins: Array = [
+		{"source": "res://primary.gatepp", "line": 1, "scope": "res://primary.gatepp"},
+		{"source": "res://primary.gatepp", "line": 2, "scope": "res://primary.gatepp"},
+		{"source": "res://primary.gatepp", "line": 3, "scope": "res://primary.gatepp"},
+		null,
+		{"source": "res://secondary.gatepp", "line": 1, "scope": "res://secondary.gatepp"},
+		{"source": "res://secondary.gatepp", "line": 2, "scope": "res://secondary.gatepp"},
+		{"source": "res://secondary.gatepp", "line": 3, "scope": "res://secondary.gatepp"}
+	]
+	var result := PlatformAnnotations.convert("\n".join(source_lines), "linux", origins)
+	var output := String(result.get("output", ""))
+	return _report(
+		"evaluates platform annotations independently for each @multi contributor",
+		bool(result.get("success", false))
+		and not output.contains("windows_only")
+		and output.contains("linux_only")
+		and result.get("line_origins", []).size() == source_lines.size()
+	)
+
+
+func _test_contributor_boundary() -> bool:
+	var source := "@win\nprivate func secondary() -> void:\n\tpass"
+	var origins: Array = [
+		{"source": "res://primary.gatepp", "line": 1, "scope": "res://primary.gatepp"},
+		{"source": "res://secondary.gatepp", "line": 1, "scope": "res://secondary.gatepp"},
+		{"source": "res://secondary.gatepp", "line": 2, "scope": "res://secondary.gatepp"}
+	]
+	var result := PlatformAnnotations.convert(source, "win", origins)
+	return _report(
+		"prevents a platform annotation from leaking into another @multi contributor",
+		not bool(result.get("success", true))
+		and String(result.get("message", "")).contains("same @multi contributor")
+	)
+
+
+func _test_door_header_uses_consumer_scope() -> bool:
+	var header_path := TEST_ROOT.path_join("platform_header.door")
+	var consumer_path := TEST_ROOT.path_join("consumer.gatepp")
+	_write(
+		"platform_header.door",
+		"@win\nprivate func header_only() -> void:\n\tpass"
+	)
+	var expanded := DoorHeaderProcessor.expand(
+		"include \"platform_header.door\"",
+		consumer_path
+	)
+	var origins: Array = expanded.get("line_origins", [])
+	var origin_scope := ""
+	if not origins.is_empty() and origins[0] is Dictionary:
+		origin_scope = String(origins[0].get("scope", ""))
+	var windows := PlatformAnnotations.convert(
+		String(expanded.get("output", "")),
+		"win",
+		origins
+	)
+	var linux := PlatformAnnotations.convert(
+		String(expanded.get("output", "")),
+		"linux",
+		origins
+	)
+	return _report(
+		"applies the consuming script's platform context to Door Header code",
+		bool(expanded.get("success", false))
+		and origin_scope == consumer_path
+		and bool(windows.get("success", false))
+		and String(windows.get("output", "")).contains("header_only")
+		and bool(linux.get("success", false))
+		and not String(linux.get("output", "")).contains("header_only")
+	)
+
+
+func _test_ignores_comments_and_strings() -> bool:
+	var source := (
+		"var text := \"\"\"\n"
+		"@win\n"
+		"\"\"\"\n"
+		"# @linux\n"
+		"private var shared_value: int = 1"
+	)
+	var result := PlatformAnnotations.convert(source, "ios")
+	return _report(
+		"does not interpret platform annotation text inside comments or multiline strings",
+		bool(result.get("success", false))
+		and String(result.get("output", "")) == source
+	)
+
+
+func _test_empty_block_repair() -> bool:
+	var source := (
+		"private func configure() -> void:\n"
+		"\t@win\n"
+		"\tprint(\"only statement\")"
+	)
+	var filtered := PlatformAnnotations.convert(source, "linux")
+	var repaired := PlatformAnnotations.ensure_block_bodies(String(filtered.get("output", "")))
+	return _report(
+		"inserts pass when platform filtering empties a function body",
+		bool(filtered.get("success", false))
+		and String(repaired.get("output", "")).contains("\tpass")
+	)
+
+
+func _write(relative_path: String, content: String) -> void:
+	var path := TEST_ROOT.path_join(relative_path)
+	var directory_error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(path.get_base_dir())
+	)
+	if directory_error != OK:
+		push_error("Could not create test directory: %s" % path.get_base_dir())
+		return
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write test file: %s" % path)
+		return
+	file.store_string(content)
+	file.close()
+
+
+func _remove_test_directory() -> void:
+	var absolute := ProjectSettings.globalize_path(TEST_ROOT)
+	if not DirAccess.dir_exists_absolute(absolute):
+		return
+	_remove_directory_contents(absolute)
+	DirAccess.remove_absolute(absolute)
+
+
+func _remove_directory_contents(directory: String) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while not entry.is_empty():
+		var path := directory.path_join(entry)
+		if dir.current_is_dir():
+			_remove_directory_contents(path)
+			DirAccess.remove_absolute(path)
+		else:
+			DirAccess.remove_absolute(path)
+		entry = dir.get_next()
+	dir.list_dir_end()
+
+
+func _report(test_name: String, success: bool) -> bool:
+	if success:
+		print("PASS: ", test_name)
+	else:
+		push_error("FAIL: %s" % test_name)
+	return success
