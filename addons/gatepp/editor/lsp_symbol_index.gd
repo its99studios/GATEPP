@@ -172,6 +172,7 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			var class_origin := _origin_for(origins, node.line, fallback_path)
 			var class_line := _line_for(class_origin, fallback_path, primary_lines, source_texts).strip_edges()
 			if class_line.begins_with("versioning ") or _has_versioning_declaration(name, source_texts, fallback_path, primary_lines):
+				kind = 3
 				detail = "Versioning"
 			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
@@ -181,13 +182,14 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			var function_origin := _origin_for(origins, node.line, fallback_path)
 			var original_line := _line_for(function_origin, fallback_path, primary_lines, source_texts)
 			if original_line.begins_with("tick "):
+				kind = 6
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
 			name = node.name
 			var var_origin := _origin_for(origins, node.line, fallback_path)
 			var var_line := _line_for(var_origin, fallback_path, primary_lines, source_texts).strip_edges()
 			var is_transformer := var_line.begins_with("transformer ")
-			kind = 8 if is_transformer else (14 if node.is_const else 8)
+			kind = 25 if is_transformer else (14 if node.is_const else 8)
 			detail = "Transformer" if is_transformer else ("private" if node.visibility == "priv" else "public")
 		elif node is GateAST._SignalDecl:
 			name = node.name
