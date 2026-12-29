@@ -284,9 +284,13 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 	var line: String = lines[row]
 	var column := clampi(int(at.col) - 1, 0, line.length())
 	var annotation_start := column
-	while annotation_start > 0 and _is_identifier(line[annotation_start - 1]):
-		annotation_start -= 1
-	if annotation_start > 0 and line[annotation_start - 1] == "@":
+	var annotation_cursor_on_symbol := column < line.length() and line[column] == "@"
+	if annotation_cursor_on_symbol:
+		annotation_start = column + 1
+	else:
+		while annotation_start > 0 and _is_identifier(line[annotation_start - 1]):
+			annotation_start -= 1
+	if annotation_cursor_on_symbol or (annotation_start > 0 and line[annotation_start - 1] == "@"):
 		var annotation_end := annotation_start
 		while annotation_end < line.length() and _is_identifier(line[annotation_end]):
 			annotation_end += 1
@@ -294,7 +298,7 @@ static func hover(text: String, position: Dictionary, encoding: String, source_p
 		var annotation_documentation := Documentation.get_topic(annotation_topic)
 		if not annotation_documentation.is_empty():
 			var annotation_range_start := annotation_start
-			if column == annotation_start - 1:
+			if annotation_cursor_on_symbol:
 				annotation_range_start = annotation_start - 1
 			return _hover_result(lines, row, annotation_range_start, annotation_end, annotation_documentation, encoding)
 	var special_documentation := _special_topic_at(line, column)
