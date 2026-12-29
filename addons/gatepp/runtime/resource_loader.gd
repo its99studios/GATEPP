@@ -6,7 +6,7 @@ class_name GATEPPResourceLoader
 ## .gatepp sources intentionally have no UID; references should target the
 ## generated .gd script instead.
 
-const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
 
@@ -94,7 +94,7 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 
 
 func _compiled_script_path(source_path: String) -> String:
-	var gate_path := Builder.get_output_path(source_path, "res://")
+	var gate_path := PathResolver.get_output_path(source_path, "res://")
 	if gate_path.is_empty():
 		return ""
 	return gate_path.get_basename() + ".gd"
