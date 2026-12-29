@@ -4,7 +4,7 @@ const GATEPP_TEST_MODE := "isolated"
 
 const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
-const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 
 const SOURCE_PATH := "res://tests/loader_fixture.gatepp"
 const GENERATED_SOURCE := """extends RefCounted
@@ -24,7 +24,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_loader = Loader.new()
-	_generated_gate_path = Builder.get_output_path(SOURCE_PATH, "res://")
+	_generated_gate_path = PathResolver.get_output_path(SOURCE_PATH, "res://")
 	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
 
