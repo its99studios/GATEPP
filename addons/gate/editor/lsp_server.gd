@@ -491,7 +491,7 @@ func _did_open(params: Dictionary) -> void:
 		int(document.get("version", 0)))
 	if not _taken(uri, got):
 		return
-	_docs.wait(String(got["path"]), DIAGNOSTIC_AT_ONCE)
+	_wait_for_diagnostics(String(got["path"]), DIAGNOSTIC_AT_ONCE)
 
 
 ## Full text sync: the last change in the list is the document. A client that sends
@@ -512,7 +512,7 @@ func _did_change(params: Dictionary) -> void:
 		int(document.get("version", 0)))
 	if not _taken(uri, got):
 		return
-	_docs.wait(String(got["path"]), DIAGNOSTIC_POLLS)
+	_wait_for_diagnostics(String(got["path"]), DIAGNOSTIC_POLLS)
 
 
 func _did_save(params: Dictionary) -> void:
@@ -521,12 +521,22 @@ func _did_save(params: Dictionary) -> void:
 	if not _taken(uri, got):
 		return
 	if _docs.is_open(String(got["path"])):
-		_docs.wait(String(got["path"]), DIAGNOSTIC_AT_ONCE, true)
+		_wait_for_diagnostics(String(got["path"]), DIAGNOSTIC_AT_ONCE, true)
 
 
 ## Closing drops the overlay, so the file goes back to being served from disk, and
 ## clears what was published about it. A red squiggle left on a file nobody is
 ## looking at any more is the complaint every language server gets.
+func _wait_for_diagnostics(path: String, polls: int, full: bool = false) -> void:
+	var dialect: Variant = _DialectRegistry.provider_for_path(path)
+	if dialect != null:
+		for affected_path in dialect.call("document_paths", path, _docs):
+			if _docs.is_open(String(affected_path)):
+				_docs.wait(String(affected_path), polls, full)
+		return
+	_docs.wait(path, polls, full)
+
+
 func _did_close(params: Dictionary) -> void:
 	var uri: String = String(_document_of(params).get("uri", ""))
 	var got: Dictionary = _Documents.path_of(uri)
