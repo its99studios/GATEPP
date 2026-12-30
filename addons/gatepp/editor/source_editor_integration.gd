@@ -338,7 +338,7 @@ func _on_theme_changed() -> void:
 
 
 func _make_editor_icon() -> Texture2D:
-	var source := load("res://gatepp_logo.png") as Texture2D
+	var source := load("res://addons/gatepp/gatepp_logo.svg") as Texture2D
 	if source == null:
 		return null
 	var image := source.get_image()
