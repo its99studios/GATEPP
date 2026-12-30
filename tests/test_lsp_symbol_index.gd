@@ -124,9 +124,13 @@ func _test_indexes_versioning_declarations() -> bool:
 	if not bool(result.get("success", false)):
 		return _report("indexes versioning declarations", false, String(result.get("error", "")))
 	var symbol := _find(result.get("symbols", []), "PhaseVer", 3)
+	var children: Array = symbol.get("children", []) if not symbol.is_empty() else []
 	return _report(
-		"indexes versioning declarations as named outline symbols",
-		not symbol.is_empty() and String(symbol.get("detail", "")) == "Versioning"
+		"indexes versioning declarations as named outline symbols without generated children",
+		not symbol.is_empty()
+		and String(symbol.get("detail", "")) == "Versioning"
+		and children.is_empty(),
+		"symbol=%s" % JSON.stringify(symbol)
 	)
 
 
