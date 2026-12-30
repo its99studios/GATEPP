@@ -23,6 +23,7 @@ const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_a
 const PlatformExportPlugin := preload("res://addons/gatepp/editor/platform_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
+const LspProvider := preload("res://addons/gatepp/editor/lsp_provider.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -38,6 +39,7 @@ var _rescan_pending := false
 var _removed_paths := PackedStringArray()
 var _poll_elapsed := 0.0
 var _lsp_server: Node
+var _lsp_provider: RefCounted
 var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
@@ -58,6 +60,7 @@ func _enter_tree() -> void:
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
 	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
+	_register_lsp_provider()
 	add_tool_menu_item(RECOMPILE_ITEM, _recompile_all)
 	_ensure_lsp_server()
 	_ensure_generated_diagnostics_bridge()
@@ -98,6 +101,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	_unregister_lsp_provider()
 	remove_tool_menu_item(RECOMPILE_ITEM)
 	if _native_documentation_bridge != null:
 		remove_child(_native_documentation_bridge)
@@ -312,6 +316,37 @@ func _create_lsp_server() -> void:
 	add_child(_lsp_server)
 	if _native_documentation_bridge != null:
 		_native_documentation_bridge.set("lsp_server", _lsp_server)
+		_native_documentation_bridge.set("lsp_provider", _lsp_provider)
+
+
+
+func _register_lsp_provider() -> void:
+	var registry_path := "res://addons/gate/editor/lsp_registry.gd"
+	if not ResourceLoader.exists(registry_path):
+		return
+	_lsp_provider = LspProvider.new()
+	var registry: Script = load(registry_path) as Script
+	if registry == null or not bool(registry.call("register_provider", "gatepp", _lsp_provider)):
+		_lsp_provider = null
+		push_warning("GATE++: Could not register its dialect with GATE's language server.")
+		return
+	registry.call("register_provider", "door", _lsp_provider)
+	if _native_documentation_bridge != null:
+		_native_documentation_bridge.set("lsp_provider", _lsp_provider)
+
+
+func _unregister_lsp_provider() -> void:
+	if _lsp_provider == null:
+		return
+	var registry_path := "res://addons/gate/editor/lsp_registry.gd"
+	if ResourceLoader.exists(registry_path):
+		var registry: Script = load(registry_path) as Script
+		if registry != null:
+			registry.call("unregister_provider", "gatepp", _lsp_provider)
+			registry.call("unregister_provider", "door", _lsp_provider)
+	if _native_documentation_bridge != null:
+		_native_documentation_bridge.set("lsp_provider", null)
+	_lsp_provider = null
 
 
 func _ensure_generated_diagnostics_bridge() -> void:
@@ -320,6 +355,8 @@ func _ensure_generated_diagnostics_bridge() -> void:
 	_native_documentation_bridge = NativeDocumentationBridge.new()
 	if _lsp_server != null:
 		_native_documentation_bridge.set("lsp_server", _lsp_server)
+	if _lsp_provider != null:
+		_native_documentation_bridge.set("lsp_provider", _lsp_provider)
 	add_child(_native_documentation_bridge)
 
 
