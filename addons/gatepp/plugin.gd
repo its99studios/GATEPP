@@ -86,7 +86,7 @@ func _enter_tree() -> void:
 
 	_uid_context_menu = UIDContextMenu.new()
 	add_context_menu_plugin(
-		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE,
+		EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM,
 		_uid_context_menu
 	)
 	_file_system = EditorInterface.get_resource_filesystem()
