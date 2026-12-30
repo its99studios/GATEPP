@@ -7,7 +7,6 @@ class_name GATEPPResourceLoader
 ## generated .gd script instead.
 
 const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
-const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 
 func _get_recognized_extensions() -> PackedStringArray:
 	return PackedStringArray(["gatepp"])
@@ -27,31 +26,22 @@ func _get_dependencies(path: String, add_types: bool) -> PackedStringArray:
 
 
 func _handles_type(type: StringName) -> bool:
-	var handled := type in [
+	return type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
 	]
-	if Engine.is_editor_hint() and not Registry.is_active():
-		handled = false
-	return handled
 
 
 func _recognize_path(path: String, type: StringName) -> bool:
 	if path.get_extension().to_lower() != "gatepp":
 		return false
-	var recognized := type.is_empty() or type in [
+	return type.is_empty() or type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
 	]
-	if Engine.is_editor_hint() and not Registry.is_active():
-		recognized = false
-	return recognized
 
 
 func _get_resource_type(path: String) -> String:
 	if path.get_extension().to_lower() != "gatepp":
 		return ""
-	if Engine.is_editor_hint() and not Registry.is_active():
-		return ""
-
 	if Engine.is_editor_hint():
 		return "GATEPPScript"
 
@@ -61,9 +51,6 @@ func _get_resource_type(path: String) -> String:
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
-	if Engine.is_editor_hint() and not Registry.is_active():
-		return ERR_UNAVAILABLE
-
 	var compiled_script_path := _compiled_script_path(path)
 	if compiled_script_path.is_empty():
 		return ERR_INVALID_PARAMETER
