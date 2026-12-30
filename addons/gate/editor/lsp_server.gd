@@ -582,12 +582,12 @@ func _publish(path: String) -> void:
 		return
 	var uri: String = _docs.uri_of(path)
 	var dialect: Variant = _DialectRegistry.provider_for_path(path)
+	var full: bool = _docs.take_full(path)
 	var diagnostics: Array = []
 	if dialect != null:
 		diagnostics = dialect.call("diagnostics", path, _docs, _encoding)
 	else:
-		diagnostics = _Diagnostics.of_text(_docs.text_of(path), path, uri, _encoding,
-			_docs.take_full(path))
+		diagnostics = _Diagnostics.of_text(_docs.text_of(path), path, uri, _encoding, full)
 	_push("textDocument/publishDiagnostics", {
 		"uri": uri,
 		"version": _docs.version_of(path),
