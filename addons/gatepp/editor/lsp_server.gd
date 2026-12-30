@@ -10,6 +10,7 @@ const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
 const Features := preload("res://addons/gatepp/editor/lsp_features.gd")
 const Navigation := preload("res://addons/gatepp/editor/lsp_navigation.gd")
 const NativeDocumentation := preload("res://addons/gatepp/editor/lsp_native_documentation.gd")
+const LspProvider := preload("res://addons/gatepp/editor/lsp_provider.gd")
 
 const ENABLED_SETTING := "gatepp/lsp/enabled"
 const PORT_SETTING := "gatepp/lsp/port"
@@ -32,6 +33,7 @@ var _polls := 0
 var _encoding := Positions.UTF16
 var _pending_diagnostics: Dictionary = {}
 var _native_documentation: Dictionary = {}
+var _door_diagnostics_provider := LspProvider.new()
 
 func _ready() -> void:
 	set_process(true)
@@ -286,6 +288,10 @@ func _notify(method: String, params: Dictionary) -> void:
 			_schedule_diagnostics(String(closed.path), 1)
 
 func _schedule_diagnostics(path: String, polls: int) -> void:
+	if path.get_extension().to_lower() == "door":
+		if _documents.is_open(path):
+			_pending_diagnostics[path] = polls
+		return
 	var overlays := _document_overlays()
 	for affected_path in Diagnostics.document_paths(path, overlays):
 		if _documents.is_open(affected_path):
@@ -310,6 +316,13 @@ func _publish_due() -> void:
 
 func _publish_diagnostics(path: String) -> void:
 	if not _documents.is_open(path):
+		return
+	if path.get_extension().to_lower() == "door":
+		_push("textDocument/publishDiagnostics", {
+			"uri": _documents.uri_of(path),
+			"version": _documents.version_of(path),
+			"diagnostics": _door_diagnostics_provider.diagnostics(path, _documents, _encoding)
+		})
 		return
 	var overlays := _document_overlays()
 	var affected_paths := Diagnostics.document_paths(path, overlays)
