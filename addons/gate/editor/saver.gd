@@ -4,15 +4,20 @@ class_name GateScriptSaver
 
 ## Writes a `.gate` back to disk when the script editor saves it.
 ##
-## Like the loader, this needs `class_name` to survive Godot rebuilding its custom
-## saver list, and is inert while the plugin is off for the same reason.
+## Godot constructs script-backed resource savers before project autoloads are
+## registered. Keep this class free of eager script dependencies; it is inert while
+## the plugin is off and identifies GATEScript resources by their defining script path.
 
-const _Registry: GDScript = preload("res://addons/gate/editor/registry.gd")
-const _Script: GDScript = preload("res://addons/gate/editor/script.gd")
+
+const ACTIVE: StringName = &"gate_active"
+const SCRIPT_PATH: String = "res://addons/gate/editor/script.gd"
 
 
 func _recognize(resource: Resource) -> bool:
-	return _Registry.is_active() and resource != null and resource.get_script() == _Script
+	if not bool(Engine.get_meta(ACTIVE, false)) or resource == null:
+		return false
+	var script: Script = resource.get_script()
+	return script != null and script.resource_path == SCRIPT_PATH
 
 
 func _get_recognized_extensions(resource: Resource) -> PackedStringArray:
