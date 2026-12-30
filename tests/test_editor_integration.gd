@@ -10,6 +10,7 @@ const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
 const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
+const Plugin := preload("res://addons/gatepp/plugin.gd")
 
 const FIXTURE_DIR := "res://tests/editor_fixtures"
 const BUILD_DIR := "res://gatepp_build/tests/editor_fixtures"
@@ -36,6 +37,9 @@ const DOOR_UID_OLD_PATH := "res://tests/door_uid_old.door"
 const DOOR_UID_NEW_PATH := "res://tests/door_uid_new.door"
 const DOOR_UID_OLD_SIDECAR := DOOR_UID_OLD_PATH + ".uid"
 const DOOR_UID_NEW_SIDECAR := DOOR_UID_NEW_PATH + ".uid"
+const UID_CLEANUP_DIR := "res://tests/uid_cleanup_fixture"
+const UID_CLEANUP_BUILD_DIR := UID_CLEANUP_DIR + "/gatepp_build"
+const UID_CLEANUP_NESTED_DIR := UID_CLEANUP_DIR + "/nested"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -51,6 +55,7 @@ func _run() -> void:
 	Registry.set_active(true)
 
 	var failures := 0
+	failures += int(not _test_uid_cleanup_skips_build_directory())
 	failures += int(not _test_door_header_uid_assignment())
 	failures += int(not _test_uid_stability_across_rebuilds())
 	failures += int(not _test_uid_stability_across_renames())
@@ -78,6 +83,43 @@ func _run() -> void:
 	else:
 		push_error("GATE++ editor integration: %d test(s) failed." % failures)
 		quit(1)
+
+
+func _test_uid_cleanup_skips_build_directory() -> bool:
+	_make_directory(UID_CLEANUP_DIR)
+	_make_directory(UID_CLEANUP_BUILD_DIR)
+	_make_directory(UID_CLEANUP_NESTED_DIR)
+
+	var root_source := UID_CLEANUP_DIR + "/root.gatepp"
+	var root_uid := root_source + ".uid"
+	var nested_source := UID_CLEANUP_NESTED_DIR + "/nested.gate"
+	var nested_uid := nested_source + ".uid"
+	var build_source := UID_CLEANUP_BUILD_DIR + "/generated.gate"
+	var build_uid := build_source + ".uid"
+
+	for path in [root_source, nested_source, build_source]:
+		_write(path, "# UID cleanup fixture\\n")
+	for path in [root_uid, nested_uid, build_uid]:
+		_write(path, "uid://fixture\\n")
+
+	var plugin := Plugin.new()
+	var removed := plugin._remove_intermediate_uids(UID_CLEANUP_DIR)
+	var passed := (
+		removed
+		and not FileAccess.file_exists(root_uid)
+		and not FileAccess.file_exists(nested_uid)
+		and FileAccess.file_exists(build_uid)
+	)
+	plugin = null
+
+	for path in [root_source, root_uid, nested_source, nested_uid, build_source, build_uid]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	for path in [UID_CLEANUP_NESTED_DIR, UID_CLEANUP_BUILD_DIR, UID_CLEANUP_DIR]:
+		if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path)):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	return _report("intermediate UID cleanup skips gatepp_build and its contents", passed)
 
 
 func _test_door_header_uid_assignment() -> bool:
