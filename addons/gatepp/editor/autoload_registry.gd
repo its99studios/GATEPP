@@ -12,6 +12,25 @@ static func register_autoload(autoload_name: String, script_path: String, force:
 		return {"success": false, "changed": false, "message": "Autoload name and script path must not be empty."}
 
 	var setting_path := "autoload/" + autoload_name
+	if not ProjectSettings.has_setting(setting_path):
+		var normalized_name := _normalize_autoload_name(autoload_name)
+		var matching_settings := PackedStringArray()
+		for property in ProjectSettings.get_property_list():
+			var property_name := String(property.get("name", ""))
+			if not property_name.begins_with("autoload/"):
+				continue
+			var existing_name := property_name.trim_prefix("autoload/")
+			if _normalize_autoload_name(existing_name) == normalized_name:
+				matching_settings.append(property_name)
+		if matching_settings.size() > 1:
+			return {
+				"success": false,
+				"changed": false,
+				"message": "Multiple existing autoload names match '%s' when ignoring case and separators." % autoload_name
+			}
+		if matching_settings.size() == 1:
+			setting_path = matching_settings[0]
+
 	var requested_path := script_path.simplify_path()
 	var existing_value := String(ProjectSettings.get_setting(setting_path, ""))
 	var existing_path := existing_value.trim_prefix("*")
@@ -46,3 +65,7 @@ static func _resolve_existing_path(path: String) -> String:
 	if uid == ResourceUID.INVALID_ID or not ResourceUID.has_id(uid):
 		return ""
 	return ResourceUID.get_id_path(uid).simplify_path()
+
+
+static func _normalize_autoload_name(value: String) -> String:
+	return value.to_lower().replace("_", "").replace("-", "")
