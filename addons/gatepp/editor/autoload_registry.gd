@@ -16,7 +16,11 @@ static func register_autoload(autoload_name: String, script_path: String, force:
 	var existing_value := String(ProjectSettings.get_setting(setting_path, ""))
 	var existing_path := existing_value.trim_prefix("*")
 
-	if not existing_value.is_empty() and existing_path != requested_path:
+	var resolved_existing_path := _resolve_existing_path(existing_path)
+	var stale_uid := existing_path.begins_with("uid://") and (
+		resolved_existing_path.is_empty() or not FileAccess.file_exists(resolved_existing_path)
+	)
+	if not existing_value.is_empty() and resolved_existing_path != requested_path and not stale_uid:
 		return {
 			"success": false,
 			"changed": false,
@@ -32,3 +36,13 @@ static func register_autoload(autoload_name: String, script_path: String, force:
 
 	ProjectSettings.set_setting(setting_path, desired_value)
 	return {"success": true, "changed": true, "message": ""}
+
+
+static func _resolve_existing_path(path: String) -> String:
+	if not path.begins_with("uid://"):
+		return path.simplify_path()
+
+	var uid := ResourceUID.text_to_id(path)
+	if uid == ResourceUID.INVALID_ID or not ResourceUID.has_id(uid):
+		return ""
+	return ResourceUID.get_id_path(uid).simplify_path()
