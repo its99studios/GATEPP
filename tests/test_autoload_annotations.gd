@@ -27,6 +27,9 @@ func run() -> int:
 	failures += int(not _test_force_enables_existing_autoload())
 	failures += int(not _test_preserves_existing_enabled_state())
 	failures += int(not _test_rejects_name_conflicts())
+	failures += int(not _test_repairs_unresolved_uid_references())
+	failures += int(not _test_repairs_uids_to_missing_scripts())
+	failures += int(not _test_preserves_valid_uid_conflicts())
 	failures += int(not _test_derives_name_from_filename())
 	failures += int(not _test_preserves_disabled_state_on_rebuild())
 	failures += int(not _test_force_enable_is_idempotent())
@@ -215,6 +218,61 @@ func _test_rejects_name_conflicts() -> bool:
 		not bool(result.get("success", true))
 		and String(result.get("message", "")).contains("already assigned")
 		and value == "res://another_script.gd"
+	)
+
+
+func _test_repairs_unresolved_uid_references() -> bool:
+	var key := "autoload/GATEPPTestUnresolvedUID"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	var stale_uid := ResourceUID.id_to_text(ResourceUID.create_id())
+	ProjectSettings.set_setting(key, "*" + stale_uid)
+	var result: Dictionary = Registry.register_autoload("GATEPPTestUnresolvedUID", "res://generated_autoload.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"repairs an unresolved autoload UID while preserving enabled state",
+		bool(result.get("success", false))
+		and bool(result.get("changed", false))
+		and value == "*res://generated_autoload.gd"
+	)
+
+
+func _test_repairs_uids_to_missing_scripts() -> bool:
+	var key := "autoload/GATEPPTestMissingUID"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	var stale_id := ResourceUID.create_id()
+	ResourceUID.add_id(stale_id, "res://tests/removed_autoload_script.gd")
+	ProjectSettings.set_setting(key, ResourceUID.id_to_text(stale_id))
+	var result: Dictionary = Registry.register_autoload("GATEPPTestMissingUID", "res://generated_autoload.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
+	ResourceUID.remove_id(stale_id)
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"repairs a registered autoload UID whose script no longer exists",
+		bool(result.get("success", false))
+		and bool(result.get("changed", false))
+		and value == "res://generated_autoload.gd"
+	)
+
+
+func _test_preserves_valid_uid_conflicts() -> bool:
+	var key := "autoload/GATEPPTestValidUIDConflict"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	var conflict_id := ResourceUID.create_id()
+	ResourceUID.add_id(conflict_id, "res://project.godot")
+	var conflict_uid := ResourceUID.id_to_text(conflict_id)
+	ProjectSettings.set_setting(key, conflict_uid)
+	var result: Dictionary = Registry.register_autoload("GATEPPTestValidUIDConflict", "res://generated_autoload.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
+	ResourceUID.remove_id(conflict_id)
+	_restore_setting(key, had_setting, previous)
+	return _report(
+		"preserves a valid UID assigned to another existing resource",
+		not bool(result.get("success", true))
+		and value == conflict_uid
 	)
 
 
