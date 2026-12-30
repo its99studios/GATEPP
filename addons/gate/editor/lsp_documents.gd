@@ -12,8 +12,9 @@ extends RefCounted
 ## It also holds the publish countdown, because the same object already knows which
 ## documents there are. The count is in polls, not milliseconds: see the server.
 
-## The only extension served. A `.gd` belongs to Godot's own language server, and
-## two servers answering for one file is worse than one.
+## GATE serves `.gate` directly. Other source extensions are accepted only
+## while an optional dialect provider is registered. A `.gd` belongs to Godot's
+## own language server, and two servers answering for one file is worse than one.
 const EXTENSION: String = "gate"
 const _DialectRegistry: GDScript = preload("res://addons/gate/editor/lsp_registry.gd")
 
