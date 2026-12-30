@@ -15,6 +15,7 @@ extends RefCounted
 ## The only extension served. A `.gd` belongs to Godot's own language server, and
 ## two servers answering for one file is worse than one.
 const EXTENSION: String = "gate"
+const _DialectRegistry: GDScript = preload("res://addons/gate/editor/lsp_registry.gd")
 
 
 class _Doc extends RefCounted:
@@ -58,12 +59,12 @@ static func path_of(uri: String) -> Dictionary:
 		return _fault("\"%s\" is outside the project, which is %s" % [full, root])
 	var relative: String = full.substr(root.length())
 	var extension: String = relative.get_extension().to_lower()
-	if extension != EXTENSION:
+	if extension != EXTENSION and not _DialectRegistry.has_provider(extension):
 		if extension == "gd":
 			return _fault(("GATE's language server does not answer for a .gd: "
 				+ "Godot's own language server owns those, and \"%s\" is one") % relative)
-		return _fault("GATE's language server answers for .gate files only, and \"%s\" is not one"
-			% relative)
+		return _fault("GATE's language server has no registered dialect for .%s files"
+			% extension)
 	return {"path": "res://" + relative, "fault": ""}
 
 
