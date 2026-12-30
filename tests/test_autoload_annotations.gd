@@ -29,6 +29,7 @@ func run() -> int:
 	failures += int(not _test_rejects_name_conflicts())
 	failures += int(not _test_repairs_unresolved_uid_references())
 	failures += int(not _test_repairs_uids_to_missing_scripts())
+	failures += int(not _test_matches_legacy_autoload_names())
 	failures += int(not _test_preserves_valid_uid_conflicts())
 	failures += int(not _test_derives_name_from_filename())
 	failures += int(not _test_preserves_disabled_state_on_rebuild())
@@ -254,6 +255,27 @@ func _test_repairs_uids_to_missing_scripts() -> bool:
 		bool(result.get("success", false))
 		and bool(result.get("changed", false))
 		and value == "res://generated_autoload.gd"
+	)
+
+
+func _test_matches_legacy_autoload_names() -> bool:
+	var key := "autoload/SaveManager"
+	var had_setting := ProjectSettings.has_setting(key)
+	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	var stale_uid := ResourceUID.id_to_text(ResourceUID.create_id())
+	ProjectSettings.set_setting(key, "*" + stale_uid)
+	var result: Dictionary = Registry.register_autoload("save_manager", "res://generated_save_manager.gd")
+	var value := String(ProjectSettings.get_setting(key, ""))
+	var lowercase_key_exists := ProjectSettings.has_setting("autoload/save_manager")
+	_restore_setting(key, had_setting, previous)
+	if lowercase_key_exists:
+		ProjectSettings.clear("autoload/save_manager")
+	return _report(
+		"updates a legacy PascalCase autoload name from a snake_case source filename",
+		bool(result.get("success", false))
+		and bool(result.get("changed", false))
+		and value == "*res://generated_save_manager.gd"
+		and not lowercase_key_exists
 	)
 
 
