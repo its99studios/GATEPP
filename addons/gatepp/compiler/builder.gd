@@ -818,7 +818,8 @@ static func _preserve_renamed_uids(
 static func build_all(
 	project_root: String = "res://",
 	report_errors: bool = true,
-	target_platform: String = ""
+	target_platform: String = "",
+	force_rebuild: bool = false
 ) -> Dictionary:
 	var effective_platform := PlatformAnnotationConverter.normalize_platform(target_platform)
 	if effective_platform.is_empty():
@@ -864,7 +865,7 @@ static func build_all(
 			continue
 		processed_groups[primary] = true
 
-		var group_unchanged: bool = previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION and previous_hashes.get("__door_headers__", "") == door_fingerprint and previous_hashes.get("__target_platform__", "") == effective_platform
+		var group_unchanged: bool = not force_rebuild and previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION and previous_hashes.get("__door_headers__", "") == door_fingerprint and previous_hashes.get("__target_platform__", "") == effective_platform
 		var group_relatives := PackedStringArray()
 		for member in group_files:
 			group_relatives.append(_relative_source_path(member, project_root))
