@@ -293,9 +293,19 @@ func _test_autoload_diagnostics() -> bool:
 		"@autoload\nclass_name GameManager\nextends Node",
 		"res://game_manager.gatepp"
 	)
+	var valid_result := Diagnostics.of_text(
+		"@autoload\nextends Node",
+		"res://game_manager.gatepp"
+	)
+	var forced_result := Diagnostics.of_text(
+		"@autoload\n@autoload_force\nextends Node",
+		"res://forced_manager.gatepp"
+	)
 	return _report(
-		"reports invalid autoload annotation combinations and class_name declarations",
-		force_result.size() == 1
+		"reports invalid autoload combinations and does not pass valid autoload annotations to GATE",
+		valid_result.is_empty()
+		and forced_result.is_empty()
+		and force_result.size() == 1
 		and int(force_result[0].line) == 1
 		and String(force_result[0].code) == "GATEPP_AUTOLOAD"
 		and String(force_result[0].message).contains("@autoload")

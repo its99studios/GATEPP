@@ -121,6 +121,9 @@ static func _of_text_for_platform(
 	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
 	if not _succeeded(autoload_result):
 		return _one_diagnostic(autoload_result, source_path, origins, "autoload")
+	var autoload_output := String(autoload_result.get("output", source))
+	origins = Builder._remap_line_origins(source, autoload_output, origins)
+	source = autoload_output
 
 	var tick_cycle_result: Dictionary = TickCycleDeclarationParser.parse(source)
 	if not _succeeded(tick_cycle_result):
