@@ -36,13 +36,19 @@ func _test_project_door_uri() -> bool:
 
 func _test_gate_dialect_registration() -> bool:
 	var provider := RefCounted.new()
-	var registered := GateLspRegistry.register_provider("gatepp", provider)
-	var accepted := GateDocuments.path_of(_uri("res://registered.gatepp"))
-	var unregistered := GateDocuments.path_of(_uri("res://unregistered.door"))
+	var gatepp_registered := GateLspRegistry.register_provider("gatepp", provider)
+	var door_registered := GateLspRegistry.register_provider("door", provider)
+	var gatepp := GateDocuments.path_of(_uri("res://registered.gatepp"))
+	var door := GateDocuments.path_of(_uri("res://registered.door"))
+	var unregistered := GateDocuments.path_of(_uri("res://unregistered.other"))
 	GateLspRegistry.unregister_provider("gatepp", provider)
+	GateLspRegistry.unregister_provider("door", provider)
 	return _report(
-		"GATE accepts a registered GATE++ dialect without accepting unregistered extensions",
-		registered and accepted.fault == "" and accepted.path == "res://registered.gatepp" and unregistered.fault != ""
+		"GATE accepts registered .gatepp and .door dialects only",
+		gatepp_registered and door_registered
+		and gatepp.fault == "" and gatepp.path == "res://registered.gatepp"
+		and door.fault == "" and door.path == "res://registered.door"
+		and unregistered.fault != ""
 	)
 
 func _test_rejects_other_extensions() -> bool:
