@@ -15,6 +15,7 @@ extends Node
 const _Protocol: GDScript = preload("res://addons/gate/editor/lsp_protocol.gd")
 const _Positions: GDScript = preload("res://addons/gate/editor/lsp_positions.gd")
 const _Documents: GDScript = preload("res://addons/gate/editor/lsp_documents.gd")
+const _DialectRegistry: GDScript = preload("res://addons/gate/editor/lsp_registry.gd")
 const _Diagnostics: GDScript = preload("res://addons/gate/editor/lsp_diagnostics.gd")
 const _Editing: GDScript = preload("res://addons/gate/editor/lsp_complete.gd")
 
@@ -404,6 +405,12 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 				"definitionProvider": true,
 				"hoverProvider": true,
 				"documentSymbolProvider": true,
+				"referencesProvider": true,
+				"renameProvider": true,
+				"semanticTokensProvider": {
+					"legend": {"tokenTypes": ["type"], "tokenModifiers": ["declaration"]},
+					"full": true
+				},
 			},
 			"serverInfo": {"name": "GATE", "version": _plugin_version()},
 		})
@@ -416,6 +423,28 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 	if method == "shutdown":
 		_shutting_down = true
 		return _Protocol.result(id, null)
+
+	# A registered dialect owns its language intelligence. GATE remains responsible
+	# for the connection, document lifecycle and position encoding.
+	if method.begins_with("textDocument/"):
+		var document: Dictionary = _document_of(params)
+		var found: Dictionary = _Documents.path_of(String(document.get("uri", "")))
+		if String(found.get("fault", "")) != "":
+			return _Protocol.failure(id, _Protocol.INVALID_PARAMS, String(found["fault"]))
+		var path: String = String(found["path"])
+		var dialect: Variant = _DialectRegistry.provider_for_path(path)
+		if dialect != null and dialect.call("handles", method):
+			return _Protocol.result(id, dialect.call(
+				"answer", method, path, _docs.text_of(path), params, _docs, _encoding
+			))
+		# These capabilities are advertised for registered dialects. GATE documents
+		# have no corresponding references, rename edits or semantic-token entries.
+		if method == "textDocument/references":
+			return _Protocol.result(id, [])
+		if method == "textDocument/rename":
+			return _Protocol.result(id, {"changes": {}})
+		if method == "textDocument/semanticTokens/full":
+			return _Protocol.result(id, {"data": []})
 
 	# --- capability dispatch: one lane's entries go here, nothing else moves ---
 	if method == _Editing.COMPLETION or method == _Editing.SIGNATURE_HELP:
@@ -542,11 +571,17 @@ func _publish(path: String) -> void:
 	if not _docs.is_open(path):
 		return
 	var uri: String = _docs.uri_of(path)
+	var dialect: Variant = _DialectRegistry.provider_for_path(path)
+	var diagnostics: Array = []
+	if dialect != null:
+		diagnostics = dialect.call("diagnostics", path, _docs, _encoding)
+	else:
+		diagnostics = _Diagnostics.of_text(_docs.text_of(path), path, uri, _encoding,
+			_docs.take_full(path))
 	_push("textDocument/publishDiagnostics", {
 		"uri": uri,
 		"version": _docs.version_of(path),
-		"diagnostics": _Diagnostics.of_text(_docs.text_of(path), path, uri, _encoding,
-			_docs.take_full(path)),
+		"diagnostics": diagnostics,
 	})
 
 
