@@ -260,16 +260,18 @@ func _test_repairs_uids_to_missing_scripts() -> bool:
 
 func _test_matches_legacy_autoload_names() -> bool:
 	var key := "autoload/SaveManager"
+	var lowercase_key := "autoload/save_manager"
 	var had_setting := ProjectSettings.has_setting(key)
 	var previous: Variant = ProjectSettings.get_setting(key) if had_setting else null
+	var had_lowercase_setting := ProjectSettings.has_setting(lowercase_key)
+	var previous_lowercase: Variant = ProjectSettings.get_setting(lowercase_key) if had_lowercase_setting else null
 	var stale_uid := ResourceUID.id_to_text(ResourceUID.create_id())
 	ProjectSettings.set_setting(key, "*" + stale_uid)
 	var result: Dictionary = Registry.register_autoload("save_manager", "res://generated_save_manager.gd")
 	var value := String(ProjectSettings.get_setting(key, ""))
-	var lowercase_key_exists := ProjectSettings.has_setting("autoload/save_manager")
+	var lowercase_key_exists := ProjectSettings.has_setting(lowercase_key)
 	_restore_setting(key, had_setting, previous)
-	if lowercase_key_exists:
-		ProjectSettings.clear("autoload/save_manager")
+	_restore_setting(lowercase_key, had_lowercase_setting, previous_lowercase)
 	return _report(
 		"updates a legacy PascalCase autoload name from a snake_case source filename",
 		bool(result.get("success", false))
