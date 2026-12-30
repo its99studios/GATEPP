@@ -745,7 +745,7 @@ func _remove_intermediate_uids(directory_path: String) -> bool:
 				push_warning("GATE++: Could not remove obsolete intermediate UID: %s" % uid_path)
 
 	for directory_name in directory.get_directories():
-		if directory_name.begins_with("."):
+		if directory_name.begins_with(".") or directory_name == "gatepp_build":
 			continue
 		removed_any = _remove_intermediate_uids(directory_path.path_join(directory_name)) or removed_any
 
