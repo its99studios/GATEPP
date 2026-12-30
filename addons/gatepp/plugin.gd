@@ -295,7 +295,19 @@ func _process(delta: float) -> void:
 		_build_project()
 
 
+func _gate_lsp_is_available() -> bool:
+	var root := get_tree().root
+	var gate_server := root.find_child("GateLanguageServer", true, false)
+	return gate_server != null and gate_server.has_method("is_listening") and bool(gate_server.call("is_listening"))
+
+
 func _ensure_lsp_server() -> void:
+	if _gate_lsp_is_available():
+		if _lsp_server != null:
+			remove_child(_lsp_server)
+			_lsp_server.free()
+			_lsp_server = null
+		return
 	if _lsp_server != null or _lsp_server_pending:
 		return
 	if not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
@@ -306,6 +318,8 @@ func _ensure_lsp_server() -> void:
 
 func _create_lsp_server() -> void:
 	_lsp_server_pending = false
+	if _gate_lsp_is_available():
+		return
 	if _lsp_server != null or not bool(ProjectSettings.get_setting("gatepp/lsp/enabled", false)):
 		return
 	var lsp_script := load("res://addons/gatepp/editor/lsp_server.gd") as Script
