@@ -7,6 +7,7 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const SourceRegistry := preload("res://addons/gatepp/editor/source_registry.gd")
 const SourceScript := preload("res://addons/gatepp/editor/source_script.gd")
 const SourceSaver := preload("res://addons/gatepp/editor/source_saver.gd")
+const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const GateBuilder := preload("res://addons/gate/compiler/builder.gd")
 
@@ -31,6 +32,10 @@ const UID_RENAME_OLD_SCRIPT := "res://gatepp_build/tests/uid_rename_old.gd"
 const UID_RENAME_NEW_SCRIPT := "res://gatepp_build/tests/uid_rename_new.gd"
 const UID_RENAME_OLD_SIDECAR := UID_RENAME_OLD_SCRIPT + ".uid"
 const UID_RENAME_NEW_SIDECAR := UID_RENAME_NEW_SCRIPT + ".uid"
+const DOOR_UID_OLD_PATH := "res://tests/door_uid_old.door"
+const DOOR_UID_NEW_PATH := "res://tests/door_uid_new.door"
+const DOOR_UID_OLD_SIDECAR := DOOR_UID_OLD_PATH + ".uid"
+const DOOR_UID_NEW_SIDECAR := DOOR_UID_NEW_PATH + ".uid"
 
 var _loader: GATEPPResourceLoader
 var _child_uid := ResourceUID.INVALID_ID
@@ -46,6 +51,7 @@ func _run() -> void:
 	Registry.set_active(true)
 
 	var failures := 0
+	failures += int(not _test_door_header_uid_assignment())
 	failures += int(not _test_uid_stability_across_rebuilds())
 	failures += int(not _test_uid_stability_across_renames())
 	failures += int(not _test_uid_reference())
@@ -56,6 +62,7 @@ func _run() -> void:
 	_print_resource_diagnostics("after scene attachment test")
 	failures += int(not _test_direct_gatepp_assignment())
 	failures += int(not _test_bigint_end_to_end())
+	failures += int(not _test_vector_n_end_to_end())
 	_print_resource_diagnostics("after direct .gatepp assignment test")
 	failures += int(not _test_editor_source_cache_identity())
 	_print_resource_diagnostics("after editor source cache identity test")
@@ -73,6 +80,52 @@ func _run() -> void:
 		quit(1)
 
 
+func _test_door_header_uid_assignment() -> bool:
+	_write(DOOR_UID_OLD_PATH, "# Door Header UID fixture\\n")
+	var assigned_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_OLD_PATH)
+	var uid_text := ResourceUID.id_to_text(assigned_uid) if assigned_uid != ResourceUID.INVALID_ID else ""
+	var sidecar_text := FileAccess.get_file_as_string(DOOR_UID_OLD_SIDECAR).strip_edges() if FileAccess.file_exists(DOOR_UID_OLD_SIDECAR) else ""
+	var stable_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_OLD_PATH)
+	SourceRegistry.set_active(true)
+	var loader: Variant = load("res://addons/gatepp/editor/door_header_resource_loader.gd").new()
+	var loader_uid: int = loader._get_resource_uid(DOOR_UID_OLD_PATH)
+	SourceRegistry.set_active(false)
+
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(DOOR_UID_OLD_PATH),
+		ProjectSettings.globalize_path(DOOR_UID_NEW_PATH)
+	)
+	var sidecar_rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(DOOR_UID_OLD_SIDECAR),
+		ProjectSettings.globalize_path(DOOR_UID_NEW_SIDECAR)
+	)
+	var renamed_uid := DoorHeaderUIDManager.ensure_uid(DOOR_UID_NEW_PATH) if rename_error == OK and sidecar_rename_error == OK else ResourceUID.INVALID_ID
+	var resolved_path := ResourceUID.get_id_path(assigned_uid) if assigned_uid != ResourceUID.INVALID_ID else ""
+
+	var passed: bool = (
+		assigned_uid != ResourceUID.INVALID_ID
+		and uid_text.begins_with("uid://")
+		and sidecar_text == uid_text
+		and stable_uid == assigned_uid
+		and loader_uid == assigned_uid
+		and rename_error == OK
+		and sidecar_rename_error == OK
+		and renamed_uid == assigned_uid
+		and resolved_path == DOOR_UID_NEW_PATH
+		and ResourceUID.ensure_path(uid_text) == DOOR_UID_NEW_PATH
+		and not FileAccess.file_exists(DOOR_UID_OLD_PATH + ".uid")
+		and DoorHeaderUIDManager.ensure_uid(DIRECT_SOURCE) == ResourceUID.INVALID_ID
+		and not FileAccess.file_exists(DIRECT_SOURCE + ".uid")
+	)
+	if assigned_uid != ResourceUID.INVALID_ID:
+		ResourceUID.remove_id(assigned_uid)
+	loader = null
+	return _report(
+		"automatically assigns, persists, resolves, and preserves Door Header UIDs across renames",
+		passed
+	)
+
+
 func _test_uid_stability_across_rebuilds() -> bool:
 	_write(
 		UID_REBUILD_SOURCE,
@@ -87,7 +140,7 @@ func _test_uid_stability_across_rebuilds() -> bool:
 	# annotations that the current GATE++ compiler would strip.
 	var refresh_result: Dictionary = Builder.build_all("res://", false)
 	if not bool(refresh_result.get("success", false)):
-		print("GATE++ refresh result: ", refresh_result)
+		_print_gatepp_build_failure("UID rebuild GATE++ refresh", refresh_result)
 		return _report("refreshes all GATE++ outputs before the project-wide GATE build", false)
 
 	var first_gate_builder := GateBuilder.new()
@@ -153,7 +206,7 @@ func _test_uid_stability_across_renames() -> bool:
 		or not first_failed.is_empty()
 		or first_gate_failed > 0
 	):
-		print("GATE++ initial build result: ", first_build)
+		_print_gatepp_build_failure("UID rename initial build", first_build)
 		_print_gate_build_failure("UID rename initial build", first_gate_build, first_gate_builder.errors)
 		return _report("builds a source before testing UID preservation across renames", false)
 
@@ -387,6 +440,63 @@ func _test_bigint_end_to_end() -> bool:
 	)
 
 
+func _test_vector_n_end_to_end() -> bool:
+	const source_path := "res://tests/vector_n_end_to_end.gatepp"
+	const script_path := "res://gatepp_build/tests/vector_n_end_to_end.gd"
+	_write(
+		source_path,
+		"extends RefCounted\n\n"
+		+ "func calculate() -> String:\n"
+		+ "\tvar a: VectorN = nf(1.0, 2.0, 3.0)\n"
+		+ "\tvar b: VectorN = nf(4.0, 5.0, 6.0)\n"
+		+ "\tvar sum := a + b\n"
+		+ "\tvar scaled := sum * 2.0\n"
+		+ "\tvar component: float = scaled[1]\n"
+		+ "\tvar expected: VectorN = nf(5.0, 7.0, 9.0)\n"
+		+ "\tvar equal: bool = sum == expected\n"
+		+ "\tvar native: Vector3 = Vector3(5.0, 7.0, 9.0)\n"
+		+ "\tvar strict_equal: bool = sum === native\n"
+		+ "\tvar integers: VectorNi = ni(10, 20, 30)\n"
+		+ "\tvar native_integer: Vector3i = Vector3i(10, 20, 30)\n"
+		+ "\tvar integer_strict_equal: bool = integers === native_integer\n"
+		+ "\tvar remainder := integers % 7\n"
+		+ "\treturn str(component) + \", \" + str(equal) + \", \" + str(strict_equal) + \", \" + str(integer_strict_equal) + \", \" + str(remainder[0])\n"
+	)
+	var gatepp_error := Builder.build_file(source_path, "res://", false)
+	if gatepp_error != OK:
+		_remove_vector_n_fixture(source_path, script_path)
+		return _report("builds a VectorN GATE++ end-to-end fixture", false)
+	var gate_builder := GateBuilder.new()
+	var gate_result := gate_builder.build("res://")
+	if int(gate_result.get("failed", 1)) > 0 or not FileAccess.file_exists(script_path):
+		_print_gate_build_failure("VectorN end-to-end fixture", gate_result, gate_builder.errors)
+		_remove_vector_n_fixture(source_path, script_path)
+		return _report("compiles VectorN operators and indexing through GATE", false)
+	var script := ResourceLoader.load(script_path, "GDScript", ResourceLoader.CACHE_MODE_IGNORE) as GDScript
+	var actual := ""
+	if script != null:
+		var instance: RefCounted = script.new()
+		actual = instance.calculate()
+		instance = null
+	_remove_vector_n_fixture(source_path, script_path)
+	return _report(
+		"compiles and executes VectorN arithmetic, comparisons, indexing, strict equality, and VectorNi remainder",
+		script != null and actual == "14.0, true, false, false, 3"
+	)
+
+
+func _remove_vector_n_fixture(source_path: String, script_path: String) -> void:
+	for path in [
+		source_path,
+		script_path,
+		script_path + ".uid",
+		script_path.trim_suffix(".gd") + ".gate",
+		script_path.trim_suffix(".gd") + ".gate.map"
+	]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func _remove_bigint_fixture(source_path: String, script_path: String) -> void:
 	for path in [
 		source_path,
@@ -425,16 +535,20 @@ func _test_editor_source_cache_identity() -> bool:
 	var source_saver := SourceSaver.new()
 	ResourceSaver.add_resource_format_saver(source_saver, true)
 
-	var cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var source_cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var executable_cache_before_save := ResourceLoader.get_cached_ref(DIRECT_SCRIPT_PATH) == runtime_script
 	var save_error := ResourceSaver.save(source_script, DIRECT_SOURCE)
-	var cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var source_cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SOURCE) == runtime_script
+	var executable_cache_after_save := ResourceLoader.get_cached_ref(DIRECT_SCRIPT_PATH) == runtime_script
 	var saved_source_matches := FileAccess.get_file_as_string(DIRECT_SOURCE) == original_text
 	ResourceSaver.remove_resource_format_saver(source_saver)
 
 	print("EDITOR SOURCE CACHE DIAGNOSTICS:")
-	print("  cache_before_save=", cache_before_save)
+	print("  source_cache_before_save=", source_cache_before_save)
+	print("  executable_cache_before_save=", executable_cache_before_save)
 	print("  save_error=", error_string(save_error), " (", save_error, ")")
-	print("  cache_after_save=", cache_after_save)
+	print("  source_cache_after_save=", source_cache_after_save)
+	print("  executable_cache_after_save=", executable_cache_after_save)
 	print("  saved_source_matches=", saved_source_matches)
 	print("  source_script_class=", source_script.get_class())
 	print("  source_script_attached_script_matches=", source_script.get_script() == SourceScript)
@@ -447,7 +561,12 @@ func _test_editor_source_cache_identity() -> bool:
 
 	return _report(
 		"keeps the editor-only source script separate from the executable resource cache",
-		cache_before_save and save_error == OK and cache_after_save and saved_source_matches
+		not source_cache_before_save
+		and executable_cache_before_save
+		and save_error == OK
+		and not source_cache_after_save
+		and executable_cache_after_save
+		and saved_source_matches
 	)
 
 
@@ -473,6 +592,17 @@ func _test_loader_registration_lifecycle() -> bool:
 		"loads .gatepp scripts in the game runtime without editor plugin state",
 		runtime_claims_without_editor_plugin and runtime_loads_without_editor_plugin
 	)
+
+func _print_gatepp_build_failure(stage: String, result: Dictionary) -> void:
+	print("GATE++ build diagnostics: ", stage)
+	print("  success=", result.get("success", false))
+	for key in ["built", "unchanged", "failed", "removed"]:
+		var paths: PackedStringArray = result.get(key, PackedStringArray())
+		print("  ", String(key).capitalize(), ": ", paths.size())
+		if key == "failed":
+			for path in paths:
+				print("    FAILED: ", path)
+
 
 func _print_gate_build_failure(
 	stage: String,
@@ -569,6 +699,10 @@ func _remove_fixtures() -> void:
 		UID_RENAME_NEW_SCRIPT,
 		UID_RENAME_OLD_SIDECAR,
 		UID_RENAME_NEW_SIDECAR,
+		DOOR_UID_OLD_PATH,
+		DOOR_UID_NEW_PATH,
+		DOOR_UID_OLD_SIDECAR,
+		DOOR_UID_NEW_SIDECAR,
 		BUILD_DIR + "/base_fixture.gd",
 		BUILD_DIR + "/child_fixture.gd",
 		BUILD_DIR + "/scene_fixture.gd",

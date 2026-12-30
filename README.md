@@ -1,5 +1,7 @@
 **This project is not affiliated with [Blade67](https://github.com/Blade67) (the original creator of GATE) or Godot.**
 
+*Looking for documentation? [View it here.](SYNTAX.md)*
+
 ![GATE++ Logo](gatepp_logo.svg)
 
 # GATE++
@@ -17,6 +19,9 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Door Headers (`.door`)](#door-headers-door)
   - [Transformers](#transformers)
+  - [Custom Versioning Systems](#custom-versioning-systems)
+  - [N-Dimension Vectors](#n-dimension-vectors)
+  - [Platform-Specific Code](#platform-specific-code)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -27,7 +32,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Multi-Value Dictionaries](#multi-value-dictionaries)
   - [Error Annotation](#error-annotation)
   - [Incomplete Function Declaration](#incomplete-function-declaration)
-  - [Parameter Type Groping](#parameter-type-groping)
+  - [Parameter Type Grouping](#parameter-type-grouping)
   - [BigInt Support](#bigint-support)
   - [Inferred Variable Declaration](#inferred-variable-declaration)
   - [Vector Shorthands](#vector-shorthands)
@@ -37,6 +42,9 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Grouped Variable Declaration](#grouped-variable-declaration)
   - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Autoload Annotation](#autoload-annotation)
+  - [Var-less Export Declaration](#var-less-export-declaration)
+  - [Ignore Annotation](#ignore-annotation)
+  - [Private Aliases](#private-aliases)
 - [Editor Support](#editor-support)
 - [Documentation](#documentation)
 - [Tests](#tests)
@@ -160,7 +168,7 @@ const ORO: PackedScene = ^uid://51512903
 # shop.gatepp
 extends Node
 
-include "res://currencies.door"
+include "res://currencies.door"	# Also valid: include "uid://xxxxxx"
 
 func purchase() -> void:
     var currency = COPPEN
@@ -245,6 +253,156 @@ Transformers define an object that convert inputs into declared outputs. There a
 `additive` also splits an input, but adds the outputs together according to the output type's addition behavior.
 
 `whole` takes the entire input without splitting it.
+
+## Custom Versioning Systems
+```GDScript
+# Creating a version system
+versioning PhaseVer(P, M, m, p, b1, b2):	# Capital letter = breaking change
+	format = PM.m.p.b1.b2
+
+	# Format version increasing
+	P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()	# Removes P after bumping from om
+
+	b1.optional()	# Build number is optional
+	b2.no_reset()	# Build 2 does not reset to 0 after higher version bump
+
+	# Allow _devtest and _dev3 suffixes
+	accept_suffixes("devtest", "dev"X)	# X = integer
+
+	p.is_bump()	# Patch is the default for bump()
+
+	# Connect functions to change signals
+	change.connect(_on_editor_version_change)
+	breaking_change.connect(_on_editor_version_breaking_change)
+
+# Using a version system
+var editor_version: PhaseVer = t1.5.0
+
+editor_version.bump()	# Bumps the furthest non-optional component unless specified by versioning or function
+
+editor_version.bump(M)	# t1.5.0 -> t2.0.0
+
+# Run code on version bumping
+func _on_editor_version_change():
+	pass
+
+func _on_editor_version_breaking_change():	# Runs when a breaking-change component gets bumped
+	display_changelog()
+
+# Built-in version systems
+var settings_version: IntVer = 3	# (V)
+var enemy_version: SemVer = 3.1.0	# (M.m.p)
+var craftmine_version: DropVer = 26.1.2	# (y.d.p)
+
+# Comparing versions
+
+# Suffixes declared last are considered higher versions
+print(PhaseVer(a1.0.0-devtest > a1.0.0-dev1)	# False
+print(PhaseVer(a1.0.1-dev1 < a1.0.1-dev3)	# True
+```
+
+The `versioning` keyword initializes a custom versioning system that can be used to version components of a project. A versioning system can define its format, value limits, valid suffixes, and change signals, which can be connected to run specific functions.
+
+NOTE: `v` (but not `v()`) is a shorthand for `SemVer`. e.g. `v2.5.1` -> `SemVer(2.5.1)`
+
+There are 3 built-in versioning systems:
+
+`IntVer` (V): An integer.
+
+`SimVer` (M.m.p): Traditional Semantic Versioning.
+
+`DropVer` (y.d.p): Similar to Minecraft's drop versioning system.
+
+## N-Dimension Vectors
+```GDScript
+# Initializing vectors
+var a = VectorN(5: 1, 2, 3, 4, 5)
+var b = VectorNi(3: 1, 2, 3)
+
+# Shorthands
+var a = nf(5: 1, 2, 3, 4, 5) # VectorN
+var b = ni(3: 1, 2, 3)       # VectorNi
+
+var c = n(3: 1, 2, 3)        # VectorNi
+var d = n(3: 1.5, 2, 3)      # VectorN
+
+# Component Access
+var four_d = VectorN(4: 10, 20, 30, 40)
+
+print(four_d[3])	# 40
+print(four_d.axis(1))	# 10
+print(v.dimension) # 4
+
+four_d.axis(1) = 99
+
+# Arithmetic
+var a = VectorN(3: 1, 2, 3)
+var b = VectorN(3: 4, 5, 6)
+
+var sum = a + b
+var difference = a - b
+var product = a * b
+var quotient = a / b
+var scaled = a * 2
+
+# Common Methods
+var v = VectorN(3: 3, 4, 0)
+
+print(v.length()) # 5.0
+print(v.length_squared()) # 25.0
+
+var direction = v.normalized()
+
+var a = VectorN(3: 1, 2, 3)
+var b = VectorN(3: 4, 5, 6)
+
+print(a.dot(b)) # 32
+
+print(a.distance_to(b))
+print(a.distance_squared_to(b))
+var direction = a.direction_to(b)
+```
+
+`VectorN()` and `VectorNi()` allow Vectors of any positive dimensions. A variables total dimensions cannot be changed after declaration. The shorthands for VectorN/Ni are: `nf()` (float vector), `ni()` (integer vector), and `n()` (inferred type vector).
+
+## Platform-Specific Code
+
+```gdscript
+var health: int = 1
+
+@win
+private func void damage():
+    health -= 1
+
+@mac
+private func void damage():
+    health -= randi_range(0, 3)
+
+@linux
+private var enemy_type: String = "normal"
+
+@linux
+private func void damage_linux():
+    if enemy_type == "expert":
+        health -= 3
+    else:
+        health -= 1
+
+@android
+private var touch_controls_enabled: bool = true
+
+@ios
+private var touch_controls_enabled: bool = true
+
+@win @mac
+private var desktop_age: float = 0.0
+```
+
+`@win`, `@mac`, `@linux`, `@android`, and `@ios` conditionally include code for the selected export target.
+
+Platform annotations apply to the next code construct only, not to every line beneath them. Multiple annotations on the same line use OR logic: `@win @mac` includes the following construct for either Windows or macOS. A declaration annotated for a platform must be `private`.
+
+During export, platform-specific code is selected using the export preset's target. When no export preset is active, transpilation uses the host operating system. Code for other platforms is omitted from that generated output. Platform annotations can target declarations and statements; see [Platform-Specific Code](SYNTAX.md#platform-specific-code) for the full rules.
 
 ## Return-type First Functions
 ```GDScript
@@ -418,7 +576,7 @@ incomplete func bool after_death():
 
 `...` and `incomplete` allow the editor to know a function isn't complete. If an incomplete function is called, it will return `null` (or nothing if the return type is `void`).
 
-## Parameter Type Groping
+## Parameter Type Grouping
 ```GDScript
 # GATE/GDScript
 func damage(amount: int, bonus: int, damage_type: String) -> void:
@@ -454,7 +612,7 @@ var health := 100
 let health = 100
 ```
 
-The `let` keyword infers the type of the declared variable, which is the same as `:=`. `let` does not work in `@explicit` files due to explicit declaration requried.
+The `let` keyword infers the type of the declared variable, which is the same as `:=`. `let` does not work in `@explicit` files due to explicit declaration required.
 
 ## Vector Shorthands
 ```GDScript
@@ -479,6 +637,8 @@ v(1, 2, 3, 4)    # Vector4i
 ```
 
 `f()` gives a vector, `i()` gives an integer vector, and `v()` infers if the vector is a float or integer based on the parameters. `f()`, `i()`, and `v()` set the vector dimension to the number of parameters.
+
+NOTE: `v()`, `f()`, and `i()` only support up to Vector4/4i. For Vectors with more than 4 dimensions, use [VectorN](#n-dimension-vectors).
 
 ## Export Stats Annotation
 ```GDScript
@@ -586,6 +746,145 @@ extends Node
 
 `@autoload` automatically registers a script as an autoload during compilation, while `@autoload_enable` force-enables the autoload, even after manually disabling it.
 
+## Var-Less Export Declaration
+```GDScript
+# GATE/GDScript
+@export var health: int = 3
+@export float respawn_time = 35
+
+# GATE++
+@export health: int = 3
+@export float respawn_time = 35
+
+# @export_range
+@export_range(0, 100) health: int = 100
+@export_range(0.0, 1.0, 0.01) volume: float = 0.5
+
+# @export_enum
+@export_enum("Warrior", "Mage", "Archer") character_class: int = 0
+
+# @export_flags
+@export_flags("Fire", "Ice", "Lightning") elemental_resistances: int = 0
+```
+
+`@export` variable declarations no longer need the `var` keyword to initialize variables.
+
+## Ignore Annotation
+```GDScript
+@ignore(log, warn)
+
+# Does not appear due to @ignore
+print("Loaded script.")
+push_warn("Warnings still show.")
+
+# Still appears in debugging
+push_error("Script does not work.")
+```
+
+The `@ignore` annotation determines strips logs and/or warnings during compilation (but keeps them on the source `.gatepp`). `@ignore` defaults to strip only warnings.
+
+## Private Aliases
+```GDScript
+# UID alias
+uid://675747 aka CurrencyUID
+
+const CURRENCY: PackedScene = ^CurrencyUID
+
+# Path alias
+"res://items/currency.tscn" aka CurrencyPath
+
+const CURRENCY: PackedScene = preload(CurrencyPath)
+
+# Variable alias
+var health aka HP: int = 100
+var experience: int = 12
+
+xp aka XP
+
+HP -= 10
+experience / 2
+print(health) # 90
+print(XP)	# 6
+
+# Constant alias
+const MAX_HEALTH aka MaxHP: int = 100
+
+var health: int = MaxHP
+
+# Function alias
+func calculate_damage aka CalculateDamage(base: int, multiplier: float) -> int:
+    return int(base * multiplier)
+
+var damage := CalculateDamage(20, 1.5)
+
+# Tick function alias
+tick update aka Update(delta):
+    position += velocity * delta
+
+# Type aliases
+String aka Text
+float aka Decimal
+Vector2 aka Position2D
+
+var player_name: Text = "Mark"
+var speed: Decimal = 5.0
+var position: Position2D = Vector2.ZERO
+
+# Versioning alias
+versioning PhaseVer(P, M, m, p) aka PhaseVersion:
+    format = P.M.m.p
+
+# Class alias
+class_name Player
+
+Player aka PlayerType
+
+var player: PlayerType
+
+# Signal alias
+signal damaged(amount: int) aka OnDamaged
+
+OnDamaged.emit(10)
+
+# Features introduced in GATE
+# Struct alias
+struct PlayerData:
+    var health: int
+    var mana: int
+
+PlayerData aka CharacterData
+
+var player: CharacterData
+
+# Generic aliases
+Array[int] aka IntegerArray
+
+var inventory: IntegerArray
+
+struct Container[T]:
+    var value: T
+
+Container aka GenericContainer
+
+var numbers: GenericContainer[int]
+
+# Interface alias
+interface Damageable:
+    func take_damage(amount: int)
+
+Damageable aka CanTakeDamage
+
+class_name Enemy
+
+implements CanTakeDamage
+```
+
+The `aka` keyword allows the creation of aliases for UIDs, paths, variables, constants, functions, tick functions, types, versioning, classes, signals, structs, generics, and interfaces. **`aka` aliases are limited to the class, or if defined in a [header](#door-headers-door), the classes that use the header.** PascalCase is reccomended for aliases, but the compiler does not force it.
+
+If a declaration inside the file already has the same name as an alias, a compilation error will be thrown. **Private aliases take priority over declarations outside their scope.**
+
+NOTE: Defining an alias for a UID will not provide the same function as the [UID literal](#uid-literals). To load a UID using an alias, you must use `load(alias)` or `preload(alias)`.
+
 # Editor Support
 **GATE++ provides full syntax highlighting and debugging for GATE++ files in the Script dock.** GATE++ has an LSP, so a `.gatepp` can be edited in Neovim, Helix, Zed or VS Code. Editor-specific configuration instructions may be provided separately.
 
@@ -618,7 +917,7 @@ GODOT_BIN=godot-mono bash tests/run_tests.sh
 The runner executes the block converter, builder, resource loader, editor-integration, and editor-restart test suites. The integration suite verifies UID-based loading, generated-script inheritance, scene attachment, and loader registration lifecycle semantics. The restart smoke test launches the headless editor twice and checks that the GATE++ plugin starts and shuts down in both sessions. Each suite exits with a non-zero status when a test fails.
 
 # License
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](addons/gatepp/LICENSE).
 
 # AI Disclosure
 **GATE++ contains AI generated code, but all features are manually designed and tested to ensure that they work.**

@@ -4,9 +4,10 @@ const GATEPP_TEST_MODE := "isolated"
 
 const Loader := preload("res://addons/gatepp/runtime/resource_loader.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
-const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 
 const SOURCE_PATH := "res://tests/loader_fixture.gatepp"
+const MULTI_TEST_ROOT := "user://gatepp_runtime_path_resolver_tests"
 const GENERATED_SOURCE := """extends RefCounted
 
 func get_test_value() -> String:
@@ -24,15 +25,18 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_loader = Loader.new()
-	_generated_gate_path = Builder.get_output_path(SOURCE_PATH, "res://")
-	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 	_create_source_fixture()
+	_generated_gate_path = PathResolver.get_output_path(SOURCE_PATH, "res://")
+	_generated_script_path = _generated_gate_path.get_basename() + ".gd"
 
 	var tests := [
 		["recognized", _test_recognized_extensions],
 		["disabled_state", _test_disabled_state],
 		["active_types", _test_active_type_handling],
 		["mapping", _test_compiled_path_mapping],
+		["export_dependencies", _test_export_dependencies],
+		["missing_source_mapping", _test_missing_source_mapping],
+		["multi_mapping", _test_multi_compiled_path_mapping],
 		["no_output", _test_resource_type_without_output],
 		["missing_output", _test_missing_output],
 		["successful_load", _test_successful_load],
@@ -111,6 +115,61 @@ func _test_compiled_path_mapping() -> bool:
 	return _report(
 		"maps .gatepp sources to the generated .gd path",
 		_loader._compiled_script_path(SOURCE_PATH) == _generated_script_path
+	)
+
+
+func _test_export_dependencies() -> bool:
+	return _report(
+		"exposes the generated .gd script as an export dependency",
+		_loader._get_dependencies(SOURCE_PATH, false) == PackedStringArray([_generated_script_path])
+		and _loader._get_dependencies(SOURCE_PATH, true) == PackedStringArray([_generated_script_path + "::GDScript"])
+	)
+
+
+func _test_missing_source_mapping() -> bool:
+	var missing_source := "res://tests/runtime_source_not_exported.gatepp"
+	var expected := "res://gatepp_build/tests/runtime_source_not_exported.gate"
+	return _report(
+		"maps ordinary .gatepp sources when source text is absent from the export",
+		not FileAccess.file_exists(missing_source)
+		and PathResolver.get_output_path(missing_source, "res://") == expected
+	)
+
+
+func _test_multi_compiled_path_mapping() -> bool:
+	var directory_error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(MULTI_TEST_ROOT)
+	)
+	if directory_error != OK:
+		return _report("maps @multi contributors to their primary generated script", false)
+
+	var primary_path := MULTI_TEST_ROOT.path_join("primary.gatepp")
+	var secondary_path := MULTI_TEST_ROOT.path_join("secondary.gatepp")
+	var primary_file := FileAccess.open(primary_path, FileAccess.WRITE)
+	var secondary_file := FileAccess.open(secondary_path, FileAccess.WRITE)
+	if primary_file == null or secondary_file == null:
+		if primary_file != null:
+			primary_file.close()
+		if secondary_file != null:
+			secondary_file.close()
+		return _report("maps @multi contributors to their primary generated script", false)
+
+	primary_file.store_string("@multi\nclass_name RuntimePathResolverFixture\nextends RefCounted\n")
+	secondary_file.store_string("class_name RuntimePathResolverFixture\n")
+	primary_file.close()
+	secondary_file.close()
+
+	var expected := MULTI_TEST_ROOT.path_join("gatepp_build/primary.gate")
+	var primary_result := PathResolver.get_output_path(primary_path, MULTI_TEST_ROOT)
+	var secondary_result := PathResolver.get_output_path(secondary_path, MULTI_TEST_ROOT)
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(primary_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(secondary_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(MULTI_TEST_ROOT))
+
+	return _report(
+		"maps @multi contributors to their primary generated script",
+		primary_result == expected and secondary_result == expected
 	)
 
 

@@ -15,16 +15,20 @@ GATE++ supports Godot 4.8 and later.
   - [Function-Specific Constant Values](#function-specific-constant-values)
   - [Inferred Variable Declarations](#inferred-variable-declarations)
   - [Transformers](#transformers)
+  - [Custom Versioning Systems](#custom-versioning-systems)
   - [Grouped Variable Declarations](#grouped-variable-declarations)
   - [Node Reference Shorthand](#node-reference-shorthand)
 - [Annotations](#annotations)
+  - [Ignore](#ignore)
   - [Autoloads](#autoloads)
   - [Custom Tick Cycles](#custom-tick-cycles)
   - [Explicit Declaration](#explicit-declaration)
   - [Automatic `_init()` Generation](#automatic-_init-generation)
   - [Export Stats](#export-stats)
+  - [Platform-Specific Code](#platform-specific-code)
 - [Classes and Members](#classes-and-members)
   - [Access Modifiers](#access-modifiers)
+  - [Private Aliases](#private-aliases)
   - [Spread One Class Across Multiple Files](#spread-one-class-across-multiple-files)
 - [Statements and Expressions](#statements-and-expressions)
   - [C-Style Block Syntax](#c-style-block-syntax)
@@ -33,6 +37,7 @@ GATE++ supports Godot 4.8 and later.
   - [Multi-Value Dictionaries](#multi-value-dictionaries)
   - [BigInt](#bigint)
   - [Vector Shorthands](#vector-shorthands)
+  - [Arbitrary-Dimension Vectors](#arbitrary-dimension-vectors)
   - [UID Literals](#uid-literals)
   - [Incomplete Functions](#incomplete-functions)
 - [Door Headers](#door-headers)
@@ -108,6 +113,23 @@ let health = 100
 ```
 
 This is equivalent to GDScript's inferred variable declaration using `:=`. It cannot be used in a file with `@explicit`, because that annotation requires explicit types.
+
+### Export Variable Shorthand
+
+GATE++ allows a variable-level export annotation and its variable declaration to share one line without the redundant `var` keyword. The compiler inserts `var` after the annotation while preserving its arguments and the declaration.
+
+```gdscript
+@export health: int = 100
+@export_range(0, 100) stamina: int = 100
+@export_enum("Easy", "Normal", "Hard") difficulty: String = "Normal"
+@export_flags("Fire", "Ice") resistances: int = 0
+@export_file("*.png") icon_path: String = ""
+@export_multiline dialogue: String = ""
+```
+
+This shorthand supports Godot's variable-level export annotations: `@export`, `@export_range`, `@export_enum`, `@export_flags` and its 2D/3D physics, rendering, and navigation variants, `@export_file`, `@export_dir`, `@export_global_file`, `@export_global_dir`, `@export_multiline`, `@export_placeholder`, `@export_node_path`, `@export_exp_easing`, `@export_color_no_alpha`, `@export_custom`, and `@export_storage`.
+
+Existing declarations using `@export var` remain valid. Inspector organization annotations—`@export_group`, `@export_subgroup`, and `@export_category`—remain standalone because they organize subsequent properties rather than annotate an individual variable.
 
 ### Transformers
 
@@ -292,6 +314,183 @@ transformer part float int advanced_model {
 ```
 
 Both declaration styles describe the same Transformer structure. In C-block syntax, the input type and output type appear before the Transformer's name.
+### Custom Versioning Systems
+
+Use `versioning` to define a custom version system. Every version system, including the built-in systems, uses the shared `Version` runtime class and the same versioning rules.
+
+A version system declares its ordered components and a mandatory format. Every declared component must appear in the format. Component names are case-sensitive. Versioning declarations support both traditional indentation-based syntax and C-block syntax.
+
+Traditional indentation-based syntax:
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2):
+    format = PM.m.p.b1.b2
+
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+    b1.optional()
+    b2.no_reset()
+    p.is_bump()
+```
+
+C-block syntax:
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2) {
+    format = PM.m.p.b1.b2
+
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+    b1.optional()
+    b2.no_reset()
+    p.is_bump()
+}
+```
+
+Both forms define the same version system.
+
+```gdscript
+versioning PhaseVer(P, M, m, p, b1, b2):
+    format = PM.m.p.b1.b2
+
+    # String component with an explicit sequence of allowed values.
+    P.limit(a, b, g, d, e, z, et, t, i, k, l, m, n, x, o, p, r, s, ta, u, ph, c, ps, om).then_remove()
+
+    b1.optional()
+    b2.no_reset()
+
+    # The patch component is the default for bump().
+    p.is_bump()
+
+    accept_suffixes("devtest", "dev"X)
+
+    change.connect(_on_version_change)
+    breaking_change.connect(_on_breaking_version_change)
+```
+
+#### Components
+
+Components are declared in order inside the `versioning` parameter list. Components can contain nonnegative integers or strings. Negative numeric values are invalid. The `limit()` method accepts integer and string values and defines the permitted values for a component. String component values cannot be `"."`, because periods are reserved as version-format separators. String components use the order declared in `limit()`.
+
+Capitalized component names identify breaking-change components. Lowercase component names are not breaking-change components.
+
+Every component must be represented in `format`. The format specifies the order and separators used when displaying a version. For example, `PM.m.p.b1.b2` places the value of `P` directly before `M`, then separates the remaining components with dots.
+
+Use `.optional()` to mark a component as optional. Optional components are omitted from the formatted version when absent. They are also skipped by automatic `bump()`, even when they currently have a value.
+
+Use `.no_reset()` to prevent a component from resetting when a component to its left is bumped. This also applies during rollover.
+
+Use `.is_bump()` to select the default component changed by `bump()`.
+
+#### Component limits and rollover
+
+Use `limit()` to declare the allowed values for a component. It accepts integer and string values. The string value `"."` is invalid for a component because periods are reserved as version-format separators. For string components, the listed order determines their order during comparison and bumping.
+
+When a component is bumped beyond its final allowed value, it normally wraps to the first allowed value and carries the bump into the next component to its left. If the first component itself overflows without `.then_remove()`, the bump fails with an error. A first component marked with `.then_remove()` is removed successfully when it advances beyond its final allowed value.
+
+Attach `.then_remove()` to a string component's `limit()` to change its rollover behavior. Instead of wrapping to the first value, the component is removed from the version when it advances beyond its final allowed value. A removed component is no longer part of the version.
+
+When a component to the left is bumped, lower components normally reset according to the version system's rules. A component marked with `.no_reset()` retains its value.
+
+#### Version values and construction
+
+A version system declaration makes its version type available for typed declarations and construction.
+
+```gdscript
+var editor_version: PhaseVer = a1.5.0
+var settings_version: IntVer = 3
+var enemy_version: SemVer = 3.1.0
+var world_version: DropVer = 26.1.2
+```
+
+A bare version literal requires an expected version type. It cannot be used as a function argument because an argument does not provide a version type context.
+
+Use the version type's constructor when the type must be explicit:
+
+```gdscript
+var version := SemVer(2.5.1)
+var another_version := SemVer(3.0.0)
+
+func set_release(version: SemVer) -> void:
+    pass
+
+set_release(SemVer(2.5.1))
+```
+
+The `v` prefix is a shorthand exclusively for `SemVer`. It is equivalent to constructing a `SemVer` value. It is not a general prefix for custom version systems or other built-in systems.
+
+```gdscript
+var release := v2.5.1
+set_release(v3.0.0)
+```
+
+#### Built-in version systems
+
+GATE++ provides three built-in version systems. They are defined using the same versioning mechanism as custom systems and use the shared `Version` runtime behavior.
+
+| Type | Components | Description |
+|---|---|---|
+| `IntVer` | `V` | A single integer version component. |
+| `SemVer` | `M.m.p` | Semantic-version-style major, minor, and patch components. |
+| `DropVer` | `y.d.p` | Year, drop, and patch components, similar to Minecraft's versioning. |
+
+The `v` literal prefix is reserved for `SemVer`.
+
+#### Bumping versions
+
+Use `bump()` to advance a version. By default, it bumps the rightmost non-optional component. A version system can select a different default with `.is_bump()`, and the caller can override the default by passing a component to `bump()`.
+
+```gdscript
+var editor_version: PhaseVer = a1.5.0
+
+editor_version.bump()    # Uses the configured default component.
+editor_version.bump(M)   # Explicitly bumps M.
+```
+
+Bumping a component can reset components to its right, subject to their reset rules. If a component reaches its limit, it rolls over and carries the bump to the component on its left. A rollover beyond the first component is an error.
+
+Optional components are skipped by automatic `bump()`, whether or not they currently have values. They can still be selected explicitly.
+
+#### Changing version components
+
+Version objects are mutable, but their components cannot be assigned directly. Read component values through the version object, but use the version API to change them so the version system's validation and signals are applied.
+
+```gdscript
+var version: SemVer = 2.5.1
+
+# Invalid: direct component assignment is not allowed.
+# version.p = 2
+
+version.set_component(p, 2)
+version.set_version(SemVer(3.0.0))
+```
+
+`set_component(component, value)` changes one component. `set_version(version)` replaces the version's component values. A version can only be compared with, or assigned from, a value belonging to the same version system.
+
+Both setters emit `change` when a component value actually changes. They also emit `breaking_change` when the change affects a component marked as a breaking-change component.
+
+#### Comparison
+
+Versions can only be compared with versions from the same version system. Comparing different version systems is invalid.
+
+Components are compared in their declared order, from left to right. The first component that differs determines the comparison result. Integer components compare numerically; string components compare according to the order declared in their `limit()`.
+
+Accepted suffixes participate in version comparison. A version with an accepted suffix is considered higher than the same version without a suffix. When two different accepted suffixes are compared, their order in `accept_suffixes()` determines their precedence.
+
+#### Suffixes and change signals
+
+Use `accept_suffixes()` to declare the suffixes accepted by a version system. A suffix may include an integer placeholder, as in `"dev"X`.
+
+Connect to `change` to respond to version changes, and `breaking_change` to respond to changes involving breaking-change components.
+
+```gdscript
+func _on_version_change() -> void:
+    print("Version changed.")
+
+func _on_breaking_version_change() -> void:
+    display_changelog()
+```
+
+Version systems cannot inherit from other version systems. Each custom `versioning` declaration defines its own component schema and configuration.
+
 ### Grouped Variable Declarations
 
 Declare multiple variables of the same type in one group.
@@ -368,6 +567,26 @@ When `@explicit` is enabled, provide the node type as the third argument.
 ## Annotations
 
 GATE++ supports GDScript and GATE annotations, as well as the additional annotations described below.
+
+### Ignore
+
+The `@ignore` annotation removes selected logging output from the generated `.gate` file while leaving the original `.gatepp` source unchanged.
+
+```GDScript
+@ignore(log, warn)
+```
+
+- `@ignore` defaults to `warn`.
+- `@ignore(log)` strips ordinary logging calls.
+- `@ignore(warn)` suppresses compiler warning diagnostics for that source file, including in the GATE++ LSP.
+- `@ignore(log, warn)` combines both options. Multiple `@ignore` annotations in one file combine their options.
+- Logging calls that print warnings or errors, such as `push_warn()` and `push_error()`, are preserved.
+- In an `@multi` class, each contributor is handled independently. An annotation affects only the file that declares it.
+- Unknown or empty options are compilation errors.
+
+The annotation is applied during transpilation; it does not add runtime behavior.
+
+
 
 ### Autoloads
 
@@ -562,6 +781,59 @@ print(get_stat(2))  # Returns the stat at index 2.
 
 The values are available through `get_stats()` and `get_stat(index)`.
 
+### Platform-Specific Code
+
+Use platform annotations to include code only when transpiling for a matching export target.
+
+| Annotation | Target |
+|---|---|
+| `@win` | Windows |
+| `@mac` | macOS |
+| `@linux` | Linux |
+| `@android` | Android |
+| `@ios` | iOS |
+
+During export, the selected export preset determines which platform-specific code is included; the operating system running the editor does not override that target. When no export preset is active, GATE++ uses the host operating system. GATE++ removes nonmatching code during transpilation; it does not insert runtime platform checks.
+
+An annotation applies to the **next code construct only**. It can target declarations, statements, or a complete block:
+
+```gdscript
+@win
+private func void windows_damage():
+    health -= 1
+
+func void configure():
+    @win
+    print("Windows-specific statement")
+
+    @android @ios
+    enable_touch_controls()
+```
+
+Declarations with platform annotations must be declared `private`. This visibility requirement applies to platform-specific declarations such as variables, constants, and functions. Statements do not have access modifiers.
+
+Multiple platform annotations written on the **same line** use OR logic. The following variable is included when the target is either Windows or macOS:
+
+```gdscript
+@win @mac
+private var desktop_value: int = 10
+```
+
+Stacked annotations do not combine. Only the last annotation immediately preceding a construct applies to it:
+
+```gdscript
+@win
+@linux
+private func void linux_only():
+    pass
+```
+
+In this example, `linux_only()` is Linux-specific; the preceding `@win` has no declaration to annotate.
+
+In an `@multi` class, platform annotations are evaluated independently for each contributing file. An annotation in one contributor does not change the platform selection of another contributor.
+
+Only the five platform annotations listed above are supported.
+
 ## Classes and Members
 
 ### Access Modifiers
@@ -574,6 +846,116 @@ private var _target: Node2D? = null
 ```
 
 These spellings have the same behavior as their shorter GATE equivalents.
+
+### Private Aliases
+
+Use `aka` to give an existing value, reference, or declaration an additional name. These names are called **Private Aliases** because their visibility is limited to the class or Door Header scope in which they are declared. Aliases are compile-time names; they do not create additional runtime variables, objects, functions, or members.
+
+PascalCase is recommended for alias names, but it is not required. Alias names are case-sensitive.
+
+#### Standalone aliases
+
+Place `aka` after the value or reference being aliased:
+
+```gdscript
+# Type aliases
+int aka Integer
+String aka Text
+Vector2 aka Position2D
+
+var health: Integer = 11
+var player_name: Text = "Troy"
+var position: Position2D = Vector2.ZERO
+
+# Path aliases
+"res://items/currency.tscn" aka CurrencyPath
+
+# UID aliases
+uid://675747 aka CurrencyUID
+
+const CURRENCY: PackedScene = ^CurrencyUID
+```
+
+A UID literal remains a UID literal when aliased. It is not interchangeable with a `load("uid://...")` or `preload("uid://...")` expression in an alias declaration. The alias preserves the kind of reference supplied on its right-hand side.
+
+#### Aliases on declarations
+
+A declaration can introduce its alias on the same line:
+
+```gdscript
+var health aka HP: int = 1
+const MAX_HEALTH aka MaxHP: int = 100
+
+func calculate_damage aka CalculateDamage(base: int, multiplier: float) -> int:
+    return int(base * multiplier)
+
+tick update aka Update(delta: float):
+    position += velocity * delta
+
+signal damaged(amount: int) aka OnDamaged
+```
+
+The original declaration name remains valid. The alias is an additional name for the same declaration.
+
+Versioning declarations and Transformers can also have aliases:
+
+```gdscript
+versioning PhaseVer(P, M, m, p) aka PhaseVersion:
+    format = P.M.m.p
+
+transformer part String rarity -> int aka Rarity:
+    "common" -> 1
+    "rare" -> 3
+    else -> 0
+```
+
+#### GATE types and declarations
+
+Aliases can refer to built-in and custom types, classes, structs, interfaces, generic types, and generic declarations. They can also refer to signals and other named declarations.
+
+```gdscript
+# Class alias
+Player aka PlayerType
+var player: PlayerType
+
+# Struct alias
+struct PlayerData:
+    var health: int
+
+PlayerData aka CharacterData
+var data: CharacterData
+
+# Interface alias
+interface Damageable:
+    func take_damage(amount: int)
+
+Damageable aka CanTakeDamage
+
+# Generic type alias
+Array[int] aka IntegerArray
+var inventory: IntegerArray
+
+# Generic declaration alias
+Container aka GenericContainer
+var numbers: GenericContainer[int]
+```
+
+An alias preserves the identity and behavior of the original type or declaration. In particular, aliases do not create new class, struct, interface, signal, or generic identities, and generic aliases preserve their type parameters.
+
+#### Scope
+
+Alias scope depends on the file in which the alias is declared:
+
+| File | Alias visibility |
+|---|---|
+| `.gatepp` | Private to the declaring class. |
+| `.door` | Shared by the classes that include or use that Door Header. |
+
+A Door Header can therefore define aliases for multiple consuming classes. Those aliases are shared through the header; they are not restricted to one individual class.
+
+An alias cannot conflict with a declaration of the same name in the class where the alias is available. Such a collision is a compilation error. When an alias name conflicts with a declaration outside the alias's own scope, the alias takes priority during name resolution.
+
+Aliases are not global merely because they are declared in a Door Header. They are available to the classes that use that header.
 
 ### Spread One Class Across Multiple Files
 
@@ -736,6 +1118,94 @@ v(1, 2, 3, 4)    # Vector4i
 - `i()` constructs an integer vector.
 - `v()` infers the vector's component type from the arguments.
 
+
+### Arbitrary-Dimension Vectors
+
+Use `VectorN` and `VectorNi` for floating-point and integer vectors with a variable number of dimensions. Unlike Godot's native vector types, their dimension is specified when each instance is constructed. All dimensions share the same GATE++ type: a three-dimensional `VectorN` and a five-dimensional `VectorN` are both `VectorN`.
+
+The dimension must be a positive integer, and the number of supplied components must match it.
+
+```gdscript
+var position: VectorN = VectorN(5: 1.0, 2.0, 3.0, 4.0, 5.0)
+var grid_position: VectorNi = VectorNi(3: 1, 2, 3)
+```
+
+The maximum permitted dimension is controlled by the project setting `gatepp/vectors/max_dimensions`. Its default value is `128`.
+
+#### Constructors and shorthand functions
+
+Use the constructors or shorthand functions to create arbitrary-dimension vectors:
+
+| Syntax | Result |
+|---|---|
+| `VectorN(dimension: components...)` | Floating-point `VectorN` |
+| `VectorNi(dimension: components...)` | Integer `VectorNi` |
+| `vecN(components...)` | Floating-point `VectorN` |
+| `vecNi(components...)` | Integer `VectorNi` |
+| `nf(components...)` | Floating-point `VectorN` |
+| `ni(components...)` | Integer `VectorNi` |
+| `n(components...)` | Infers `VectorN` or `VectorNi` from the components |
+
+The `n()` shorthand creates a `VectorN` if at least one component is floating-point; otherwise, it creates a `VectorNi`.
+
+```gdscript
+var a := vecN(1.0, 2.0, 3.0, 4.0, 5.0)
+var b := nf(1.0, 2.0, 3.0)
+var c := vecNi(1, 2, 3, 4, 5)
+var d := ni(1, 2, 3)
+var e := n(1, 2, 3)       # VectorNi
+var f := n(1, 2.0, 3)     # VectorN
+```
+
+The existing `v()`, `f()`, and `i()` shorthands remain for Godot's native two-, three-, and four-dimensional vector types. They do not construct `VectorN` or `VectorNi`.
+
+#### Components and dimensions
+
+The `dimension` property returns the number of components and is read-only. The vector's dimension cannot be changed after construction, but its components are mutable.
+
+The first four components can be accessed by name. Additional components are accessed by zero-based indexing:
+
+```gdscript
+var position := VectorN(6: 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+
+print(position.dimension) # 6
+print(position.x)         # 1.0
+print(position.y)         # 2.0
+print(position.z)         # 3.0
+print(position.w)         # 4.0
+print(position[4])        # 5.0
+
+position.x = 10.0
+position[5] = 60.0
+```
+
+Indices are zero-based. Negative and out-of-range indices are invalid.
+
+#### Arithmetic and mathematical operations
+
+`VectorN` follows the behavior of Godot's floating-point vector types (`Vector2`, `Vector3`, and `Vector4`). `VectorNi` follows the behavior of the corresponding integer vector types (`Vector2i`, `Vector3i`, and `Vector4i`). This includes their arithmetic operators, scalar operations, mathematical methods, comparison behavior, and integer arithmetic semantics.
+
+#### Conversions
+
+Conversions between `VectorN` and `VectorNi` are explicit. Construct the destination type from the source vector:
+
+```gdscript
+var floating := VectorN(3: 1.5, 2.5, 3.5)
+var integer := VectorNi(floating)
+
+var converted_back := VectorN(integer)
+```
+
+Conversion follows the corresponding Godot native vector conversion behavior. No implicit conversion is performed.
+
+#### Dimension compatibility
+
+Operations between vectors require matching dimensions. When the compiler can determine that two vector dimensions differ, GATE++ reports a compilation error. If a dimension cannot be determined until runtime, the operation is checked at runtime and fails when the dimensions do not match. Vectors are never silently resized, padded, or truncated to make an operation valid.
+
+#### Equality with native vectors
+
+`VectorN` and `VectorNi` are distinct types from Godot's native vector types. Strict equality (`===`) between either arbitrary-dimension vector type and any native `Vector2`, `Vector2i`, `Vector3`, `Vector3i`, `Vector4`, or `Vector4i` value always returns `false`, even when their components and dimensions match.
+
 ### UID Literals
 
 UID literals provide shorthand for loading resources by UID.
@@ -799,6 +1269,8 @@ A header can also be included by UID:
 ```gdscript
 include "uid://67676767"
 ```
+
+GATE++ automatically assigns each `.door` file a native Godot resource UID. No UID declaration or manual assignment is required. Use the quoted UID string as the include path; do not use the `^uid://` preload form.
 
 Door Headers can include other Door Headers. Include paths are resolved relative to the including file when using relative paths.
 

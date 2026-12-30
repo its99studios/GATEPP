@@ -7,7 +7,7 @@ DEFAULT_JOBS=4
 FAILURE_LIMIT=3
 
 usage() {
-	printf 'Usage: GODOT_BIN=godot-mono bash tests/run_tests.sh [jobs]\n' >&2
+	printf 'Usage: bash tests/run_tests.sh [jobs]\n' >&2
 	printf '       GATEPP_PROFILE=1 enables per-suite timing output.\n' >&2
 	printf '       jobs must be a positive integer (default: %s).\n' "$DEFAULT_JOBS" >&2
 }
@@ -29,11 +29,20 @@ SUITES=(
 	"test_string_name_converter.gd"
 	"test_power_operator_converter.gd"
 	"test_transformer_converter.gd"
+	"test_versioning.gd"
 	"test_function_converter.gd"
 	"test_incomplete_function_converter.gd"
 	"test_parameter_type_grouping.gd"
 	"test_inferred_variable_converter.gd"
 	"test_vector_shorthands.gd"
+	"test_vector_n.gd"
+	"test_vector_n_converter.gd"
+	"test_vector_n_indexing_converter.gd"
+	"test_vector_n_compatibility.gd"
+	"test_vector_n_api_parity.gd"
+	"test_vector_n_exhaustive.gd"
+	"test_vector_n_compiler_edge_cases.gd"
+	"test_vector_n_operator_converter.gd"
 	"test_function_specific_constant_converter.gd"
 	"test_tick_function_converter.gd"
 	"test_tick_cycle_api_converter.gd"
@@ -43,6 +52,7 @@ SUITES=(
 	"test_autoload_annotations.gd"
 	"test_export_stats_converter.gd"
 	"test_block_converter.gd"
+	"test_platform_annotation_converter.gd"
 	"test_strict_equality_converter.gd"
 	"test_big_int_literal_converter.gd"
 	"test_big_int_expression_converter.gd"
@@ -51,6 +61,7 @@ SUITES=(
 	"test_node_reference_shorthand.gd"
 	"test_grouped_variable_converter.gd"
 	"test_door_header_processor.gd"
+	"test_alias_resolver.gd"
 	"test_uid_literal_converter.gd"
 	"test_error_annotations.gd"
 	"test_tick_scheduler.gd"
@@ -65,6 +76,7 @@ SUITES=(
 	"test_lsp_protocol.gd"
 	"test_lsp_native_documentation.gd"
 	"test_lsp_features.gd"
+	"test_alias_lsp.gd"
 	"test_lsp_symbol_index.gd"
 	"test_lsp_server.gd"
 	"test_lsp_multi_overlays.gd"
@@ -114,6 +126,7 @@ enqueue() {
 
 WORKER_RUN=0
 FAILED_WORKER_LOGS=()
+BOOTSTRAP_FAILED=0
 
 run_workers() {
 	local count="$1"
@@ -135,10 +148,13 @@ run_workers() {
 			FAILED_WORKER_LOGS+=( "${logs[i]}" )
 		fi
 		if grep -Eq 'Failed to load script "res://tests/test_worker.gd"|Parse Error.*test_worker.gd' "${logs[i]}"; then
-			{
-				printf '\n--- Worker %d bootstrap error ---\n' "$((i + 1))"
-				cat "${logs[i]}"
-			} >> "$WORKER_ERRORS"
+			BOOTSTRAP_FAILED=1
+			if [[ ! -s "$WORKER_ERRORS" ]]; then
+				{
+					printf '\n--- Worker bootstrap error ---\n'
+					cat "${logs[i]}"
+				} >> "$WORKER_ERRORS"
+			fi
 		fi
 	done
 	return "$worker_failed"
@@ -152,7 +168,7 @@ fi
 
 # Single-worker suites run after parallel work, using one worker process.
 # They do not require isolation and may reuse that worker's engine.
-if (( $(cat "$FAILURES") < FAILURE_LIMIT )) && (( ${#SINGLE_WORKER[@]} > 0 )); then
+if (( BOOTSTRAP_FAILED == 0 && $(cat "$FAILURES") < FAILURE_LIMIT )) && (( ${#SINGLE_WORKER[@]} > 0 )); then
 	printf '\n=== Running single-worker test suites ===\n'
 	enqueue "${SINGLE_WORKER[@]}"
 	run_workers 1 || true
@@ -161,7 +177,7 @@ fi
 # Isolated suites run last, after parallel and single-worker work. Each suite
 # is dispatched in its own worker process and observes the global failure limit.
 for entry in "${ISOLATED[@]}"; do
-	if (( $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
+	if (( BOOTSTRAP_FAILED != 0 || $(cat "$FAILURES") >= FAILURE_LIMIT )); then break; fi
 	enqueue "$entry"
 	run_workers 1 || true
 done
@@ -196,13 +212,12 @@ if [[ "${GATEPP_PROFILE:-0}" == "1" ]]; then
 fi
 
 if (( ${#FAILED_WORKER_LOGS[@]} > 0 )); then
-	printf '\n=== Failure details ===\n'
+	printf '\n=== Verbose failure details ===\n'
 	for log in "${FAILED_WORKER_LOGS[@]}"; do
 		printf '\n--- %s ---\n' "${log##*/}"
-		sed -E '/^PASS:/d; /^=== PASS /d; /all tests passed\.$/d' "$log"
+		cat "$log"
 	done
 fi
-
 if [[ -s "$WORKER_ERRORS" ]]; then
 	printf '\n=== Runner / worker bootstrap errors ===\n'
 	cat "$WORKER_ERRORS"

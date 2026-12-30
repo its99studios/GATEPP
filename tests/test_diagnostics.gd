@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Diagnostics := preload("res://addons/gatepp/compiler/diagnostics.gd")
+const GeneratedDiagnostics := preload("res://addons/gatepp/compiler/generated_diagnostics.gd")
 
 
 const GATEPP_TEST_MODE := "parallel"
@@ -9,6 +10,10 @@ const GATEPP_REUSE_ENGINE := true
 
 func run() -> int:
 	var failures := 0
+	failures += int(not _test_ignore_warning_diagnostics())
+	failures += int(not _test_platform_private_declaration_diagnostic())
+	failures += int(not _test_ignore_warning_multi_scope())
+	failures += int(not _test_invalid_ignore_annotation())
 	failures += int(not _test_explicit_diagnostic())
 	failures += int(not _test_explicit_access_modifiers())
 	failures += int(not _test_inferred_variable_explicit_diagnostic())
@@ -19,11 +24,13 @@ func run() -> int:
 	failures += int(not _test_export_stats_diagnostic())
 	failures += int(not _test_parameter_grouping_diagnostic())
 	failures += int(not _test_transformer_diagnostics())
+	failures += int(not _test_versioning_diagnostics())
 	failures += int(not _test_vector_shorthand_diagnostic())
 	failures += int(not _test_multi_source_location())
 	failures += int(not _test_generated_line_is_ignored())
 	failures += int(not _test_gate_compiler_diagnostic())
 	failures += int(not _test_gate_compiler_source_mapping())
+	failures += int(not _test_generated_gdscript_diagnostic())
 
 	if failures == 0:
 		print("GATE++ diagnostics: all tests passed.")
@@ -31,6 +38,116 @@ func run() -> int:
 	else:
 		push_error("GATE++ diagnostics: %d test(s) failed." % failures)
 		return 1
+
+
+func _test_ignore_warning_diagnostics() -> bool:
+	var visible := Diagnostics.of_text(
+		"uid://675747 aka CurrencyUID\nCurrencyUID aka MoneyUID",
+		"res://aliases.gatepp"
+	)
+	var ignored := Diagnostics.of_text(
+		"@ignore(warn)\nuid://675747 aka CurrencyUID\nCurrencyUID aka MoneyUID",
+		"res://aliases.gatepp"
+	)
+	return _report(
+		"@ignore(warn) suppresses warning diagnostics without changing errors",
+		not visible.is_empty()
+		and ignored.is_empty()
+	)
+
+
+func _test_platform_private_declaration_diagnostic() -> bool:
+	var diagnostics := Diagnostics.of_text(
+		"@win\nfunc visible_method() -> void:\n\tpass",
+		"res://platform_diagnostics.gatepp"
+	)
+	return _report(
+		"reports non-private platform-specific member declarations",
+		diagnostics.size() == 1
+		and String(diagnostics[0].get("code", "")) == "GATEPP_PLATFORM"
+		and String(diagnostics[0].get("message", "")).contains("must be private")
+	)
+
+
+func _test_ignore_warning_multi_scope() -> bool:
+	var source_lines := PackedStringArray()
+	var origins: Array = []
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_log.gatepp",
+		"@ignore(log)\nfunc debug_only() {\n\tprint(\"stripped\")\n}\n\"ignore-demo\" aka LogAlias\nLogAlias aka LogAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_warn.gatepp",
+		"@ignore(warn)\n\"ignore-demo\" aka WarnAlias\nWarnAlias aka WarnAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_both.gatepp",
+		"@ignore(log, warn)\nfunc debug_only() {\n\tprint(\"stripped\")\n}\n\"ignore-demo\" aka BothAlias\nBothAlias aka BothAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_bare.gatepp",
+		"@ignore\n\"ignore-demo\" aka BareAlias\nBareAlias aka BareAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_multiple.gatepp",
+		"@ignore(warn)\n@ignore(log)\n\"ignore-demo\" aka MultipleAlias\nMultipleAlias aka MultipleAliasChain"
+	)
+	_append_ignore_fixture(
+		source_lines,
+		origins,
+		"res://ignore_unfiltered.gatepp",
+		"\"ignore-demo\" aka NormalAlias\nNormalAlias aka NormalAliasChain"
+	)
+
+	var diagnostics := Diagnostics.of_text(
+		"\n".join(source_lines),
+		"res://ignore_primary.gatepp",
+		origins
+	)
+	var visible_paths := PackedStringArray()
+	for diagnostic in diagnostics:
+		if String(diagnostic.get("code", "")) == "GATEPP_ALIAS_WARNING":
+			visible_paths.append(String(diagnostic.get("path", "")))
+
+	return _report(
+		"@ignore(warn) filters only its own @multi contributor after generated pass insertion",
+		visible_paths.size() == 2
+		and visible_paths.has("res://ignore_log.gatepp")
+		and visible_paths.has("res://ignore_unfiltered.gatepp")
+	)
+
+
+func _append_ignore_fixture(
+	source_lines: PackedStringArray,
+	origins: Array,
+	path: String,
+	fixture: String
+) -> void:
+	var fixture_lines := fixture.split("\n", true)
+	for line_index in range(fixture_lines.size()):
+		source_lines.append(fixture_lines[line_index])
+		origins.append({"source": path, "line": line_index + 1})
+	source_lines.append("")
+	origins.append(null)
+
+
+func _test_invalid_ignore_annotation() -> bool:
+	var result := Diagnostics.of_text("@ignore()\nfunc run():\n\tpass", "res://invalid_ignore.gatepp")
+	return _report(
+		"rejects empty @ignore option lists",
+		result.size() == 1
+		and String(result[0].get("code", "")) == "GATEPP_IGNORE"
+	)
 
 
 func _test_explicit_diagnostic() -> bool:
@@ -230,6 +347,27 @@ func _test_transformer_diagnostics() -> bool:
 	)
 
 
+
+func _test_versioning_diagnostics() -> bool:
+	var missing_format := Diagnostics.of_text(
+		"versioning PhaseVer(P, M):\n\tP.limit(a, b)",
+		"res://version.gatepp"
+	)
+	var invalid_dot := Diagnostics.of_text(
+		"versioning PhaseVer(P):\n\tformat = P\n\tP.limit(\".\", \"a\")",
+		"res://version.gatepp"
+	)
+	return _report(
+		"reports invalid versioning declarations",
+		missing_format.size() == 1
+		and String(missing_format[0].get("code", "")) == "GATEPP_VERSIONING"
+		and String(missing_format[0].get("message", "")).contains("format")
+		and invalid_dot.size() == 1
+		and String(invalid_dot[0].get("code", "")) == "GATEPP_VERSIONING"
+		and String(invalid_dot[0].get("message", "")).contains("reserved")
+	)
+
+
 func _test_vector_shorthand_diagnostic() -> bool:
 	var result := Diagnostics.of_text(
 		"var x: float = 1.0\nvar point = v(x, 2)",
@@ -307,6 +445,43 @@ func _test_gate_compiler_source_mapping() -> bool:
 				and int(item.line) == 12
 			)
 	return _report("maps GATE compiler errors back to original .gatepp contributors", false)
+
+
+func _test_generated_gdscript_diagnostic() -> bool:
+	var description := GeneratedDiagnostics.describe(
+		"res://gatepp_build/player.gd.rejected",
+		{
+			"range": {
+				"start": {"line": 2, "character": 4},
+				"end": {"line": 2, "character": 8}
+			},
+			"severity": 1,
+			"code": "PARSER_ERROR",
+			"message": "Cannot call on an expression."
+		},
+		{
+			"source": "res://player.gatepp",
+			"sources": [
+				{"path": "res://player.gatepp"},
+				{"path": "res://shared.gatepp"}
+			]
+		},
+		"extends Node\nvar previous := 0\nvar value := 1\nvalue()"
+	)
+	var formatted := GeneratedDiagnostics.format(description)
+	return _report(
+		"reports generated GDScript errors with generated coordinates and contributing source files",
+		int(description.get("line", 0)) == 3
+		and int(description.get("column", 0)) == 5
+		and String(description.get("excerpt", "")) == "var value := 1"
+		and description.get("source_paths", PackedStringArray()).size() == 2
+		and formatted.contains("player.gd.rejected:3:5")
+		and formatted.contains("res://player.gatepp")
+		and formatted.contains("res://shared.gatepp")
+		and formatted.contains("Cannot call on an expression.")
+		and formatted.contains("var previous := 0")
+		and formatted.contains("value()")
+	)
 
 
 func _report(description: String, passed: bool) -> bool:

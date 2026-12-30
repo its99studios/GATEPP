@@ -19,9 +19,13 @@ func _run() -> void:
 
 	failures += int(not _test_file_discovery())
 	failures += int(not _test_ignore_file())
+	failures += int(not _test_ignore_annotation_build())
+	failures += int(not _test_ignore_empty_function_body())
+	failures += int(not _test_ignore_annotation_multi_scope())
 	failures += int(not _test_output_path())
 	failures += int(not _test_source_has_no_uid_sidecar())
 	failures += int(not _test_single_file_build())
+	failures += int(not _test_versioning_build())
 	failures += int(not _test_door_header_build())
 	failures += int(not _test_source_map_plain_lines())
 	failures += int(not _test_source_map_autoinit_helpers())
@@ -31,6 +35,7 @@ func _run() -> void:
 	failures += int(not _test_parameter_type_grouping_build())
 	failures += int(not _test_inferred_variable_build())
 	failures += int(not _test_vector_shorthand_build())
+	failures += int(not _test_vector_n_build())
 	failures += int(not _test_typed_bigint_literal_build())
 	failures += int(not _test_bigint_arithmetic_build())
 	failures += int(not _test_bigint_comparison_build())
@@ -42,11 +47,13 @@ func _run() -> void:
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
 	failures += int(not _test_incremental_build())
+	failures += int(not _test_force_rebuild())
 	failures += int(not _test_deleted_source_cleanup())
 	failures += int(not _test_multi_class_build())
 	failures += int(not _test_multi_incremental_rebuild())
 	failures += int(not _test_multi_invalid_secondary_inheritance())
 	failures += int(not _test_multi_deleted_contributor())
+	failures += int(not _test_platform_annotation_build_and_cache())
 
 	_remove_test_directory()
 
@@ -56,6 +63,55 @@ func _run() -> void:
 	else:
 		push_error("GATE++ builder: %d test(s) failed." % failures)
 		quit(1)
+
+
+func _test_platform_annotation_build_and_cache() -> bool:
+	var platform_root := TEST_ROOT.path_join("platforms")
+	var source_path := platform_root.path_join("platform.gatepp")
+	_write(
+		"platforms/platform.gatepp",
+		"extends RefCounted\n@win\npriv void func windows_only() {\n\tpass\n}\n@win\npriv let windows_health = 100\n@linux\npriv void func linux_only() {\n\tpass\n}\n@linux\npriv let linux_health = 100"
+	)
+
+	var windows_result := Builder.build_all(platform_root, false, "win")
+	var windows_built: PackedStringArray = windows_result.get("built", PackedStringArray())
+	var windows_output_path := platform_root.path_join("gatepp_build/platform.gate")
+	var windows_output := FileAccess.get_file_as_string(windows_output_path) if FileAccess.file_exists(windows_output_path) else ""
+
+	var linux_result := Builder.build_all(platform_root, false, "linux")
+	var linux_built: PackedStringArray = linux_result.get("built", PackedStringArray())
+	var linux_output_path := platform_root.path_join("gatepp_build/platform.gate")
+	var linux_output := FileAccess.get_file_as_string(linux_output_path) if FileAccess.file_exists(linux_output_path) else ""
+
+	var checks := {
+		"Windows build succeeds": bool(windows_result.get("success", false)),
+		"Linux build succeeds": bool(linux_result.get("success", false)),
+		"Windows source reported built": windows_built.has(source_path),
+		"Linux source reported built": linux_built.has(source_path),
+		"Windows output has export rebuild marker": windows_output.contains("@if DEBUG || RELEASE"),
+		"Windows output includes Windows function and variable": windows_output.contains("windows_only") and windows_output.contains("windows_health"),
+		"Windows output excludes Linux function and variable": not windows_output.contains("linux_only") and not windows_output.contains("linux_health"),
+		"Linux output has export rebuild marker": linux_output.contains("@if DEBUG || RELEASE"),
+		"Linux output includes Linux function and variable": linux_output.contains("linux_only") and linux_output.contains("linux_health"),
+		"Linux output excludes Windows function and variable": not linux_output.contains("windows_only") and not linux_output.contains("windows_health")
+	}
+	var passed := true
+	for check in checks:
+		if not bool(checks[check]):
+			print("FAIL DETAIL: %s" % check)
+			passed = false
+	if not bool(windows_result.get("success", false)):
+		print("Windows builder result: ", windows_result)
+	if not bool(linux_result.get("success", false)):
+		print("Linux builder result: ", linux_result)
+	if not bool(checks["Windows output excludes Linux function and variable"]):
+		print("Windows generated output:\n", windows_output)
+	if not bool(checks["Linux output excludes Windows function and variable"]):
+		print("Linux generated output:\n", linux_output)
+	return _report(
+		"builds the selected platform variant and invalidates the cache when the target changes",
+		passed
+	)
 
 
 func _test_file_discovery() -> bool:
@@ -85,6 +141,51 @@ func _test_ignore_file() -> bool:
 	)
 
 	return _report(".gateignore support", passed)
+
+
+func _test_ignore_annotation_build() -> bool:
+	_write(
+		"ignore_annotation.gatepp",
+		"@ignore(log, warn)\nfunc run() {\n\tprint(\"hidden\")\n\tpush_warn(\"visible warning\")\n\tpush_error(\"visible error\")\n}"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("ignore_annotation.gatepp"), TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_annotation.gate"))
+	return _report(
+		"@ignore removes logging calls but preserves explicit warnings and errors",
+		error == OK
+		and not output.contains("@ignore")
+		and not output.contains("print(\"hidden\")")
+		and output.contains("push_warn(\"visible warning\")")
+		and output.contains("push_error(\"visible error\")")
+	)
+
+
+func _test_ignore_annotation_multi_scope() -> bool:
+	var primary := TEST_ROOT.path_join("ignore_multi/player.gatepp")
+	var ignored := TEST_ROOT.path_join("ignore_multi/player_debug.gatepp")
+	var normal := TEST_ROOT.path_join("ignore_multi/player_combat.gatepp")
+	_write(
+		"ignore_multi/player.gatepp",
+		"class_name IgnoreMultiFixture\nextends Node\n@multi\nfunc start() {\n\tprint(\"primary visible\")\n}"
+	)
+	_write(
+		"ignore_multi/player_debug.gatepp",
+		"class_name IgnoreMultiFixture\n@ignore(log)\nfunc debug() {\n\tprint(\"secondary hidden\")\n}"
+	)
+	_write(
+		"ignore_multi/player_combat.gatepp",
+		"class_name IgnoreMultiFixture\nfunc attack() {\n\tprint(\"other contributor visible\")\n}"
+	)
+	var error := Builder.build_file(primary, TEST_ROOT)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_multi/player.gate"))
+	return _report(
+		"@ignore in @multi affects only its declaring contributor",
+		error == OK
+		and output.contains("print(\"primary visible\")")
+		and not output.contains("print(\"secondary hidden\")")
+		and output.contains("func debug():\n\tpass")
+		and output.contains("print(\"other contributor visible\")")
+	)
 
 
 func _test_output_path() -> bool:
@@ -121,6 +222,27 @@ func _test_single_file_build() -> bool:
 
 	return _report("single-file conversion and writing", passed)
 
+
+
+
+func _test_versioning_build() -> bool:
+	_write(
+		"versioning.gatepp",
+		"versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b, g).then_remove()\n\tp.is_bump()\nvar editor_version: PhaseVer = a1.5.0\nvar settings_version: SemVer = 3.0.0\nvar enemy_version = SemVer(3.1.0)\nvar shorthand = v2.5.1\neditor_version.bump(M)\neditor_version.set_component(p, 2)"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("versioning.gatepp"), TEST_ROOT, false)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/versioning.gate"))
+	return _report(
+		"custom and built-in version systems are integrated into the build pipeline",
+		error == OK
+		and output.contains("class PhaseVer extends \"res://addons/gatepp/runtime/version.gd\":")
+		and output.contains("PhaseVer.new(\"a1.5.0\")")
+		and output.contains("SemVer.new(\"3.0.0\")")
+		and output.contains("SemVer.new(\"3.1.0\")")
+		and output.contains("SemVer.new(\"2.5.1\")")
+		and output.contains("editor_version.bump(\"M\")")
+		and output.contains("editor_version.set_component(\"p\", 2)")
+	)
 
 
 func _test_return_type_first_build() -> bool:
@@ -168,6 +290,63 @@ func _test_vector_shorthand_build() -> bool:
 	return _report(
 		"vector shorthands are integrated into the build pipeline",
 		error == OK and output == expected
+	)
+
+
+func _test_vector_n_build() -> bool:
+	_write(
+		"vector_n_build.gatepp",
+		"var a: VectorN = nf(1.0, 2.0, 3.0)\n"
+		+ "var b: VectorNi = ni(1, 2, 3)\n"
+		+ "var c: VectorN = nf(4.0, 5.0, 6.0)\n"
+		+ "var first = a[0]\n"
+		+ "a[1] += c[2]\n"
+		+ "var sum = a + c\n"
+		+ "var scaled = 2.0 * a\n"
+		+ "var same = a == c\n"
+		+ "var integer_sum = b + b\n"
+		+ "var integer_remainder = b % 2\n"
+		+ "if a:\n\tpass\n"
+		+ "if not b:\n\tpass\n"
+		+ "var positive = +a"
+	)
+	var error := Builder.build_file(TEST_ROOT.path_join("vector_n_build.gatepp"), TEST_ROOT, false)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/vector_n_build.gate"))
+	var expected := (
+		"var a: VectorN = VectorN.new(3, [1.0, 2.0, 3.0])\n"
+		+ "var b: VectorNi = VectorNi.new(3, [1, 2, 3])\n"
+		+ "var c: VectorN = VectorN.new(3, [4.0, 5.0, 6.0])\n"
+		+ "var first = a.get_component(0)\n"
+		+ "a.set_component(1, a.get_component(1) + (c.get_component(2)))\n"
+		+ "var sum = a.add(c)\n"
+		+ "var scaled = a.multiply(2.0)\n"
+		+ "var same = a.is_equal_to(c)\n"
+		+ "var integer_sum = b.add(b)\n"
+		+ "var integer_remainder = b.remainder(2)\n"
+		+ "if not a.is_zero():\n\tpass\n"
+		+ "if b.is_zero():\n\tpass\n"
+		+ "var positive = a.duplicate_vector()"
+	)
+	var valid_build := error == OK and output == expected
+	_write(
+		"vector_n_dimension_mismatch.gatepp",
+		"var a: VectorN = nf(1.0, 2.0)\n"
+		+ "var b: VectorN = nf(1.0, 2.0, 3.0)\n"
+		+ "var invalid = a + b"
+	)
+	var mismatch_error := Builder.build_file(
+		TEST_ROOT.path_join("vector_n_dimension_mismatch.gatepp"),
+		TEST_ROOT,
+		false
+	)
+	var mismatch_path := TEST_ROOT.path_join("vector_n_dimension_mismatch.gatepp")
+	var mismatch_output := TEST_ROOT.path_join("gatepp_build/vector_n_dimension_mismatch.gate")
+	for path in [mismatch_path, mismatch_output, mismatch_output + ".map"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return _report(
+		"VectorN constructors, indexing, operators, and dimension validation integrate in the builder",
+		valid_build and mismatch_error == ERR_PARSE_ERROR
 	)
 
 
@@ -414,6 +593,19 @@ func _test_incremental_build() -> bool:
 	)
 
 	return _report("incremental builds skip unchanged sources and rebuild missing maps", passed)
+
+
+func _test_force_rebuild() -> bool:
+	var result := Builder.build_all(TEST_ROOT, false, "", true)
+	var built: PackedStringArray = result.get("built", PackedStringArray())
+	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
+	return _report(
+		"force rebuild recompiles every unchanged GATE++ source",
+		bool(result.get("success", false))
+		and built.has(TEST_ROOT.path_join("batch/one.gatepp"))
+		and built.has(TEST_ROOT.path_join("batch/two.gatepp"))
+		and unchanged.is_empty()
+	)
 
 
 func _test_deleted_source_cleanup() -> bool:
@@ -730,4 +922,22 @@ func _test_source_map_generated_helpers() -> bool:
 	return _report(
 		"generated multi-value Dictionary helpers are unmapped",
 		error == OK and helpers_are_unmapped
+	)
+
+func _test_ignore_empty_function_body() -> bool:
+	_write(
+		"ignore_empty_function.gatepp",
+		"@ignore(log)\nfunc debug_only() {\n\t# This comment must not count as a function body.\n\tprint(\"hidden\")\n}\nfunc next_function() {\n\tpass\n}"
+	)
+	var error := Builder.build_file(
+		TEST_ROOT.path_join("ignore_empty_function.gatepp"),
+		TEST_ROOT
+	)
+	var output := _read(TEST_ROOT.path_join("gatepp_build/ignore_empty_function.gate"))
+	return _report(
+		"@ignore(log) preserves syntactically valid empty function bodies",
+		error == OK
+		and output.contains("func debug_only():\n\tpass")
+		and output.contains("func next_function():\n\tpass")
+		and not output.contains('print("hidden")')
 	)

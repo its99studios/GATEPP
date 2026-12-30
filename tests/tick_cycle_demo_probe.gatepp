@@ -6,13 +6,13 @@ var fast_signals := 0
 var slow_signals := 0
 
 
-tick void fast(delta: float):
+tick void fast(_delta: float):
 	fast_ticks += 1
 	if fast_ticks % 3 == 0:
 		give_tick_signal()
 
 
-tick void slow(delta: float):
+tick void slow(_delta: float):
 	slow_ticks += 1
 	if slow_ticks % 2 == 0:
 		give_tick_signal()

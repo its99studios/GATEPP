@@ -1,0 +1,9 @@
+class_name IgnoreLiveDemo
+@ignore
+
+
+"ignore-demo" aka BareAlias
+BareAlias aka BareAliasChain
+
+func run_bare() -> void:
+	print("[BARE IGNORE] Bare @ignore defaults to warn, so this print must remain visible.")

@@ -1,0 +1,151 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/demos/vector_n_demo.gatepp" id="1_script"]
+
+[node name="VectorNDemo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "GATE++ VectorN / VectorNi"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Interactive arbitrary-dimensional vector runtime demo"
+horizontal_alignment = 1
+
+[node name="TypeLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Vector type"
+
+[node name="TypeSelect" type="OptionButton" parent="Margin/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ComponentsLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Components (comma-separated)"
+
+[node name="ComponentsInput" type="LineEdit" parent="Margin/Content"]
+layout_mode = 2
+text = "1.5, 2.5, 3.5, 4.5, 5.5"
+placeholder_text = "e.g. 1.0, 2.0, 3.0, 4.0, 5.0"
+
+[node name="BuildButton" type="Button" parent="Margin/Content"]
+layout_mode = 2
+text = "Create vector"
+
+[node name="VectorPanel" type="PanelContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="Vector" type="Label" parent="Margin/Content/VectorPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Vector(—)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Info" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+alignment = 1
+
+[node name="Dimension" type="Label" parent="Margin/Content/Info"]
+layout_mode = 2
+text = "Dimension: —"
+
+[node name="ComponentLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Edit a component (zero-based index)"
+
+[node name="ComponentRow" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Index" type="SpinBox" parent="Margin/Content/ComponentRow"]
+layout_mode = 2
+size_flags_horizontal = 1
+max_value = 127
+value = 0
+
+[node name="Value" type="LineEdit" parent="Margin/Content/ComponentRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "10.0"
+placeholder_text = "New value"
+
+[node name="SetButton" type="Button" parent="Margin/Content/ComponentRow"]
+layout_mode = 2
+text = "Set component"
+
+[node name="ActionsLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Vector operations"
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Normalize" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Normalize"
+
+[node name="Double" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Multiply × 2"
+
+[node name="Absolute" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Absolute"
+
+[node name="Duplicate" type="Button" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Duplicate"
+
+[node name="Result" type="Label" parent="Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "No operation yet."
+
+[node name="Status" type="Label" parent="Margin/Content"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Ready."
+
+[node name="Spacer" type="Control" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Footer" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Try both vector types, change dimensions, edit components, and apply operations. VectorNi truncates floating-point component input."
+autowrap_mode = 3
+horizontal_alignment = 1

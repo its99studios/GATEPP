@@ -5,11 +5,13 @@ extends RefCounted
 const IGNORE_DIRS := ["addons", ".godot", ".git", ".import"]
 const BUILD_DIR := "gatepp_build"
 const CACHE_FILE := ".build_cache.json"
-const BUILD_PIPELINE_VERSION := "16"
+const BUILD_PIPELINE_VERSION := "34"
 
 const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const AliasResolver := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const AutoloadAnnotationConverter := preload("res://addons/gatepp/compiler/autoload_annotation_converter.gd")
 const TransformerConverter := preload("res://addons/gatepp/compiler/transformer_converter.gd")
+const VersioningConverter := preload("res://addons/gatepp/compiler/versioning_converter.gd")
 
 const BlockConverter := preload("res://addons/gatepp/compiler/block_converter.gd")
 const FunctionConverter := preload("res://addons/gatepp/compiler/function_converter.gd")
@@ -18,6 +20,9 @@ const ParameterTypeGroupingConverter := preload("res://addons/gatepp/compiler/pa
 const ExplicitConverter := preload("res://addons/gatepp/compiler/explicit_converter.gd")
 const InferredVariableConverter := preload("res://addons/gatepp/compiler/inferred_variable_converter.gd")
 const VectorShorthandConverter := preload("res://addons/gatepp/compiler/vector_shorthand_converter.gd")
+const VectorNConverter := preload("res://addons/gatepp/compiler/vector_n_converter.gd")
+const VectorNIndexingConverter := preload("res://addons/gatepp/compiler/vector_n_indexing_converter.gd")
+const VectorNOperatorConverter := preload("res://addons/gatepp/compiler/vector_n_operator_converter.gd")
 const NodeReferenceShorthandConverter := preload("res://addons/gatepp/compiler/node_reference_shorthand_converter.gd")
 const GroupedVariableConverter := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
 const FunctionSpecificConstantConverter := preload("res://addons/gatepp/compiler/function_specific_constant_converter.gd")
@@ -35,6 +40,8 @@ const UIDLiteralConverter := preload("res://addons/gatepp/compiler/uid_literal_c
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
 const TickCycleApiConverter := preload("res://addons/gatepp/compiler/tick_cycle_api_converter.gd")
+const IgnoreAnnotationConverter := preload("res://addons/gatepp/compiler/ignore_annotation_converter.gd")
+const PlatformAnnotationConverter := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
 
 
 static func find_gatepp_files(root: String) -> PackedStringArray:
@@ -294,7 +301,7 @@ static func _get_build_source(
 			return {"success": false, "error": "Could not read source file: %s" % source_path}
 		var plain_origins: Array = []
 		for line_index in range(plain_source.split("\n", true).size()):
-			plain_origins.append({"source": source_path, "line": line_index + 1})
+			plain_origins.append({"source": source_path, "line": line_index + 1, "scope": source_path})
 		return {
 			"success": true,
 			"source": plain_source,
@@ -321,7 +328,7 @@ static func _get_build_source(
 			if index > 0 and line.begins_with("class_name "):
 				continue
 			output_lines.append(line)
-			contributor_origins.append({"source": contributor, "line": line_index + 1})
+			contributor_origins.append({"source": contributor, "line": line_index + 1, "scope": contributor})
 		var cleaned := "\n".join(output_lines).strip_edges()
 		if not cleaned.is_empty():
 			if not combined.is_empty():
@@ -356,8 +363,13 @@ static func build_file(
 	source_path: String,
 	project_root: String = "res://",
 	report_errors: bool = true,
-	source_index: Dictionary = {}
+	source_index: Dictionary = {},
+	target_platform: String = ""
 ) -> Error:
+	var effective_platform := PlatformAnnotationConverter.normalize_platform(target_platform)
+	if effective_platform.is_empty():
+		effective_platform = PlatformAnnotationConverter.host_platform()
+
 	var resolved_source := resolve_source_path(source_path)
 	if resolved_source.is_empty():
 		if report_errors:
@@ -384,6 +396,77 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	source = String(door_result.get("output", source))
 	line_origins = door_result.get("line_origins", line_origins)
+
+	var platform_result: Dictionary = PlatformAnnotationConverter.convert(
+		source,
+		effective_platform,
+		line_origins
+	)
+	if not bool(platform_result.get("success", false)):
+		if report_errors:
+			var platform_error_line := int(platform_result.get("line", 1))
+			var platform_error_origin: Dictionary = (
+				line_origins[platform_error_line - 1]
+				if platform_error_line > 0
+				and platform_error_line <= line_origins.size()
+				and line_origins[platform_error_line - 1] is Dictionary
+				else {}
+			)
+			push_error(
+				"GATE++: %s (%s:%d)"
+				% [
+					String(platform_result.get("message", "Platform annotation filtering failed.")),
+					String(platform_error_origin.get("source", resolved_source)),
+					int(platform_error_origin.get("line", platform_error_line))
+				]
+			)
+		return ERR_PARSE_ERROR
+	source = String(platform_result.get("output", source))
+	line_origins = platform_result.get("line_origins", line_origins)
+
+	var ignore_result: Dictionary = IgnoreAnnotationConverter.convert(source, line_origins)
+	if not bool(ignore_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(ignore_result.get("message", "Invalid @ignore annotation.")), int(ignore_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	var ignore_output := String(ignore_result.get("output", source))
+	line_origins = ignore_result.get("line_origins", line_origins)
+	source = ignore_output
+
+	var alias_origins: Array = line_origins.duplicate()
+	var alias_result: Dictionary = AliasResolver.resolve(source, line_origins)
+	if not bool(alias_result.get("success", false)):
+		if report_errors:
+			var alias_error_line := int(alias_result.get("line", 1))
+			var alias_error_origin: Dictionary = alias_origins[alias_error_line - 1] if alias_error_line > 0 and alias_error_line <= alias_origins.size() and alias_origins[alias_error_line - 1] is Dictionary else {}
+			push_error(
+				"GATE++: %s (%s:%d)"
+				% [
+					String(alias_result.get("message", "Alias resolution failed.")),
+					String(alias_error_origin.get("source", resolved_source)),
+					int(alias_error_origin.get("line", alias_error_line))
+				]
+			)
+		return ERR_PARSE_ERROR
+	if report_errors:
+		var ignore_source_flags: Dictionary = ignore_result.get("source_flags", {})
+		for alias_warning in alias_result.get("warning_diagnostics", []):
+			var warning_line := int(alias_warning.get("line", 1))
+			var warning_origin: Dictionary = alias_origins[warning_line - 1] if warning_line > 0 and warning_line <= alias_origins.size() and alias_origins[warning_line - 1] is Dictionary else {}
+			var warning_source := String(warning_origin.get("source", resolved_source))
+			if bool(ignore_source_flags.get(warning_source, {}).get("warn", false)):
+				continue
+			push_warning(
+				"GATE++: %s (%s:%d)"
+				% [
+					String(alias_warning.get("message", "Alias chain detected.")),
+					String(warning_origin.get("source", resolved_source)),
+					int(warning_origin.get("line", warning_line))
+				]
+			)
+	var alias_output := String(alias_result.get("output", source))
+	line_origins = _remap_line_origins(source, alias_output, line_origins)
+	source = alias_output
 
 	var autoload_result: Dictionary = AutoloadAnnotationConverter.convert(source)
 	if not bool(autoload_result.get("success", false)):
@@ -478,6 +561,31 @@ static func build_file(
 	source = converted_source
 	source = InferredVariableConverter.convert(source)
 	source = VectorShorthandConverter.convert(source)
+	var vector_n_validation: Dictionary = VectorNConverter.validate(source)
+	if not bool(vector_n_validation.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(vector_n_validation.get("message", "Invalid VectorN constructor.")), int(vector_n_validation.get("line", 1))]
+			)
+		return ERR_PARSE_ERROR
+	var vector_n_output := VectorNConverter.convert(source)
+	line_origins = _remap_line_origins(source, vector_n_output, line_origins)
+	source = vector_n_output
+	var vector_n_indexing_output := VectorNIndexingConverter.convert(source)
+	line_origins = _remap_line_origins(source, vector_n_indexing_output, line_origins)
+	source = vector_n_indexing_output
+	var vector_n_operator_validation: Dictionary = VectorNOperatorConverter.validate(source)
+	if not bool(vector_n_operator_validation.get("success", false)):
+		if report_errors:
+			push_error(
+				"GATE++: %s (line %d)"
+				% [String(vector_n_operator_validation.get("message", "Vector dimension mismatch.")), int(vector_n_operator_validation.get("line", 1))]
+			)
+		return ERR_PARSE_ERROR
+	var vector_n_operator_output := VectorNOperatorConverter.convert(source)
+	line_origins = _remap_line_origins(source, vector_n_operator_output, line_origins)
+	source = vector_n_operator_output
 
 	var multi_value_result: Dictionary = MultiValueDictionaryConverter.convert(source)
 	if not bool(multi_value_result.get("success", false)):
@@ -538,13 +646,20 @@ static func build_file(
 		return ERR_PARSE_ERROR
 	var parameter_converted := String(parameter_result.get("output", incomplete_converted))
 	line_origins = _remap_line_origins(incomplete_converted, parameter_converted, line_origins)
-	var transformer_result: Dictionary = TransformerConverter.convert(parameter_converted)
+	var versioning_result: Dictionary = VersioningConverter.convert(parameter_converted)
+	if not bool(versioning_result.get("success", false)):
+		if report_errors:
+			push_error("GATE++: %s (line %d)" % [String(versioning_result.get("message", "Versioning conversion failed.")), int(versioning_result.get("line", 1))])
+		return ERR_PARSE_ERROR
+	var versioning_output := String(versioning_result.get("output", parameter_converted))
+	line_origins = _remap_line_origins(parameter_converted, versioning_output, line_origins)
+	var transformer_result: Dictionary = TransformerConverter.convert(versioning_output)
 	if not bool(transformer_result.get("success", false)):
 		if report_errors:
 			push_error("GATE++: %s (line %d)" % [String(transformer_result.get("message", "Transformer conversion failed.")), int(transformer_result.get("line", 1))])
 		return ERR_PARSE_ERROR
-	var transformer_output := String(transformer_result.get("output", parameter_converted))
-	line_origins = _remap_line_origins(parameter_converted, transformer_output, line_origins)
+	var transformer_output := String(transformer_result.get("output", versioning_output))
+	line_origins = _remap_line_origins(versioning_output, transformer_output, line_origins)
 	var function_converted := FunctionConverter.convert(transformer_output)
 	line_origins = _remap_line_origins(transformer_output, function_converted, line_origins)
 	var converter := BlockConverter.new()
@@ -556,6 +671,27 @@ static func build_file(
 	var string_name_output := StringNameConverter.convert(output)
 	line_origins = _remap_line_origins(output, string_name_output, line_origins)
 	output = string_name_output
+	if bool(platform_result.get("removed_construct", false)):
+		var block_body_result: Dictionary = PlatformAnnotationConverter.ensure_block_bodies(
+			output,
+			line_origins
+		)
+		output = String(block_body_result.get("output", output))
+		line_origins = block_body_result.get("line_origins", line_origins)
+	var output_lines := output.split("\n", true)
+	IgnoreAnnotationConverter._ensure_function_bodies(output_lines)
+	var valid_output := "\n".join(output_lines)
+	line_origins = _remap_line_origins(output, valid_output, line_origins)
+	output = valid_output
+
+	if bool(platform_result.get("changed", false)):
+		# GATE's export plugin recompiles files containing @if directives. This always-true
+		# guard makes it recompile the platform-filtered .gate output for the export preset,
+		# even when the file contains no other GATE conditional code.
+		output = "@if DEBUG || RELEASE\n@endif\n" + output
+		line_origins.insert(0, null)
+		line_origins.insert(1, null)
+
 	var output_source := String(build_source["primary"])
 	var output_path := _output_path_from_relative(_relative_source_path(output_source, project_root), project_root)
 
@@ -679,7 +815,15 @@ static func _preserve_renamed_uids(
 	return transferred
 
 
-static func build_all(project_root: String = "res://", report_errors: bool = true) -> Dictionary:
+static func build_all(
+	project_root: String = "res://",
+	report_errors: bool = true,
+	target_platform: String = "",
+	force_rebuild: bool = false
+) -> Dictionary:
+	var effective_platform := PlatformAnnotationConverter.normalize_platform(target_platform)
+	if effective_platform.is_empty():
+		effective_platform = PlatformAnnotationConverter.host_platform()
 	var files := find_gatepp_files(project_root)
 	var source_index := _build_source_index(files)
 	var previous_hashes := _load_cache(project_root)
@@ -691,7 +835,8 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 	var door_fingerprint := "\n".join(door_fingerprint_parts).sha256_text()
 	var current_hashes: Dictionary = {
 		"__pipeline_version__": BUILD_PIPELINE_VERSION,
-		"__door_headers__": door_fingerprint
+		"__door_headers__": door_fingerprint,
+		"__target_platform__": effective_platform
 	}
 	var built := PackedStringArray()
 	var unchanged := PackedStringArray()
@@ -720,7 +865,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 			continue
 		processed_groups[primary] = true
 
-		var group_unchanged: bool = previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION and previous_hashes.get("__door_headers__", "") == door_fingerprint
+		var group_unchanged: bool = not force_rebuild and previous_hashes.get("__pipeline_version__", "") == BUILD_PIPELINE_VERSION and previous_hashes.get("__door_headers__", "") == door_fingerprint and previous_hashes.get("__target_platform__", "") == effective_platform
 		var group_relatives := PackedStringArray()
 		for member in group_files:
 			group_relatives.append(_relative_source_path(member, project_root))
@@ -745,7 +890,7 @@ static func build_all(project_root: String = "res://", report_errors: bool = tru
 				current_hashes[group_cache_key] = group_membership_hash
 			continue
 
-		var error := build_file(primary, project_root, report_errors, source_index)
+		var error := build_file(primary, project_root, report_errors, source_index, effective_platform)
 		if error == OK:
 			for member in group_files:
 				var member_relative := _relative_source_path(member, project_root)
@@ -1095,6 +1240,13 @@ static func _write_source_map(
 	if line_origins.size() > output_lines.size():
 		line_origins.resize(output_lines.size())
 
+	var mapped_line_origins := line_origins.duplicate(true)
+	for line_index in range(mapped_line_origins.size()):
+		if mapped_line_origins[line_index] is Dictionary:
+			var origin: Dictionary = mapped_line_origins[line_index]
+			origin.erase("scope")
+			mapped_line_origins[line_index] = origin
+
 	var map_data := {
 		"version": 1,
 		"source": String(source_files[0]) if not source_files.is_empty() else "",
@@ -1102,7 +1254,7 @@ static func _write_source_map(
 		"source_sha256": combined_source.sha256_text(),
 		"generated_sha256": output.sha256_text(),
 		"sources": sources,
-		"lines": line_origins,
+		"lines": mapped_line_origins,
 		"annotations": annotations
 	}
 	var map_path := output_path + ".map"

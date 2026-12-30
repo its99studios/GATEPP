@@ -6,9 +6,8 @@ class_name GATEPPResourceLoader
 ## .gatepp sources intentionally have no UID; references should target the
 ## generated .gd script instead.
 
-const Builder := preload("res://addons/gatepp/compiler/builder.gd")
+const PathResolver := preload("res://addons/gatepp/runtime/path_resolver.gd")
 const Registry := preload("res://addons/gatepp/runtime/registry.gd")
-
 
 func _get_recognized_extensions() -> PackedStringArray:
 	return PackedStringArray(["gatepp"])
@@ -18,29 +17,33 @@ func _get_resource_uid(_path: String) -> int:
 	return ResourceUID.INVALID_ID
 
 
+func _get_dependencies(path: String, add_types: bool) -> PackedStringArray:
+	var compiled_script_path := _compiled_script_path(path)
+	if compiled_script_path.is_empty():
+		return PackedStringArray()
+	if add_types:
+		return PackedStringArray([compiled_script_path + "::GDScript"])
+	return PackedStringArray([compiled_script_path])
+
+
 func _handles_type(type: StringName) -> bool:
-	if Engine.is_editor_hint() and not Registry.is_active():
-		return false
-	return type in [
+	var handled := type in [
 		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
 	]
+	if Engine.is_editor_hint() and not Registry.is_active():
+		handled = false
+	return handled
 
 
 func _recognize_path(path: String, type: StringName) -> bool:
 	if path.get_extension().to_lower() != "gatepp":
 		return false
+	var recognized := type.is_empty() or type in [
+		&"Script", &"GDScript", &"GATEPPScript", &"Resource"
+	]
 	if Engine.is_editor_hint() and not Registry.is_active():
-		return false
-
-	# The FileSystem dock opens resources without requesting a specific type.
-	# Accept that request so the generated GDScript can load; the editor
-	# integration then redirects the opened script to its .gatepp source view.
-	if Engine.is_editor_hint():
-		return type.is_empty() or type in [
-			&"Script", &"GDScript", &"GATEPPScript", &"Resource"
-		]
-
-	return type.is_empty() or type in [&"Script", &"GDScript", &"Resource"]
+		recognized = false
+	return recognized
 
 
 func _get_resource_type(path: String) -> String:
@@ -49,16 +52,12 @@ func _get_resource_type(path: String) -> String:
 	if Engine.is_editor_hint() and not Registry.is_active():
 		return ""
 
-	# In the editor, identify the editable source with its own script-language
-	# type so Godot can resolve the GATEPPScript theme icon. Runtime loads still
-	# resolve to the generated GDScript beside the source.
 	if Engine.is_editor_hint():
 		return "GATEPPScript"
 
-	# GATE produces the runnable .gd beside the generated .gate. Until that
-	# exists, leave the source unrecognized rather than making Godot report a
-	# failed script load while the two build plugins are starting up.
-	return "GDScript" if FileAccess.file_exists(_compiled_script_path(path)) else ""
+	var compiled_path := _compiled_script_path(path)
+	var exists := not compiled_path.is_empty() and ResourceLoader.exists(compiled_path, "GDScript")
+	return "GDScript" if exists else ""
 
 
 func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_mode: int) -> Variant:
@@ -68,33 +67,30 @@ func _load(path: String, _original_path: String, _use_sub_threads: bool, cache_m
 	var compiled_script_path := _compiled_script_path(path)
 	if compiled_script_path.is_empty():
 		return ERR_INVALID_PARAMETER
-	if not FileAccess.file_exists(compiled_script_path):
+
+	var generated_resource_exists := ResourceLoader.exists(compiled_script_path, "GDScript")
+	if not generated_resource_exists:
 		return ERR_FILE_NOT_FOUND
 
-	# Give the parser the generated path so relative dependencies resolve from
-	# the generated .gd directory. Use set_path_cache() rather than resource_path:
-	# CACHE_MODE_IGNORE may create a second script while the generated .gd is
-	# already cached, and registering this temporary script would collide with it.
-	# Godot's outer ResourceLoader assigns the requested .gatepp path on return.
-	var source_file := FileAccess.open(compiled_script_path, FileAccess.READ)
-	if source_file == null:
+	# Load through Godot instead of reading the .gd file directly. During export,
+	# Godot may replace the source with compiled .gdc bytecode and a .gd.remap
+	# entry. ResourceLoader resolves that exported representation transparently.
+	var generated_resource := ResourceLoader.load(
+		compiled_script_path,
+		"GDScript",
+		cache_mode
+	)
+	if generated_resource == null:
 		return ERR_CANT_OPEN
+	if not generated_resource is GDScript:
+		return ERR_FILE_UNRECOGNIZED
 
-	var script := GDScript.new()
-	script.set_path_cache(compiled_script_path)
-	script.source_code = source_file.get_as_text()
-	source_file.close()
-
-	var reload_error := script.reload()
-	if reload_error != OK:
-		return reload_error
-
-	script.set_path_cache("")
-	return script
+	return generated_resource
 
 
 func _compiled_script_path(source_path: String) -> String:
-	var gate_path := Builder.get_output_path(source_path, "res://")
+	var gate_path := PathResolver.get_output_path(source_path, "res://")
 	if gate_path.is_empty():
 		return ""
 	return gate_path.get_basename() + ".gd"
+

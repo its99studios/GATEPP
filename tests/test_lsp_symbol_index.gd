@@ -14,6 +14,7 @@ func run() -> int:
 	failures += int(not _test_indexes_gdscript_declarations())
 	failures += int(not _test_indexes_gatepp_function_syntax())
 	failures += int(not _test_indexes_transformer_declarations())
+	failures += int(not _test_indexes_versioning_declarations())
 	failures += int(not _test_resolves_transformer_inheritance())
 	failures += int(not _test_preserves_nested_symbols())
 	failures += int(not _test_reports_symbol_visibility())
@@ -93,10 +94,10 @@ func _test_indexes_gatepp_function_syntax() -> bool:
 		return _report("indexes GATE++ function declarations", false, String(result.get("error", "")))
 	var symbols: Array = result.get("symbols", [])
 	var has_heal := _has(symbols, "heal", 12)
-	var has_update := _has(symbols, "update", 12)
+	var has_update := _has(symbols, "update", 6)
 	var has_greet := _has(symbols, "greet", 12)
 	return _report(
-		"indexes return-type-first, tick, and brace-style functions using their written names",
+		"distinguishes ordinary functions from tick methods while preserving written names",
 		has_heal and has_update and has_greet,
 		"heal=%s, update=%s, greet=%s" % [has_heal, has_update, has_greet]
 	)
@@ -108,12 +109,29 @@ func _test_indexes_transformer_declarations() -> bool:
 	var result := SymbolIndex.of_document("res://tests/transformer_symbols.gatepp", source)
 	if not bool(result.get("success", false)):
 		return _report("indexes Transformer declarations", false, String(result.get("error", "")))
-	var symbol := _find(result.get("symbols", []), "rarity", 8)
+	var symbol := _find(result.get("symbols", []), "rarity", 25)
 	return _report(
 		"indexes Transformer declarations as named outline symbols",
 		not symbol.is_empty() and String(symbol.get("detail", "")) == "Transformer"
 	)
 
+
+
+
+func _test_indexes_versioning_declarations() -> bool:
+	var source := "versioning PhaseVer(P, M, m, p):\n\tformat = PM.m.p\n\tP.limit(a, b).then_remove()\n\tp.is_bump()"
+	var result := SymbolIndex.of_document("res://tests/versioning_symbols.gatepp", source)
+	if not bool(result.get("success", false)):
+		return _report("indexes versioning declarations", false, String(result.get("error", "")))
+	var symbol := _find(result.get("symbols", []), "PhaseVer", 3)
+	var children: Array = symbol.get("children", []) if not symbol.is_empty() else []
+	return _report(
+		"indexes versioning declarations as named outline symbols without generated children",
+		not symbol.is_empty()
+		and String(symbol.get("detail", "")) == "Versioning"
+		and children.is_empty(),
+		"symbol=%s" % JSON.stringify(symbol)
+	)
 
 
 func _test_resolves_transformer_inheritance() -> bool:

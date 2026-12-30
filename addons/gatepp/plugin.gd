@@ -8,23 +8,31 @@ const Registry := preload("res://addons/gatepp/runtime/registry.gd")
 const TickCycleRegistry := preload("res://addons/gatepp/compiler/tick_cycle_registry.gd")
 const TickCycleDeclarationParser := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const TickFunctionConverter := preload("res://addons/gatepp/compiler/tick_function_converter.gd")
+const PlatformAnnotationConverter := preload("res://addons/gatepp/compiler/platform_annotation_converter.gd")
+const DoorHeaderProcessor := preload("res://addons/gatepp/compiler/door_header_processor.gd")
 const TICK_CYCLE_REGISTRY_PATH := "res://.godot/gatepp_tick_cycles.json"
 const TICK_CYCLE_RUNTIME_MANIFEST_PATH := "res://gatepp_build/tick_cycles.json"
 const TICK_SCHEDULER_AUTOLOAD := "GATEPPTickScheduler"
 const TICK_SCHEDULER_PATH := "res://addons/gatepp/runtime/tick_scheduler.gd"
+const RESOURCE_LOADER_AUTOLOAD := "GATEPPRuntimeResourceLoader"
+const RESOURCE_LOADER_AUTOLOAD_PATH := "res://addons/gatepp/runtime/resource_loader_bootstrap.gd"
 const UIDContextMenu := preload("res://addons/gatepp/editor/uid_context_menu.gd")
+const DoorHeaderUIDManager := preload("res://addons/gatepp/editor/door_header_uid_manager.gd")
 const NewScriptContextMenu := preload("res://addons/gatepp/editor/new_script_context_menu.gd")
 const ErrorAnnotationExportPlugin := preload("res://addons/gatepp/editor/error_annotation_export_plugin.gd")
+const PlatformExportPlugin := preload("res://addons/gatepp/editor/platform_export_plugin.gd")
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
+const RECOMPILE_ITEM := "Recompile all GATE++ files"
 
 var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
 var _new_script_context_menu: EditorContextMenuPlugin
 var _error_annotation_export_plugin: EditorExportPlugin
+var _platform_export_plugin
 var _compiling := false
 var _rescan_pending := false
 var _removed_paths := PackedStringArray()
@@ -33,6 +41,7 @@ var _lsp_server: Node
 var _native_documentation_bridge: Node
 var _lsp_server_pending := false
 var _last_source_snapshot: Dictionary = {}
+var _last_editor_target_platform := ""
 var _initial_build_complete := false
 var _source_editor_integration: RefCounted
 var _tick_cycle_registry := TickCycleRegistry.new()
@@ -49,14 +58,20 @@ func _enter_tree() -> void:
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
 	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
+	add_tool_menu_item(RECOMPILE_ITEM, _recompile_all)
 	_ensure_lsp_server()
+	_ensure_generated_diagnostics_bridge()
 	Registry.set_active(true)
 	_source_editor_integration = SourceEditorIntegration.new()
 	_source_editor_integration.attach()
 	_install_error_annotations_autoload()
 	_install_tick_scheduler_autoload()
+	_install_resource_loader_autoload()
 	_error_annotation_export_plugin = ErrorAnnotationExportPlugin.new()
 	add_export_plugin(_error_annotation_export_plugin)
+	_platform_export_plugin = PlatformExportPlugin.new()
+	_platform_export_plugin.restore_callback = Callable(self, "_restore_host_platform_build")
+	add_export_plugin(_platform_export_plugin)
 
 	_new_script_context_menu = NewScriptContextMenu.new()
 	_new_script_context_menu.integration = _source_editor_integration
@@ -83,6 +98,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	remove_tool_menu_item(RECOMPILE_ITEM)
 	if _native_documentation_bridge != null:
 		remove_child(_native_documentation_bridge)
 		_native_documentation_bridge.free()
@@ -96,6 +112,9 @@ func _exit_tree() -> void:
 	if _source_editor_integration != null:
 		_source_editor_integration.detach()
 		_source_editor_integration = null
+	if _platform_export_plugin != null:
+		remove_export_plugin(_platform_export_plugin)
+		_platform_export_plugin = null
 	if _error_annotation_export_plugin != null:
 		remove_export_plugin(_error_annotation_export_plugin)
 		_error_annotation_export_plugin = null
@@ -131,6 +150,13 @@ func _edit(object: Object) -> void:
 
 
 func _register_settings() -> void:
+	# Remove the obsolete project-independent setting from earlier GATE++ versions.
+	# Auto-explicit is now configured per project through ProjectSettings.
+	var editor_settings := EditorInterface.get_editor_settings()
+	for obsolete_setting in ["gatepp/auto_explicit", "gatepp/features/auto_explicit"]:
+		if editor_settings.has_setting(obsolete_setting):
+			editor_settings.erase(obsolete_setting)
+
 	const enabled_setting := "gatepp/lsp/enabled"
 	const default_enabled := false
 	if not ProjectSettings.has_setting(enabled_setting):
@@ -168,6 +194,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(gdscript_port_setting, false)
 
+	const max_vector_dimensions_setting := "gatepp/vectors/max_dimensions"
+	const default_max_vector_dimensions := 128
+	if not ProjectSettings.has_setting(max_vector_dimensions_setting):
+		ProjectSettings.set_setting(max_vector_dimensions_setting, default_max_vector_dimensions)
+	ProjectSettings.set_initial_value(max_vector_dimensions_setting, default_max_vector_dimensions)
+	ProjectSettings.add_property_info({
+		"name": max_vector_dimensions_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_RANGE,
+		"hint_string": "1,65535,1"
+	})
+	ProjectSettings.set_as_basic(max_vector_dimensions_setting, true)
+
 	const max_tick_cycles_setting := "gatepp/features/max_tick_cycles"
 	const default_max_tick_cycles := TickCycleRegistry.DEFAULT_MAX_TICK_CYCLES
 	if not ProjectSettings.has_setting(max_tick_cycles_setting):
@@ -198,6 +237,19 @@ func _register_settings() -> void:
 	})
 	ProjectSettings.set_as_basic(max_ticks_in_queue_setting, true)
 
+	const target_platform_setting := "gatepp/platform/target_platform"
+	const default_target_platform := 0
+	if not ProjectSettings.has_setting(target_platform_setting):
+		ProjectSettings.set_setting(target_platform_setting, default_target_platform)
+	ProjectSettings.set_initial_value(target_platform_setting, default_target_platform)
+	ProjectSettings.add_property_info({
+		"name": target_platform_setting,
+		"type": TYPE_INT,
+		"hint": PROPERTY_HINT_ENUM,
+		"hint_string": "Automatic,Windows,macOS,Linux,Android,iOS"
+	})
+	ProjectSettings.set_as_basic(target_platform_setting, true)
+
 	const auto_explicit_setting := "gatepp/features/auto_explicit"
 	const default_auto_explicit := false
 	if not ProjectSettings.has_setting(auto_explicit_setting):
@@ -216,6 +268,10 @@ func _register_settings() -> void:
 func _process(delta: float) -> void:
 	_ensure_lsp_server()
 	if not _initial_build_complete:
+		_build_project()
+		return
+	var current_target_platform := _get_editor_target_platform()
+	if current_target_platform != _last_editor_target_platform:
 		_build_project()
 		return
 	_poll_elapsed += delta
@@ -254,8 +310,16 @@ func _create_lsp_server() -> void:
 		return
 	_lsp_server = lsp_script.new() as Node
 	add_child(_lsp_server)
+	if _native_documentation_bridge != null:
+		_native_documentation_bridge.set("lsp_server", _lsp_server)
+
+
+func _ensure_generated_diagnostics_bridge() -> void:
+	if _native_documentation_bridge != null:
+		return
 	_native_documentation_bridge = NativeDocumentationBridge.new()
-	_native_documentation_bridge.set("lsp_server", _lsp_server)
+	if _lsp_server != null:
+		_native_documentation_bridge.set("lsp_server", _lsp_server)
 	add_child(_native_documentation_bridge)
 
 
@@ -278,13 +342,32 @@ func _on_filesystem_changed() -> void:
 	_build_project()
 
 
-func _build_project() -> void:
+func _restore_host_platform_build() -> void:
+	if is_inside_tree():
+		_build_project()
+
+
+func _get_editor_target_platform() -> String:
+	return PlatformAnnotationConverter.editor_target_platform(
+		int(ProjectSettings.get_setting("gatepp/platform/target_platform", 0))
+	)
+
+
+func _recompile_all() -> void:
+	_build_project(true)
+
+
+func _build_project(force_rebuild: bool = false) -> void:
 	if _compiling:
 		return
 
+	_ensure_door_header_uids()
 	_compiling = true
-	var result: Dictionary = Builder.build_all("res://", false)
+	var target_platform := _get_editor_target_platform()
+	var result: Dictionary = Builder.build_all("res://", false, target_platform, force_rebuild)
 	_compiling = false
+	_last_editor_target_platform = target_platform
+	_refresh_generated_diagnostic_targets(result)
 	_last_source_snapshot = _source_snapshot(result.get("files", PackedStringArray()))
 	_initial_build_complete = true
 
@@ -324,6 +407,26 @@ func _build_project() -> void:
 			_file_system.scan.call_deferred()
 
 
+func _refresh_generated_diagnostic_targets(result: Dictionary) -> void:
+	if _native_documentation_bridge == null:
+		return
+	var source_index: Dictionary = result.get("source_index", {})
+	var failed: PackedStringArray = result.get("failed", PackedStringArray())
+	var generated_scripts := PackedStringArray()
+	for source_path in result.get("files", PackedStringArray()):
+		var gate_path := Builder.get_output_path(String(source_path), "res://", source_index)
+		if gate_path.is_empty():
+			continue
+		var group := Builder._get_multi_group(String(source_path), "res://", {}, source_index)
+		var primary_source := String(group.get("primary", source_path))
+		if failed.has(primary_source):
+			continue
+		var script_path := gate_path.trim_suffix(".gate") + ".gd"
+		if not generated_scripts.has(script_path):
+			generated_scripts.append(script_path)
+	_native_documentation_bridge.call("set_generated_scripts", generated_scripts)
+
+
 func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArray, source_index: Dictionary) -> void:
 	# A failed build must not replace declarations from the last successful build.
 	if not failed.is_empty():
@@ -349,7 +452,33 @@ func _sync_tick_cycle_registry(built: PackedStringArray, failed: PackedStringArr
 	var runtime_scripts: Dictionary = {}
 	for source_path in source_index.get("files", PackedStringArray()):
 		var source := String(source_index.get("texts", {}).get(source_path, ""))
-
+		var door_result: Dictionary = DoorHeaderProcessor.expand(source, String(source_path))
+		if not bool(door_result.get("success", false)):
+			push_error(
+				"GATE++: %s (line %d) in %s"
+				% [
+					String(door_result.get("message", "Door Header expansion failed.")),
+					int(door_result.get("line", 0)),
+					String(door_result.get("source", source_path))
+				]
+			)
+			return
+		var platform_result: Dictionary = PlatformAnnotationConverter.convert(
+			String(door_result.get("output", source)),
+			_get_editor_target_platform(),
+			door_result.get("line_origins", [])
+		)
+		if not bool(platform_result.get("success", false)):
+			push_error(
+				"GATE++: %s (line %d) in %s"
+				% [
+					String(platform_result.get("message", "Platform annotation filtering failed.")),
+					int(platform_result.get("line", 0)),
+					source_path
+				]
+			)
+			return
+		source = String(platform_result.get("output", source))
 		var parsed: Dictionary = TickCycleDeclarationParser.parse(source)
 		if not bool(parsed.get("success", false)):
 			push_error(
@@ -510,6 +639,19 @@ func _sync_autoloads(failed: PackedStringArray, source_index: Dictionary) -> voi
 			push_error("GATE++: Could not save autoload project settings: %s" % error_string(save_error))
 
 
+func _install_resource_loader_autoload() -> void:
+	var setting_path := "autoload/" + RESOURCE_LOADER_AUTOLOAD
+	if ProjectSettings.has_setting(setting_path):
+		var existing := String(ProjectSettings.get_setting(setting_path)).trim_prefix("*")
+		if existing != RESOURCE_LOADER_AUTOLOAD_PATH:
+			push_warning(
+				"GATE++: The %s autoload name is already used; .gatepp runtime loading is disabled."
+				% RESOURCE_LOADER_AUTOLOAD
+			)
+		return
+	add_autoload_singleton(RESOURCE_LOADER_AUTOLOAD, RESOURCE_LOADER_AUTOLOAD_PATH)
+
+
 func _install_tick_scheduler_autoload() -> void:
 	var setting_path := "autoload/" + TICK_SCHEDULER_AUTOLOAD
 	if ProjectSettings.has_setting(setting_path):
@@ -521,6 +663,16 @@ func _install_tick_scheduler_autoload() -> void:
 			)
 		return
 	add_autoload_singleton(TICK_SCHEDULER_AUTOLOAD, TICK_SCHEDULER_PATH)
+
+
+func _ensure_door_header_uids() -> void:
+	var result: Dictionary = DoorHeaderUIDManager.ensure_project_uids("res://")
+	if not result.get("assigned", PackedStringArray()).is_empty() and _file_system != null and not _file_system.is_scanning():
+		_file_system.scan.call_deferred()
+	for path in result.get("assigned", PackedStringArray()):
+		print("GATE++: Assigned Door Header UID: ", path)
+	for path in result.get("failed", PackedStringArray()):
+		push_warning("GATE++: Could not assign a UID to Door Header: %s" % path)
 
 
 func _cleanup_intermediate_uids() -> void:

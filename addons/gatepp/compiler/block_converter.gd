@@ -105,13 +105,20 @@ func _is_block_opening(line: String, position: int) -> bool:
 
 func _is_block_header(line: String) -> bool:
 	var header := line.strip_edges()
+	var changed := true
+	while changed:
+		changed = false
+		for modifier in ["public ", "private ", "pub ", "priv ", "static "]:
+			if header.begins_with(modifier):
+				header = header.substr(modifier.length()).strip_edges()
+				changed = true
+				break
 
 	if header.is_empty():
 		return false
 
 	return (
 		header.begins_with("func ")
-		or header.begins_with("static func ")
 		or header.begins_with("if ")
 		or header.begins_with("elif ")
 		or header == "else"

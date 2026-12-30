@@ -1,0 +1,10 @@
+class_name IgnoreLiveDemo
+@ignore(warn)
+
+
+"ignore-demo" aka WarnAlias
+WarnAlias aka WarnAliasChain
+
+func run_warn_only() -> void:
+	print("[WARN ONLY] This print must remain visible.")
+	push_warn("[WARN ONLY] Runtime warnings must remain visible.")

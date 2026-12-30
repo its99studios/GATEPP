@@ -10,6 +10,7 @@ extends RefCounted
 
 const Builder := preload("res://addons/gatepp/compiler/builder.gd")
 const DoorHeaders := preload("res://addons/gatepp/compiler/door_header_processor.gd")
+const Aliases := preload("res://addons/gatepp/compiler/alias_resolver.gd")
 const TickCycles := preload("res://addons/gatepp/compiler/tick_cycle_declaration_parser.gd")
 const UIDLiterals := preload("res://addons/gatepp/compiler/uid_literal_converter.gd")
 const GroupedVariables := preload("res://addons/gatepp/compiler/grouped_variable_converter.gd")
@@ -21,6 +22,7 @@ const ParameterGroups := preload("res://addons/gatepp/compiler/parameter_type_gr
 const Functions := preload("res://addons/gatepp/compiler/function_converter.gd")
 const Blocks := preload("res://addons/gatepp/compiler/block_converter.gd")
 const Transformers := preload("res://addons/gatepp/compiler/transformer_converter.gd")
+const Versioning := preload("res://addons/gatepp/compiler/versioning_converter.gd")
 const GateIndex := preload("res://addons/gate/editor/index.gd")
 const GateLookup := preload("res://addons/gate/editor/lookup.gd")
 const GateAST := preload("res://addons/gate/compiler/ast.gd")
@@ -43,6 +45,15 @@ static func of_document(source_path: String, source_text: String,
 		return _failure(String(door_result.get("message", "Could not expand Door Headers.")))
 	source = String(door_result.get("output", source))
 	origins = door_result.get("line_origins", origins)
+
+	var alias_origins: Array = origins.duplicate()
+	var alias_result: Dictionary = Aliases.resolve(source, origins)
+	if not bool(alias_result.get("success", false)):
+		return _failure(String(alias_result.get("message", "Could not resolve aliases.")))
+	var alias_declarations: Array = alias_result.get("alias_declarations", [])
+	var alias_output := String(alias_result.get("output", source))
+	origins = Builder._remap_line_origins(source, alias_output, origins)
+	source = alias_output
 
 	var tick_cycle_result: Dictionary = TickCycles.parse(source)
 	if bool(tick_cycle_result.get("success", false)):
@@ -88,6 +99,12 @@ static func of_document(source_path: String, source_text: String,
 		origins = Builder._remap_line_origins(source, parameter_output, origins)
 		source = parameter_output
 
+	var versioning_result: Dictionary = Versioning.convert(source)
+	if bool(versioning_result.get("success", false)):
+		var versioning_output := String(versioning_result.get("output", source))
+		origins = Builder._remap_line_origins(source, versioning_output, origins)
+		source = versioning_output
+
 	var transformer_result: Dictionary = Transformers.convert(source)
 	if bool(transformer_result.get("success", false)):
 		var transformer_output := String(transformer_result.get("output", source))
@@ -117,6 +134,16 @@ static func of_document(source_path: String, source_text: String,
 			[], module.class_name_line, source_path, source_texts
 		))
 	symbols.append_array(_symbols_for(module.members, origins, source_path, source_lines, source_texts))
+	for alias_declaration in alias_declarations:
+		var alias_line := int(alias_declaration.get("line", 1))
+		var alias_origin := _origin_for(alias_origins, alias_line, source_path)
+		var alias_name := String(alias_declaration.get("name", ""))
+		if alias_name.is_empty():
+			continue
+		symbols.append(_entry(
+			alias_name, 13, alias_origin, source_lines, [], alias_line,
+			source_path, source_texts, {}, "Alias → %s" % String(alias_declaration.get("resolved_target", ""))
+		))
 	return {
 		"success": true,
 		"symbols": symbols,
@@ -142,7 +169,13 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 		if node is GateAST._ClassDecl:
 			name = node.name
 			kind = 5
-			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
+			var class_origin := _origin_for(origins, node.line, fallback_path)
+			var class_line := _line_for(class_origin, fallback_path, primary_lines, source_texts).strip_edges()
+			if class_line.begins_with("versioning ") or _has_versioning_declaration(name, source_texts, fallback_path, primary_lines):
+				kind = 3
+				detail = "Versioning"
+			else:
+				children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
 			name = node.name
 			kind = 12
@@ -150,13 +183,14 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			var function_origin := _origin_for(origins, node.line, fallback_path)
 			var original_line := _line_for(function_origin, fallback_path, primary_lines, source_texts)
 			if original_line.begins_with("tick "):
+				kind = 6
 				name = name.trim_prefix("_tick_")
 		elif node is GateAST._VarDecl:
 			name = node.name
 			var var_origin := _origin_for(origins, node.line, fallback_path)
 			var var_line := _line_for(var_origin, fallback_path, primary_lines, source_texts).strip_edges()
 			var is_transformer := var_line.begins_with("transformer ")
-			kind = 8 if is_transformer else (14 if node.is_const else 8)
+			kind = 25 if is_transformer else (14 if node.is_const else 8)
 			detail = "Transformer" if is_transformer else ("private" if node.visibility == "priv" else "public")
 		elif node is GateAST._SignalDecl:
 			name = node.name
@@ -184,6 +218,24 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			fallback_path, source_texts, end_origin, detail
 		))
 	return result
+
+
+static func _has_versioning_declaration(name: String, source_texts: Dictionary,
+		fallback_path: String, primary_lines: PackedStringArray) -> bool:
+	var candidate_paths := PackedStringArray()
+	for path in source_texts:
+		candidate_paths.append(String(path))
+	if not candidate_paths.has(fallback_path):
+		candidate_paths.append(fallback_path)
+	for path in candidate_paths:
+		var source_text := String(source_texts[path]) if source_texts.has(path) else ""
+		if source_text.is_empty() and path == fallback_path:
+			source_text = "\n".join(primary_lines)
+		for line in source_text.split("\n", true):
+			var declaration := String(line).strip_edges()
+			if declaration.begins_with("versioning " + name + "("):
+				return true
+	return false
 
 
 static func _entry(name: String, kind: int, origin: Dictionary,

@@ -152,7 +152,7 @@ func _refresh_display() -> void:
 		]
 
 
-tick void fast(delta: float):
+tick void fast(_delta: float):
 	_fast_ticks += 1
 	if _queue_burst_requested:
 		_queue_burst_requested = false
@@ -162,7 +162,7 @@ tick void fast(delta: float):
 		give_tick_signal()
 
 
-tick void slow(delta: float):
+tick void slow(_delta: float):
 	_slow_ticks += 1
 	if _slow_ticks % 2 == 0:
 		give_tick_signal()
