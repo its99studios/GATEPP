@@ -44,7 +44,7 @@ static func _collect_api_argument_replacements(
 			var start := int(argument["start"])
 			var end := int(argument["end"])
 			if _is_string_literal(source, start, end):
-				replacements.append({"start": start, "end": start, "text": "&"})
+				replacements.append({"start": start, "end": end, "text": "StringName(" + source.substr(start, end - start) + ")"})
 
 
 static func _collect_receiver_types(code: String) -> Dictionary:
@@ -121,7 +121,7 @@ static func _collect_comparison_replacements(
 		if not left_identifier.is_empty() and string_name_variables.has(left_identifier):
 			var right_end := _read_string_literal_end(source, right_source_start)
 			if right_end > right_source_start and not _touches_concatenation(source, right_source_start, right_end):
-				replacements.append({"start": right_source_start, "end": right_source_start, "text": "&"})
+				replacements.append({"start": right_source_start, "end": right_end, "text": "StringName(" + source.substr(right_source_start, right_end - right_source_start) + ")"})
 				index = right_end
 				continue
 
@@ -131,7 +131,7 @@ static func _collect_comparison_replacements(
 			var left_source_end := _skip_whitespace_backward(source, index - 1)
 			var left_string_start := _read_string_literal_start(source, left_source_end)
 			if left_string_start >= 0 and not _touches_concatenation(source, left_string_start, left_source_end + 1):
-				replacements.append({"start": left_string_start, "end": left_string_start, "text": "&"})
+				replacements.append({"start": left_string_start, "end": left_source_end + 1, "text": "StringName(" + source.substr(left_string_start, left_source_end + 1 - left_string_start) + ")"})
 		index += 2
 
 
@@ -354,5 +354,5 @@ static func _apply_replacements(source: String, replacements: Array[Dictionary])
 	for replacement in replacements:
 		var start := int(replacement["start"])
 		var end := int(replacement["end"])
-		output = output.insert(start, String(replacement["text"]))
+		output = output.substr(0, start) + String(replacement["text"]) + output.substr(end)
 	return output
