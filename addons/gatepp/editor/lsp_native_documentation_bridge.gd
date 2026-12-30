@@ -69,6 +69,7 @@ class _FrameReader extends RefCounted:
 
 
 var lsp_server: Node
+var lsp_provider: RefCounted
 var _peer: StreamPeerTCP
 var _reader := _FrameReader.new()
 var _tx := PackedByteArray()
@@ -89,6 +90,13 @@ var _last_connection_warning := ""
 var _connection_attempt_logged := false
 var _open_generated_documents: Dictionary = {}
 var _reported_generated_diagnostics: Dictionary = {}
+
+
+
+func _has_lsp_consumer() -> bool:
+	if lsp_provider != null and is_instance_valid(lsp_provider):
+		return true
+	return lsp_server != null and is_instance_valid(lsp_server) and bool(lsp_server.call("is_listening"))
 
 
 func _ready() -> void:
@@ -124,8 +132,7 @@ func _process(delta: float) -> void:
 	_read()
 	if _initialized:
 		if not _native_classes_queued and not _native_capabilities.is_empty() \
-		and lsp_server != null and is_instance_valid(lsp_server) \
-		and bool(lsp_server.call("is_listening")):
+		and _has_lsp_consumer():
 			_queue_native_classes(_native_capabilities)
 			_native_classes_queued = true
 		_generated_sync_elapsed += delta
@@ -218,7 +225,7 @@ func _handle_message(message: Dictionary) -> void:
 			print("[GATE++] Received Godot native documentation capabilities (%d classes)." % class_count)
 			if params is Dictionary:
 				_native_capabilities = params.duplicate(true)
-			if lsp_server != null and is_instance_valid(lsp_server) and bool(lsp_server.call("is_listening")):
+			if _has_lsp_consumer():
 				_queue_native_classes(_native_capabilities)
 				_native_classes_queued = true
 		return
@@ -249,10 +256,13 @@ func _handle_message(message: Dictionary) -> void:
 	var result: Variant = message.get("result", null)
 	if message.has("error"):
 		push_warning("[GATE++] Godot native documentation request failed for %s: %s" % [native_class, JSON.stringify(message.error)])
-	if result is Dictionary and lsp_server != null and is_instance_valid(lsp_server):
+	if result is Dictionary and _has_lsp_consumer():
 		var native_documentation: Dictionary = result.duplicate(true)
 		native_documentation["inherits"] = String(_native_class_parents.get(native_class, ""))
-		lsp_server.call("set_native_documentation", native_class, native_documentation)
+		if lsp_provider != null and is_instance_valid(lsp_provider):
+			lsp_provider.call("set_native_documentation", native_class, native_documentation)
+		if lsp_server != null and is_instance_valid(lsp_server) and bool(lsp_server.call("is_listening")):
+			lsp_server.call("set_native_documentation", native_class, native_documentation)
 		_loaded_class_count += 1
 	elif not message.has("error"):
 		push_warning("[GATE++] Godot returned no native documentation for %s." % native_class)
