@@ -21,7 +21,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Transformers](#transformers)
   - [Custom Versioning Systems](#custom-versioning-systems)
   - [N-Dimension Vectors](#n-dimension-vectors)
-  - [OS-Specific Code](#os-specific-code)
+  - [Platform-Specific Code](#platform-specific-code)
   - [Return-type First Functions](#return-type-first-functions)
   - [Explicit Declaration Annotation](#explicit-declaration-annotation)
   - [`public` and `private` Access Modifiers](#public-and-private-access-modifiers)
@@ -32,7 +32,7 @@ GATE++ is a superset of [GATE](https://github.com/Blade67/GATE), which is a supe
   - [Multi-Value Dictionaries](#multi-value-dictionaries)
   - [Error Annotation](#error-annotation)
   - [Incomplete Function Declaration](#incomplete-function-declaration)
-  - [Parameter Type Groping](#parameter-type-groping)
+  - [Parameter Type Grouping](#parameter-type-grouping)
   - [BigInt Support](#bigint-support)
   - [Inferred Variable Declaration](#inferred-variable-declaration)
   - [Vector Shorthands](#vector-shorthands)
@@ -576,7 +576,7 @@ incomplete func bool after_death():
 
 `...` and `incomplete` allow the editor to know a function isn't complete. If an incomplete function is called, it will return `null` (or nothing if the return type is `void`).
 
-## Parameter Type Groping
+## Parameter Type Grouping
 ```GDScript
 # GATE/GDScript
 func damage(amount: int, bonus: int, damage_type: String) -> void:
@@ -612,7 +612,7 @@ var health := 100
 let health = 100
 ```
 
-The `let` keyword infers the type of the declared variable, which is the same as `:=`. `let` does not work in `@explicit` files due to explicit declaration requried.
+The `let` keyword infers the type of the declared variable, which is the same as `:=`. `let` does not work in `@explicit` files due to explicit declaration required.
 
 ## Vector Shorthands
 ```GDScript
@@ -917,7 +917,7 @@ GODOT_BIN=godot-mono bash tests/run_tests.sh
 The runner executes the block converter, builder, resource loader, editor-integration, and editor-restart test suites. The integration suite verifies UID-based loading, generated-script inheritance, scene attachment, and loader registration lifecycle semantics. The restart smoke test launches the headless editor twice and checks that the GATE++ plugin starts and shuts down in both sessions. Each suite exits with a non-zero status when a test fails.
 
 # License
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](addons/gatepp/LICENSE).
 
 # AI Disclosure
 **GATE++ contains AI generated code, but all features are manually designed and tested to ensure that they work.**
