@@ -174,7 +174,8 @@ static func _symbols_for(nodes: Array, origins: Array, fallback_path: String,
 			if class_line.begins_with("versioning ") or _has_versioning_declaration(name, source_texts, fallback_path, primary_lines):
 				kind = 3
 				detail = "Versioning"
-			children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
+			else:
+				children = _symbols_for(node.members, origins, fallback_path, primary_lines, source_texts)
 		elif node is GateAST._FuncDecl:
 			name = node.name
 			kind = 12
