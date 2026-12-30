@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Documents := preload("res://addons/gatepp/editor/lsp_documents.gd")
+const GateDocuments := preload("res://addons/gate/editor/lsp_documents.gd")
+const GateLspRegistry := preload("res://addons/gate/editor/lsp_registry.gd")
 
 const GATEPP_TEST_MODE := "parallel"
 const GATEPP_REUSE_ENGINE := true
@@ -10,6 +12,7 @@ func run() -> int:
 	var failures := 0
 	failures += int(not _test_project_gatepp_uri())
 	failures += int(not _test_project_door_uri())
+	failures += int(not _test_gate_dialect_registration())
 	failures += int(not _test_rejects_other_extensions())
 	failures += int(not _test_rejects_outside_project())
 	failures += int(not _test_document_overlay_lifecycle())
@@ -30,6 +33,17 @@ func _test_project_gatepp_uri() -> bool:
 func _test_project_door_uri() -> bool:
 	var found := Documents.path_of(_uri("res://sample.door"))
 	return _report("accepts project .door document URIs", found.fault == "" and found.path == "res://sample.door")
+
+func _test_gate_dialect_registration() -> bool:
+	var provider := RefCounted.new()
+	var registered := GateLspRegistry.register_provider("gatepp", provider)
+	var accepted := GateDocuments.path_of(_uri("res://registered.gatepp"))
+	var unregistered := GateDocuments.path_of(_uri("res://unregistered.door"))
+	GateLspRegistry.unregister_provider("gatepp", provider)
+	return _report(
+		"GATE accepts a registered GATE++ dialect without accepting unregistered extensions",
+		registered and accepted.fault == "" and accepted.path == "res://registered.gatepp" and unregistered.fault != ""
+	)
 
 func _test_rejects_other_extensions() -> bool:
 	var found := Documents.path_of(_uri("res://sample.gd"))
