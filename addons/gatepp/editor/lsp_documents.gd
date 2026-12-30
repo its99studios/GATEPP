@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Open .gatepp documents owned by one LSP connection.
 
-const EXTENSION := "gatepp"
+const EXTENSIONS := ["gatepp", "door"]
 
 class Document extends RefCounted:
 	var uri: String
@@ -32,8 +32,8 @@ static func path_of(uri: String) -> Dictionary:
 	if full.length() < root.length() or full.substr(0, root.length()) != root:
 		return {"path": "", "fault": "The document is outside the current Godot project."}
 	var relative := full.substr(root.length())
-	if relative.get_extension().to_lower() != EXTENSION:
-		return {"path": "", "fault": "GATE++ serves .gatepp documents only."}
+	if relative.get_extension().to_lower() not in EXTENSIONS:
+		return {"path": "", "fault": "GATE++ serves .gatepp and .door documents only."}
 	return {"path": "res://" + relative, "fault": ""}
 
 func open(uri: String, text: String, version: int) -> Dictionary:
