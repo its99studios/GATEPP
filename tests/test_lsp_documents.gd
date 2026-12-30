@@ -9,6 +9,7 @@ const GATEPP_REUSE_ENGINE := true
 func run() -> int:
 	var failures := 0
 	failures += int(not _test_project_gatepp_uri())
+	failures += int(not _test_project_door_uri())
 	failures += int(not _test_rejects_other_extensions())
 	failures += int(not _test_rejects_outside_project())
 	failures += int(not _test_document_overlay_lifecycle())
@@ -25,6 +26,10 @@ func _uri(path: String) -> String:
 func _test_project_gatepp_uri() -> bool:
 	var found := Documents.path_of(_uri("res://sample.gatepp"))
 	return _report("accepts project .gatepp document URIs", found.fault == "" and found.path == "res://sample.gatepp")
+
+func _test_project_door_uri() -> bool:
+	var found := Documents.path_of(_uri("res://sample.door"))
+	return _report("accepts project .door document URIs", found.fault == "" and found.path == "res://sample.door")
 
 func _test_rejects_other_extensions() -> bool:
 	var found := Documents.path_of(_uri("res://sample.gd"))
