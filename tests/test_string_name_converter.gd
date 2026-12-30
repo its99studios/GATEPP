@@ -11,7 +11,7 @@ func run() -> int:
 	failures += int(not _expect(
 		"typed Node API StringName argument",
 		"var node: Node\nnode.add_to_group(\"actors\")",
-		"var node: Node\nnode.add_to_group(&\"actors\")"
+		"var node: Node\nnode.add_to_group(StringName(\"actors\"))"
 	))
 	failures += int(not _expect(
 		"String API argument remains a String",
@@ -21,12 +21,12 @@ func run() -> int:
 	failures += int(not _expect(
 		"typed StringName equality",
 		"var target: StringName\nif target == \"actors\":",
-		"var target: StringName\nif target == &\"actors\":"
+		"var target: StringName\nif target == StringName(\"actors\"):"
 	))
 	failures += int(not _expect(
 		"typed StringName inequality with literal on left",
 		"var target: StringName\nif \"actors\" != target:",
-		"var target: StringName\nif &\"actors\" != target:"
+		"var target: StringName\nif StringName(\"actors\") != target:"
 	))
 	failures += int(not _expect(
 		"strict equality is excluded",
