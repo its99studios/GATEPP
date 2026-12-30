@@ -24,6 +24,7 @@ const PlatformExportPlugin := preload("res://addons/gatepp/editor/platform_expor
 const SourceEditorIntegration := preload("res://addons/gatepp/editor/source_editor_integration.gd")
 const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_native_documentation_bridge.gd")
 const LspProvider := preload("res://addons/gatepp/editor/lsp_provider.gd")
+const GateLspRegistry := preload("res://addons/gate/editor/lsp_registry.gd")
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
@@ -335,16 +336,12 @@ func _create_lsp_server() -> void:
 
 
 func _register_lsp_provider() -> void:
-	var registry_path := "res://addons/gate/editor/lsp_registry.gd"
-	if not ResourceLoader.exists(registry_path):
-		return
 	_lsp_provider = LspProvider.new()
-	var registry: Script = load(registry_path) as Script
-	if registry == null or not bool(registry.call("register_provider", "gatepp", _lsp_provider)):
+	if not GateLspRegistry.register_provider("gatepp", _lsp_provider):
 		_lsp_provider = null
 		push_warning("GATE++: Could not register its dialect with GATE's language server.")
 		return
-	registry.call("register_provider", "door", _lsp_provider)
+	GateLspRegistry.register_provider("door", _lsp_provider)
 	if _native_documentation_bridge != null:
 		_native_documentation_bridge.set("lsp_provider", _lsp_provider)
 
@@ -352,12 +349,8 @@ func _register_lsp_provider() -> void:
 func _unregister_lsp_provider() -> void:
 	if _lsp_provider == null:
 		return
-	var registry_path := "res://addons/gate/editor/lsp_registry.gd"
-	if ResourceLoader.exists(registry_path):
-		var registry: Script = load(registry_path) as Script
-		if registry != null:
-			registry.call("unregister_provider", "gatepp", _lsp_provider)
-			registry.call("unregister_provider", "door", _lsp_provider)
+	GateLspRegistry.unregister_provider("gatepp", _lsp_provider)
+	GateLspRegistry.unregister_provider("door", _lsp_provider)
 	if _native_documentation_bridge != null:
 		_native_documentation_bridge.set("lsp_provider", null)
 	_lsp_provider = null
