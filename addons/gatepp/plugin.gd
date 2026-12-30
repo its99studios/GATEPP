@@ -26,6 +26,7 @@ const NativeDocumentationBridge := preload("res://addons/gatepp/editor/lsp_nativ
 const SOURCE_POLL_INTERVAL := 1.0
 const ERROR_ANNOTATIONS_AUTOLOAD := "GATEPPErrorAnnotations"
 const ERROR_ANNOTATIONS_PATH := "res://addons/gatepp/runtime/error_annotations.gd"
+const RECOMPILE_ITEM := "Recompile all GATE++ files"
 
 var _file_system: EditorFileSystem
 var _uid_context_menu: EditorContextMenuPlugin
@@ -57,6 +58,7 @@ func _enter_tree() -> void:
 		push_warning("GATE++: Could not load persisted tick-cycle registry: %s" % String(persisted_registry.get("message", "")))
 	_tick_cycle_registry_initialized = bool(persisted_registry.get("loaded", false))
 	print("GATE++ enabled.")
+	add_tool_menu_item(RECOMPILE_ITEM, _recompile_all)
 	_ensure_lsp_server()
 	_ensure_generated_diagnostics_bridge()
 	Registry.set_active(true)
@@ -96,6 +98,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	remove_tool_menu_item(RECOMPILE_ITEM)
 	if _native_documentation_bridge != null:
 		remove_child(_native_documentation_bridge)
 		_native_documentation_bridge.free()
@@ -350,14 +353,18 @@ func _get_editor_target_platform() -> String:
 	)
 
 
-func _build_project() -> void:
+func _recompile_all() -> void:
+	_build_project(true)
+
+
+func _build_project(force_rebuild: bool = false) -> void:
 	if _compiling:
 		return
 
 	_ensure_door_header_uids()
 	_compiling = true
 	var target_platform := _get_editor_target_platform()
-	var result: Dictionary = Builder.build_all("res://", false, target_platform)
+	var result: Dictionary = Builder.build_all("res://", false, target_platform, force_rebuild)
 	_compiling = false
 	_last_editor_target_platform = target_platform
 	_refresh_generated_diagnostic_targets(result)
