@@ -47,6 +47,7 @@ func _run() -> void:
 	failures += int(not _test_failed_build())
 	failures += int(not _test_build_all())
 	failures += int(not _test_incremental_build())
+	failures += int(not _test_force_rebuild())
 	failures += int(not _test_deleted_source_cleanup())
 	failures += int(not _test_multi_class_build())
 	failures += int(not _test_multi_incremental_rebuild())
@@ -592,6 +593,19 @@ func _test_incremental_build() -> bool:
 	)
 
 	return _report("incremental builds skip unchanged sources and rebuild missing maps", passed)
+
+
+func _test_force_rebuild() -> bool:
+	var result := Builder.build_all(TEST_ROOT, false, "", true)
+	var built: PackedStringArray = result.get("built", PackedStringArray())
+	var unchanged: PackedStringArray = result.get("unchanged", PackedStringArray())
+	return _report(
+		"force rebuild recompiles every unchanged GATE++ source",
+		bool(result.get("success", false))
+		and built.has(TEST_ROOT.path_join("batch/one.gatepp"))
+		and built.has(TEST_ROOT.path_join("batch/two.gatepp"))
+		and unchanged.is_empty()
+	)
 
 
 func _test_deleted_source_cleanup() -> bool:
