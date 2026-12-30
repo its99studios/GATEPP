@@ -61,6 +61,12 @@ func answer(method: String, path: String, source: String, params: Dictionary,
 	return null
 
 
+func document_paths(path: String, documents: RefCounted) -> PackedStringArray:
+	if path.get_extension().to_lower() == "door":
+		return PackedStringArray([path])
+	return Diagnostics.document_paths(path, _overlays(documents))
+
+
 func diagnostics(path: String, documents: RefCounted, encoding: String) -> Array:
 	var overlays := _overlays(documents)
 	var raw: Array[Dictionary] = []
